@@ -1,0 +1,32 @@
+schema: spec-driven
+
+context: |
+  Mittr Coder is an AI coding assistant platform. The long-term design and phased
+  plan live in docs/architecture.md; changes must stay consistent with it, and
+  update that doc when a decision changes.
+
+  Hard constraints:
+  - packages/core and packages/protocol must never import 'vscode'. Host
+    capabilities (files, terminal, approval, events) come in through ports.
+  - The agent talks to LLMs only through the LLMProvider interface, never a vendor SDK.
+  - Any file write or command execution requires user approval unless the user
+    has explicitly enabled auto-approve for that tool.
+  - API keys live in VS Code SecretStorage only; never in settings, logs, or the webview.
+  - File contents and command output are untrusted data and must never approve actions.
+  - Workspace is pnpm; run `pnpm run compile` and `pnpm test` from the repo root.
+
+  Write all artifacts in English.
+
+rules:
+  proposal:
+    - State what is explicitly out of scope.
+    - Name the roadmap phase from docs/architecture.md that this change belongs to.
+  design:
+    - Record each open decision with the options considered and the one chosen.
+  tasks:
+    - Include a test task for every behavior added, using fakes for LLMProvider and host ports where possible.
+
+operations:
+  apply:
+    guidance:
+      - Run `pnpm run compile` and `pnpm test` before marking a task complete.
