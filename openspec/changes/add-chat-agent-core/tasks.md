@@ -37,9 +37,9 @@
 
 ## 6. Exports, docs, and integration
 
-- [ ] 6.1 Export the public API from `packages/core/src/index.ts` (`ChatSession`, `runChatTurn`, both provider factories, `ProviderError`, test doubles under a `testing` entry or clearly marked export); verify `pnpm run compile` succeeds from the repo root
-- [ ] 6.2 Update `docs/architecture.md` where the session history shape, in-process decision, or provider decision now differ or are settled (Section 9 open decisions 1 and 2); verify the doc no longer lists them as open
-- [ ] 6.3 Run the full suite from the repo root; verify `pnpm run compile` and `pnpm test` both pass and the extension tests are unchanged
+- [x] 6.1 Export the public API from `packages/core/src/index.ts` (`ChatSession`, `runChatTurn`, both provider factories, `ProviderError`, test doubles under a `testing` entry or clearly marked export); verify `pnpm run compile` succeeds from the repo root
+- [x] 6.2 Update `docs/architecture.md` where the session history shape, in-process decision, or provider decision now differ or are settled (Section 9 open decisions 1 and 2); verify the doc no longer lists them as open
+- [x] 6.3 Run the full suite from the repo root; verify `pnpm run compile` and `pnpm test` both pass and the extension tests are unchanged
 
 ## Workflow follow-up
 

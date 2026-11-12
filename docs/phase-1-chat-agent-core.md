@@ -1,6 +1,6 @@
 # Phase 1, Change 1: Chat Agent Core
 
-Status: **planned** (artifacts written, no code yet). Branch: `feature/phase-1-chat`.
+Status: **implemented** in `packages/core` (all tasks done, not yet archived). Branch: `feature/phase-1-chat`.
 
 The source of truth is the OpenSpec change [`openspec/changes/add-chat-agent-core/`](../openspec/changes/add-chat-agent-core/). This page is a readable walkthrough of it. If the two ever disagree, the OpenSpec artifacts win; update this page.
 
@@ -159,7 +159,7 @@ interface ConfigSource {
 
 ## 7. Planned API surface
 
-Names are indicative; the spec fixes behavior, not names.
+Exported from `@mittr/core`. Test doubles are exported separately from `@mittr/core/testing` so they stay out of production bundles.
 
 | Item | Role |
 |---|---|
