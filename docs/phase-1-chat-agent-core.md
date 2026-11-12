@@ -68,12 +68,13 @@ The conversation is a flat list of `ChatMessage` values (`id`, `role`, `content`
 | Outcome | Events | History after the turn |
 |---|---|---|
 | Completed | deltas, `message_done`, `done(completed)` | user + assistant appended |
+| Completed with an empty reply | `message_done` (empty), `done(completed)` | unchanged (user message rolled back) |
 | Cancelled, some text received | `message_done` (partial), `done(cancelled)` | user + partial assistant appended |
 | Cancelled, no text yet | `done(cancelled)` | unchanged (user message rolled back) |
 | Failed, some text received | `error`, `done(error)` | user + partial assistant appended |
 | Failed, no text yet | `error`, `done(error)` | unchanged (user message rolled back) |
 
-Why roll back the user message when nothing came back: it keeps roles alternating, which both vendor APIs accept without surprises, and it avoids a dangling prompt that already visibly failed. Partial text is kept because the UI has already shown it.
+Why roll back the user message when nothing came back: an empty assistant message would be rejected by Anthropic on the next turn, and rolling back keeps roles alternating, which both vendor APIs accept without surprises, and it avoids a dangling prompt that already visibly failed. Partial text is kept because the UI has already shown it.
 
 Other rules:
 - A cancelled turn never emits an `error` event.

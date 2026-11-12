@@ -2,18 +2,18 @@
 
 ## 1. Test helpers and shared types
 
-- [ ] 1.1 Add `ProviderError` (category union + message) and an injectable id generator type in `packages/core/src`; verify `pnpm --filter @mittr/core run check-types` passes
-- [ ] 1.2 Add test doubles in `packages/core/src/testing/`: `FakeProvider` (scripted chunks, optional delays and thrown errors, honors `AbortSignal`) and `CollectingEventSink`; verify a small test shows the fake emits scripted chunks and stops on abort
-- [ ] 1.3 Add a helper that builds a mocked `fetch` returning a `Response` whose body streams given byte chunks; verify a test reads the body back in the same chunks
+- [x] 1.1 Add `ProviderError` (category union + message) and an injectable id generator type in `packages/core/src`; verify `pnpm --filter @mittr/core run check-types` passes
+- [x] 1.2 Add test doubles in `packages/core/src/testing/`: `FakeProvider` (scripted chunks, optional delays and thrown errors, honors `AbortSignal`) and `CollectingEventSink`; verify a small test shows the fake emits scripted chunks and stops on abort
+- [x] 1.3 Add a helper that builds a mocked `fetch` returning a `Response` whose body streams given byte chunks; verify a test reads the body back in the same chunks
 
 ## 2. Chat agent loop (spec: chat-agent)
 
-- [ ] 2.1 Implement `runChatTurn` that streams provider text to an `EventSink` as `message_delta` → `message_done` → `done(completed)`; verify tests for ordered deltas with one shared message id and for the empty-reply case
-- [ ] 2.2 Pass the optional system prompt and model through unchanged and never add a system prompt; verify tests for "supplied" and "absent"
-- [ ] 2.3 Implement cancellation via `AbortSignal` (partial text kept as a message, `done(cancelled)`, no error event; aborted fetch rejection is not an error); verify tests for cancel mid-reply and cancel before any text
-- [ ] 2.4 Implement failure reporting (one `error` event with message only, then `done(error)`); verify tests for failure before text and after partial text, including that a message containing the key is not produced by the loop itself
-- [ ] 2.5 Implement `ChatSession` with in-memory history (append on completion, keep partial on cancel/failure, roll back the user message when no text arrived, reject overlapping sends, expose `history` as a copy); verify tests for second-turn history contents, every row of the outcome table in design.md, and overlapping send
-- [ ] 2.6 Verify host independence with a test that builds a session using only `FakeProvider` and `CollectingEventSink`, and confirm the existing boundary test still passes
+- [x] 2.1 Implement `runChatTurn` that streams provider text to an `EventSink` as `message_delta` → `message_done` → `done(completed)`; verify tests for ordered deltas with one shared message id and for the empty-reply case
+- [x] 2.2 Pass the optional system prompt and model through unchanged and never add a system prompt; verify tests for "supplied" and "absent"
+- [x] 2.3 Implement cancellation via `AbortSignal` (partial text kept as a message, `done(cancelled)`, no error event; aborted fetch rejection is not an error); verify tests for cancel mid-reply and cancel before any text
+- [x] 2.4 Implement failure reporting (one `error` event with message only, then `done(error)`); verify tests for failure before text and after partial text, including that a message containing the key is not produced by the loop itself
+- [x] 2.5 Implement `ChatSession` with in-memory history (append on completion, keep partial on cancel/failure, roll back the user message when no text arrived, reject overlapping sends, expose `history` as a copy); verify tests for second-turn history contents, every row of the outcome table in design.md, and overlapping send
+- [x] 2.6 Verify host independence with a test that builds a session using only `FakeProvider` and `CollectingEventSink`, and confirm the existing boundary test still passes
 
 ## 3. Streaming plumbing
 

@@ -43,12 +43,13 @@ History is a flat list of `ChatMessage` values with alternating roles. Message i
 | Outcome | Events | History |
 |---|---|---|
 | Completed | deltas, `message_done`, `done(completed)` | user + assistant appended |
+| Completed with an empty reply | `message_done` (empty), `done(completed)` | unchanged (user message rolled back) |
 | Cancelled with partial text | `message_done` (partial), `done(cancelled)` | user + partial assistant appended |
 | Cancelled, no text | `done(cancelled)` | unchanged (user message rolled back) |
 | Failed with partial text | `error`, `done(error)` | user + partial assistant appended |
 | Failed, no text | `error`, `done(error)` | unchanged (user message rolled back) |
 
-Rolling back the user message when nothing came back keeps roles alternating, which both vendor APIs accept without surprises, and avoids a dangling question the user already saw fail. Partial text is kept because the UI has already shown it.
+An empty reply is not stored: Anthropic rejects empty assistant content, so keeping it would break the next turn. Rolling back the user message when nothing came back keeps roles alternating, which both vendor APIs accept without surprises, and avoids a dangling question the user already saw fail. Partial text is kept because the UI has already shown it.
 
 The loop ignores `tool_call` chunks; adapters in this change never send tool definitions, so none arrive.
 
