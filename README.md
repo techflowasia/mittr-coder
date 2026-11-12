@@ -28,4 +28,10 @@ Build the installable package:
 cd apps/extension && npx @vscode/vsce package --no-dependencies
 ```
 
+## Spec-driven workflow (OpenSpec)
+
+Features are planned and tracked with [OpenSpec](https://github.com/Fission-AI/OpenSpec) (`npm install -g @fission-ai/openspec@latest`, Node 22.12+). Project constraints are in [openspec/config.yaml](openspec/config.yaml).
+
+In Claude Code: `/openspec-explore` → `/openspec-propose <idea>` → `/openspec-apply-change` → `/openspec-archive-change`. Each change lives in `openspec/changes/<name>/`; archived changes update `openspec/specs/`.
+
 Extension usage and installation: [apps/extension/README.md](apps/extension/README.md).
