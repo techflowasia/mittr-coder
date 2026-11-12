@@ -15,7 +15,7 @@
     "commands": [
       {
         "command": "mittr-coder.hello",
-        "title": "Hello World"
+        "title": "Mittr Coder: Hello"
       }
     ]
   },
