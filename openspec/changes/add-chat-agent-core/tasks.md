@@ -17,23 +17,23 @@
 
 ## 3. Streaming plumbing
 
-- [ ] 3.1 Implement the shared SSE parser (streaming UTF-8 decode, blank-line event boundaries, CRLF, comments, multi-line `data`); verify tests for events split across reads, a multi-byte character split across reads, CRLF input, and comment lines
-- [ ] 3.2 Implement base URL validation (HTTPS required unless host is `localhost`, `127.0.0.1`, or `::1`) and key redaction used by both adapters; verify tests for remote HTTP rejected, loopback HTTP accepted, and the key replaced in an error string
+- [x] 3.1 Implement the shared SSE parser (streaming UTF-8 decode, blank-line event boundaries, CRLF, comments, multi-line `data`); verify tests for events split across reads, a multi-byte character split across reads, CRLF input, and comment lines
+- [x] 3.2 Implement base URL validation (HTTPS required unless host is `localhost`, `127.0.0.1`, or `::1`) and key redaction used by both adapters; verify tests for remote HTTP rejected, loopback HTTP accepted, and the key replaced in an error string
 
-- [ ] 3.3 Add the `ConfigSource` interface, `envConfigSource`, and a shared `resolveBaseUrl(explicit, config, envVarName, default?)` (precedence explicit → host config → env var → default; blank values skipped; trim and drop trailing slash; D9 validation applied to the result; clear error naming the sources checked when nothing is found); verify tests for each precedence scenario in the spec, blank values skipped, insecure URL from the environment rejected, and the no-source error message
+- [x] 3.3 Add the `ConfigSource` interface, `envConfigSource`, and a shared `resolveBaseUrl(explicit, config, envVarName, default?)` (precedence explicit → host config → env var → default; blank values skipped; trim and drop trailing slash; D9 validation applied to the result; clear error naming the sources checked when nothing is found); verify tests for each precedence scenario in the spec, blank values skipped, insecure URL from the environment rejected, and the no-source error message
 
 ## 4. Anthropic adapter (spec: llm-providers)
 
-- [ ] 4.1 Implement `createAnthropicProvider({ apiKey, baseUrl?, config?, env?, fetch?, maxTokens? })` using `resolveBaseUrl` (Anthropic default `https://api.anthropic.com`) with request building and text delta mapping; re-check current request and event shapes in Anthropic's streaming docs first; verify tests assert URL, headers, body (model, system, messages, stream, max_tokens) and the "Hel"+"lo" → text, text, done mapping
-- [ ] 4.2 Implement error handling: HTTP status to category mapping with the vendor message, in-stream `error` event, EOF before `message_stop`, network failure; verify one test per case including 401, 429, 5xx, and early EOF
-- [ ] 4.3 Wire abort to `fetch` and verify a test that aborting mid-stream aborts the request and ends the stream without raising
+- [x] 4.1 Implement `createAnthropicProvider({ apiKey, baseUrl?, config?, env?, fetch?, maxTokens? })` using `resolveBaseUrl` (Anthropic default `https://api.anthropic.com`) with request building and text delta mapping; re-check current request and event shapes in Anthropic's streaming docs first; verify tests assert URL, headers, body (model, system, messages, stream, max_tokens) and the "Hel"+"lo" → text, text, done mapping
+- [x] 4.2 Implement error handling: HTTP status to category mapping with the vendor message, in-stream `error` event, EOF before `message_stop`, network failure; verify one test per case including 401, 429, 5xx, and early EOF
+- [x] 4.3 Wire abort to `fetch` and verify a test that aborting mid-stream aborts the request and ends the stream without raising
 
 ## 5. OpenAI-compatible adapter (spec: llm-providers)
 
-- [ ] 5.1 Implement `createOpenAICompatibleProvider({ baseUrl?, config?, env?, apiKey?, fetch? })` with system prompt as leading message, optional bearer header, and content delta mapping; re-check the current streaming format in the vendor docs first; verify tests for request contents with a key, no key (no authorization header), and "Hel"+"lo" mapping
-- [ ] 5.2 Implement `[DONE]` handling, tolerance for clean EOF without `[DONE]`, and the same error mapping as the Anthropic adapter; verify tests for both end cases, 401, 429, 5xx, and network failure
-- [ ] 5.3 Wire abort to `fetch`; verify the abort test as in 4.3
-- [ ] 5.4 Add a shared contract test run against both adapters (text stream ends with exactly one done; key never appears in errors); verify it passes for both
+- [x] 5.1 Implement `createOpenAICompatibleProvider({ baseUrl?, config?, env?, apiKey?, fetch? })` with system prompt as leading message, optional bearer header, and content delta mapping; re-check the current streaming format in the vendor docs first; verify tests for request contents with a key, no key (no authorization header), and "Hel"+"lo" mapping
+- [x] 5.2 Implement `[DONE]` handling, tolerance for clean EOF without `[DONE]`, and the same error mapping as the Anthropic adapter; verify tests for both end cases, 401, 429, 5xx, and network failure
+- [x] 5.3 Wire abort to `fetch`; verify the abort test as in 4.3
+- [x] 5.4 Add a shared contract test run against both adapters (text stream ends with exactly one done; key never appears in errors); verify it passes for both
 
 ## 6. Exports, docs, and integration
 

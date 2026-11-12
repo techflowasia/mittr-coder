@@ -88,7 +88,7 @@ Both adapters turn a vendor's server-sent-events stream into the same provider-n
 
 ### Anthropic
 
-- `POST {baseUrl}/v1/messages` with `x-api-key` and `anthropic-version` headers.
+- `POST {baseUrl}/v1/messages` with `x-api-key` and `anthropic-version` headers (default version `2026-10-21`, overridable).
 - Body: `model`, `max_tokens` (required by this API; default 4096, overridable), optional `system`, `messages`, `stream: true`.
 - Text comes from `content_block_delta` events that carry a text delta. `message_stop` ends the reply.
 - An in-stream `error` event raises a categorized error.
@@ -102,7 +102,7 @@ Both adapters turn a vendor's server-sent-events stream into the same provider-n
 - A clean close without `[DONE]` is accepted as completion, because some local servers omit it.
 - The API key is optional so unauthenticated local servers (for example Ollama) work.
 
-These request and event shapes come from the vendors' public streaming docs as understood when the plan was written. They must be re-checked against current docs when implementing (tasks 4.1 and 5.1).
+The Anthropic shapes were checked against Anthropic's current docs during implementation. The OpenAI-compatible shapes were confirmed from secondary sources (OpenAI's own reference page was not reachable) and Ollama's docs, and the adapter tolerates known server differences (chunks with empty `choices` or null `content`, comment lines, a missing `[DONE]`).
 
 ### Plain `fetch`, no SDKs
 
@@ -153,7 +153,7 @@ interface ConfigSource {
 ## 6. Security rules
 
 - **Key handling.** The API key is a plain argument to the factory and appears only in the authentication header. It is never read from or written to storage by `core`.
-- **Redaction.** Before an error leaves an adapter, every occurrence of the key is replaced with `[redacted]`. Error messages and logs never contain the key.
+- **Redaction.** Before an error leaves an adapter, every occurrence of the key is replaced with `[redacted]`, and the raw underlying error is not attached as `cause`. Error messages and logs never contain the key.
 - **Transport.** A base URL from any source (explicit, host, or environment) must be HTTPS, except for loopback hosts (`localhost`, `127.0.0.1`, `::1`). A mistyped or injected `http://` URL to a remote host is rejected at creation, before any request is made.
 - **Untrusted output.** Model output is only text here. Nothing in this change lets the model trigger an action.
 
