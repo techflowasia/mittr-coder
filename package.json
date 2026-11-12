@@ -14,7 +14,7 @@
   "contributes": {
     "commands": [
       {
-        "command": "mittr-coder.helloWorld",
+        "command": "mittr-coder.hello",
         "title": "Hello World"
       }
     ]

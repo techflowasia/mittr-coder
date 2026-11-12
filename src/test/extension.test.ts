@@ -1,6 +1,6 @@
 import * as assert from 'assert';
 import * as vscode from 'vscode';
-import { HELLO_WORLD_COMMAND, HELLO_WORLD_MESSAGE } from '../extension';
+import { HELLO_WORLD_COMMAND } from '../extension';
 
 suite('Extension Test Suite', () => {
 	function findExtension() {
@@ -18,18 +18,22 @@ suite('Extension Test Suite', () => {
 		assert.strictEqual(ext.isActive, true);
 	});
 
-	test('helloWorld command is registered', async () => {
+	test('hello command is registered', async () => {
 		await findExtension()?.activate();
 		const commands = await vscode.commands.getCommands(true);
 		assert.ok(commands.includes(HELLO_WORLD_COMMAND));
 	});
 
-	test('helloWorld command shows information message', async () => {
+	async function runHello(inputValue: string | undefined) {
 		await findExtension()?.activate();
 
-		const original = vscode.window.showInformationMessage;
+		const win = vscode.window as any;
+		const originalInput = win.showInputBox;
+		const originalInfo = win.showInformationMessage;
 		const messages: string[] = [];
-		(vscode.window as any).showInformationMessage = (msg: string) => {
+
+		win.showInputBox = () => Promise.resolve(inputValue);
+		win.showInformationMessage = (msg: string) => {
 			messages.push(msg);
 			return Promise.resolve(undefined);
 		};
@@ -37,9 +41,22 @@ suite('Extension Test Suite', () => {
 		try {
 			await vscode.commands.executeCommand(HELLO_WORLD_COMMAND);
 		} finally {
-			(vscode.window as any).showInformationMessage = original;
+			win.showInputBox = originalInput;
+			win.showInformationMessage = originalInfo;
 		}
 
-		assert.deepStrictEqual(messages, [HELLO_WORLD_MESSAGE]);
+		return messages;
+	}
+
+	test('hello command greets the entered name', async () => {
+		assert.deepStrictEqual(await runHello('Prawee'), ['Hello Prawee from Mittr Coder!']);
+	});
+
+	test('hello command shows nothing when input is cancelled', async () => {
+		assert.deepStrictEqual(await runHello(undefined), []);
+	});
+
+	test('hello command shows nothing when input is empty', async () => {
+		assert.deepStrictEqual(await runHello(''), []);
 	});
 });

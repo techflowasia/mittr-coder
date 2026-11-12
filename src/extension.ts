@@ -1,17 +1,23 @@
 import * as vscode from 'vscode';
 
-export const HELLO_WORLD_COMMAND = 'mittr-coder.helloWorld';
-export const HELLO_WORLD_MESSAGE = 'Hello World from Mittr Coder!';
+export const HELLO_WORLD_COMMAND = 'mittr-coder.hello';
 
 // Called when the extension is activated (first time the command is executed)
 export function activate(context: vscode.ExtensionContext) {
 	console.log('Extension "mittr-coder" is now active!');
 
-	const helloWorld = vscode.commands.registerCommand(HELLO_WORLD_COMMAND, () => {
-		vscode.window.showInformationMessage(HELLO_WORLD_MESSAGE);
+	const command = vscode.commands.registerCommand(HELLO_WORLD_COMMAND, async () => {
+		const name = await vscode.window.showInputBox({
+			prompt: 'What is your name?',
+			placeHolder: 'Developer'
+		});
+
+		if (!name) {return;}
+
+		vscode.window.showInformationMessage(`Hello ${name} from Mittr Coder!`);
 	});
 
-	context.subscriptions.push(helloWorld);
+	context.subscriptions.push(command);
 }
 
 // Called when the extension is deactivated
