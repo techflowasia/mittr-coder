@@ -1,0 +1,177 @@
+# Mittr Coder — Architecture & MVP Plan
+
+AI Coding Assistant Platform: Chat, Code Context, Tool Calling, Multi-Agent, Code Editing, multi-provider LLM.
+Start with a working MVP (single agent in VS Code), then grow into agentic coding in the style of Cline / Roo Code.
+
+Stack: TypeScript, VS Code Extension API, React + Vite (webview), Hono (local server), Mastra (later phase).
+
+## 1. Design principles
+
+1. **Core is host-agnostic.** `core` never imports `vscode`. Everything it needs from the outside world (files, terminal, approval UI) comes through interfaces. This is what lets the same agent run in VS Code, a CLI, or a web app.
+2. **Ports and adapters.** `core` defines ports (`FileSystemPort`, `TerminalPort`, `ApprovalPort`, `EventSink`). Each host implements them.
+3. **One event stream.** The agent emits typed events (message delta, tool call, approval request, error, done). UIs only render events and send commands. No UI holds agent state.
+4. **Human in the loop by default.** Every write or command goes through `ApprovalPort`. Auto-approve is an explicit, per-tool setting.
+5. **Provider-neutral.** Agent code talks to a `LLMProvider` interface, never to a vendor SDK.
+6. **MVP first.** Phase 1 uses a hand-written agent loop. Mastra is introduced only when multi-agent and workflows need it, behind the same `AgentRuntime` interface.
+
+## 2. Repository layout (pnpm workspace)
+
+```
+mittr-coder/
+├─ packages/
+│  ├─ core/            # agent loop, providers, tools, context, session (no vscode import)
+│  ├─ protocol/        # shared message/event types + zod schemas (used by core, ui, server)
+│  ├─ server/          # Hono app exposing core over HTTP/SSE (CLI + web + extension share it)
+│  └─ cli/             # later: terminal host
+├─ apps/
+│  ├─ extension/       # VS Code host: adapters, commands, webview provider
+│  └─ webview-ui/      # React + Vite chat UI, runs inside the webview
+└─ docs/
+```
+
+The current root-level extension (`src/`, `esbuild.js`) moves into `apps/extension` when the workspace is introduced. Dependency direction is one-way:
+
+```
+webview-ui ─┐
+extension ──┼─► protocol ◄── core ◄── server
+cli ────────┘
+```
+
+`protocol` has no dependencies on other packages. `core` depends only on `protocol`.
+
+## 3. Components
+
+### 3.1 Core (`packages/core`)
+
+| Module | Responsibility |
+|---|---|
+| `agent/` | `AgentRuntime` interface and the loop: build prompt → call LLM → run tool calls → feed results back → repeat until done, cancelled, or step limit hit |
+| `providers/` | `LLMProvider` interface plus adapters (Anthropic, OpenAI-compatible, Ollama). Normalizes streaming, tool-call format, usage, errors |
+| `tools/` | Tool registry. Each tool: name, zod input schema, `risk` level, `execute(input, ctx)` |
+| `context/` | Builds the prompt context: open files, selection, diagnostics, `@file` mentions, workspace tree, token budgeting |
+| `session/` | Conversation history, persistence interface, summarization when over budget |
+| `ports/` | Host interfaces (below) |
+
+Ports:
+
+```ts
+interface FileSystemPort {
+  read(path: string): Promise<string>;
+  list(dir: string): Promise<string[]>;
+  search(query: string, glob?: string): Promise<SearchHit[]>;
+  applyEdit(edit: FileEdit): Promise<void>;       // host decides how to show a diff
+}
+interface TerminalPort { run(cmd: string, opts?: RunOpts): Promise<RunResult>; }
+interface ApprovalPort { request(req: ApprovalRequest): Promise<"approve" | "reject">; }
+interface EventSink    { emit(event: AgentEvent): void; }
+```
+
+Provider interface (sketch):
+
+```ts
+interface LLMProvider {
+  id: string;
+  stream(req: ChatRequest, signal: AbortSignal): AsyncIterable<LLMChunk>;
+}
+```
+
+### 3.2 Tools (MVP set)
+
+| Tool | Risk | Notes |
+|---|---|---|
+| `read_file` | read | Size-capped, line ranges |
+| `list_files` | read | Respects `.gitignore` |
+| `search_files` | read | Ripgrep-style |
+| `edit_file` | write | Search/replace blocks, not whole-file rewrites; shown as a diff and approved before applying |
+| `write_file` | write | New files only |
+| `run_command` | exec | Always requires approval; timeout; output truncated |
+| `ask_user` | none | Agent asks a clarifying question |
+
+Later: `diagnostics` (read LSP errors), `git_*`, MCP client tools, browser.
+
+### 3.3 Code editing
+
+Edits are expressed as **search/replace blocks** (exact match required, fail loudly on mismatch) rather than full-file output. This keeps diffs small, cheap, and reviewable. The VS Code adapter applies them through `WorkspaceEdit` and shows a diff editor for approval, so undo works natively.
+
+### 3.4 Extension host (`apps/extension`)
+
+- `ChatViewProvider` — hosts the webview, relays `protocol` messages both ways.
+- Adapters — `VsCodeFileSystem`, `VsCodeTerminal`, `VsCodeApproval`, `VsCodeContextCollector` (active editor, selection, `vscode.languages.getDiagnostics`).
+- Commands — open chat, add selection to chat, explain/fix/refactor selection.
+- Secrets — API keys in `ExtensionContext.secrets`, never in settings or the webview.
+
+### 3.5 Webview UI (`apps/webview-ui`)
+
+React + Vite, bundled to static assets loaded with a strict CSP. State is derived from the event stream. Screens: chat, tool-call cards with approve/reject, diff preview, settings (provider, model, auto-approve), history. Talks only via `postMessage` using `protocol` types, so the same UI can later talk to `server` over SSE.
+
+### 3.6 Server (`packages/server`, Hono)
+
+Wraps `core` behind HTTP:
+
+- `POST /sessions`, `POST /sessions/:id/messages`
+- `GET /sessions/:id/events` (SSE)
+- `POST /approvals/:id`
+
+In the MVP the extension can call `core` directly in-process, so the server is **not on the critical path**. It exists so CLI and web hosts reuse the same contract. It binds to `127.0.0.1` only, with a per-launch token.
+
+## 4. Data flow (one user turn)
+
+```
+User types in webview
+  → webview posts {type: "user_message"} to extension
+  → extension calls runtime.send(sessionId, message)
+  → core: ContextBuilder gathers editor context → LLMProvider.stream
+  → deltas  → EventSink → webview renders live
+  → tool_call(edit_file) → ApprovalPort → diff shown → user approves
+  → FileSystemPort.applyEdit → tool_result back into history
+  → loop until the model stops calling tools → "done" event
+```
+
+Cancellation: webview "Stop" → `AbortSignal` propagates to the provider stream and running tools.
+
+## 5. Multi-agent (Phase 3+)
+
+Introduce through `AgentRuntime` so the host does not change:
+
+- **Modes/roles** first (Code, Architect, Debug) — same loop, different system prompt and allowed-tool set. Cheap and delivers most of the value.
+- **Sub-agents** — an orchestrator spawns child runs with their own context and a restricted tool set, and receives only a summary back.
+- **Mastra** — adopt for workflows, memory, and agent networks once roles outgrow a hand-written loop. Wrap it as another `AgentRuntime` implementation; `core` tools are exposed to it as Mastra tools. Verify Mastra's API and version at adoption time before committing to it.
+
+## 6. Security & safety
+
+- Tool paths are resolved against the workspace root; reject `..` escapes and paths outside the workspace.
+- `run_command` and writes require approval unless explicitly auto-approved per tool; show the exact command.
+- Secrets live in VS Code SecretStorage; redacted from logs and never sent to the webview.
+- Webview: strict CSP, no remote scripts, `localResourceRoots` limited to the built UI.
+- Respect `.gitignore` and a user-defined ignore list (e.g. `.env`) when building context.
+- Step limit and token/cost limit per run; user-visible usage.
+- Prompt injection: file contents and command output are untrusted data; they never auto-approve actions.
+
+## 7. Testing strategy
+
+- `core`: unit tests with a fake `LLMProvider` (scripted chunks) and in-memory ports. This covers the loop, tool errors, cancellation, and approval rejection with no network.
+- Tools: tests against a temp directory, including edit mismatch and path-escape cases.
+- Providers: recorded-response tests for stream and tool-call normalization.
+- Extension: `@vscode/test-cli` integration tests (already set up) for activation, commands, and adapters.
+- UI: component tests with Vitest + Testing Library.
+
+## 8. Phases
+
+| Phase | Goal | Done when |
+|---|---|---|
+| **0 — Foundation** | pnpm workspace, `protocol`, `core` skeleton, move extension to `apps/extension` | Existing tests still pass; `core` builds without `vscode` |
+| **1 — MVP chat** | Webview chat with streaming, one provider (Anthropic) and an OpenAI-compatible one, API key via SecretStorage, selection/active-file context | You can chat about the open file in VS Code |
+| **2 — Tools & editing** | Tool registry, read/search tools, `edit_file` with diff + approval, `run_command` with approval, step limit, cancel | The agent completes "fix this failing test" with approved edits |
+| **3 — Agentic** | Modes (Code/Architect/Debug), context condensing, history persistence, `@file` mentions, diagnostics tool | Multi-step tasks run reliably across a long session |
+| **4 — Multi-agent & MCP** | Sub-agents, Mastra runtime, MCP client, checkpoints/rollback | Orchestrator delegates to sub-agents; MCP tools usable |
+| **5 — Other hosts** | Hono server, CLI, web UI | Same `core` runs outside VS Code |
+
+Phases 1–2 are the MVP: a working single-agent assistant with approved edits.
+
+## 9. Open decisions
+
+1. **First provider** — Anthropic only, or Anthropic + OpenAI-compatible (covers Ollama/OpenRouter) from day one? Recommended: both, since the interface is the same.
+2. **Server in MVP** — in-process core (simpler, recommended) or Hono from the start?
+3. **Distribution** — private `.vsix` via GitHub Releases, or Marketplace (needs `publisher`)?
+4. **License** — none yet; needed before sharing outside the team.
+5. **Name of packages** — `@mittr/*` scope assumed.

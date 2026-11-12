@@ -1,52 +1,25 @@
 {
-  "name": "mittr-coder",
-  "displayName": "Mittr Coder",
-  "description": "Mittr Assistant for Developer",
+  "name": "mittr-coder-workspace",
+  "private": true,
   "version": "0.0.1",
+  "description": "Mittr Coder monorepo: AI coding assistant platform",
   "repository": {
     "type": "git",
     "url": "https://github.com/techflowasia/mittr-coder.git"
   },
-  "engines": {
-    "vscode": "^1.146.0"
-  },
-  "categories": [
-    "Other"
-  ],
-  "activationEvents": [],
-  "main": "./dist/extension.js",
-  "contributes": {
-    "commands": [
-      {
-        "command": "mittr-coder.hello",
-        "title": "Mittr Coder: Hello"
-      }
-    ]
-  },
   "scripts": {
-    "vscode:prepublish": "pnpm run package",
-    "compile": "pnpm run check-types && pnpm run lint && node esbuild.js",
-    "watch": "npm-run-all -p watch:*",
-    "watch:esbuild": "node esbuild.js --watch",
-    "watch:tsc": "tsc --noEmit --watch --project tsconfig.json",
-    "package": "pnpm run check-types && pnpm run lint && node esbuild.js --production",
-    "compile-tests": "tsc -p . --outDir out",
-    "watch-tests": "tsc -p . -w --outDir out",
-    "pretest": "pnpm run compile-tests && pnpm run compile && pnpm run lint",
-    "check-types": "tsc --noEmit",
-    "lint": "eslint src",
-    "test": "vscode-test"
+    "build:libs": "pnpm --filter \"./packages/*\" run build",
+    "compile": "pnpm run build:libs && pnpm --filter mittr-coder run compile",
+    "check-types": "pnpm run build:libs && pnpm -r run check-types",
+    "lint": "pnpm -r run lint",
+    "test": "pnpm run build:libs && pnpm -r run test",
+    "package": "pnpm run build:libs && pnpm --filter mittr-coder run package",
+    "watch": "pnpm --filter mittr-coder run watch",
+    "watch:esbuild": "pnpm --filter mittr-coder run watch:esbuild",
+    "watch:tsc": "pnpm --filter mittr-coder run watch:tsc"
   },
   "devDependencies": {
-    "@types/mocha": "^10.0.10",
-    "@types/node": "24.x",
-    "@types/vscode": "^1.146.0",
-    "@vscode/test-cli": "^0.0.15",
-    "@vscode/test-electron": "^3.0.0",
-    "@vscode/vsce": "^4.1.0",
-    "esbuild": "^0.28.1",
     "eslint": "^10.5.0",
-    "npm-run-all": "^4.1.5",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.61.1"
   },

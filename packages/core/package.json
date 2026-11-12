@@ -1,0 +1,21 @@
+{
+  "name": "@mittr/core",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Host-agnostic agent core for Mittr Coder (must not import 'vscode')",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "check-types": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint src",
+    "test": "node --test dist"
+  },
+  "dependencies": {
+    "@mittr/protocol": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "24.x",
+    "typescript": "^6.0.3"
+  }
+}
