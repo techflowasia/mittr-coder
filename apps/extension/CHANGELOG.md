@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [0.1.1]
+
+### Fixed
+
+- Anthropic base URL that already ends in `/v1` no longer produces `/v1/v1/messages` (HTTP 404).
+
 ## [0.1.0]
 
 ### Added
