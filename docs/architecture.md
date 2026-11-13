@@ -170,8 +170,8 @@ Phases 1–2 are the MVP: a working single-agent assistant with approved edits.
 
 ## 9. Open decisions
 
-1. **First provider** — Anthropic only, or Anthropic + OpenAI-compatible (covers Ollama/OpenRouter) from day one? Recommended: both, since the interface is the same.
-2. **Server in MVP** — in-process core (simpler, recommended) or Hono from the start?
+1. ~~**First provider**~~ — **Decided:** Anthropic and OpenAI-compatible (covers Ollama/OpenRouter) from day one, since the interface is the same. See [phase-1-chat-agent-core.md](phase-1-chat-agent-core.md).
+2. ~~**Server in MVP**~~ — **Decided:** in-process core; Hono arrives in Phase 5 wrapping the same event stream.
 3. **Distribution** — private `.vsix` via GitHub Releases, or Marketplace (needs `publisher`)?
 4. **License** — none yet; needed before sharing outside the team.
 5. **Name of packages** — `@mittr/*` scope assumed.
