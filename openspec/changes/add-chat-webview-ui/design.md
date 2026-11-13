@@ -43,7 +43,7 @@ Excluded files (spec `editor-context`): name matches `.env*`, `*.pem`, `*.key`, 
 **Options:** mutate a live `ChatSession`; build a new `ChatSession` per turn from the stored history; seed a new session when settings change.
 **Chosen:** add `initialMessages?: ChatMessage[]` to `ChatSessionOptions` (copied in). When the user changes provider or model, or a settings value changes between turns, the controller builds a new provider and a new `ChatSession` seeded from `session.history`. Changes are refused while a turn is running (the controls are disabled). This is the smallest core change and keeps `ChatSession` immutable in provider and model.
 
-Settings read through a `ConfigSource` that maps `anthropic.baseUrl` to `mittrCoder.anthropic.baseUrl` and `openai.baseUrl` to `mittrCoder.openai.baseUrl` (the keys core already looks up). Provider and model defaults come from `mittrCoder.provider` and `mittrCoder.model`; the model default for Anthropic is shipped in `package.json` configuration, the OpenAI-compatible default is empty so the setup guidance triggers.
+Settings read through a `ConfigSource` that maps `anthropic.baseUrl` to `mittrCoder.anthropic.baseUrl` and `openaiCompatible.baseUrl` to `mittrCoder.openaiCompatible.baseUrl` (the keys core already looks up). Provider and model defaults come from `mittrCoder.provider` and `mittrCoder.model`; the model default for Anthropic is shipped in `package.json` configuration, the OpenAI-compatible default is empty so the setup guidance triggers.
 
 ### D6. API keys: `SecretsPort` over `ExtensionContext.secrets`
 **Options:** call `context.secrets` directly; wrap it in a tiny port.

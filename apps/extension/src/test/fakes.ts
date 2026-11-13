@@ -1,0 +1,91 @@
+import type { HostToWebview, PanelState, ProviderId } from '@mittr/protocol';
+import type {
+	EditorPort,
+	EditorSnapshot,
+	KeyPromptPort,
+	PanelPort,
+	SecretsPort,
+	SetupActionsPort,
+	SettingsPort,
+} from '../ports';
+
+export class FakePanel implements PanelPort {
+	readonly messages: HostToWebview[] = [];
+	post(message: HostToWebview): void {
+		this.messages.push(JSON.parse(JSON.stringify(message)));
+	}
+	states(): PanelState[] {
+		return this.messages.flatMap((m) => (m.type === 'state' || m.type === 'snapshot' ? [m.state] : []));
+	}
+	last(): PanelState {
+		const states = this.states();
+		return states[states.length - 1];
+	}
+}
+
+export class FakeSecrets implements SecretsPort {
+	readonly store = new Map<string, string>();
+	async get(name: string): Promise<string | undefined> {
+		return this.store.get(name);
+	}
+	async set(name: string, value: string): Promise<void> {
+		this.store.set(name, value);
+	}
+	async delete(name: string): Promise<void> {
+		this.store.delete(name);
+	}
+}
+
+export class FakeSettings implements SettingsPort {
+	constructor(private readonly values: Record<string, string> = {}) {}
+	get(key: string): string | undefined {
+		return this.values[key];
+	}
+}
+
+export class FakeEditor implements EditorPort {
+	constructor(public snapshot: EditorSnapshot | undefined = undefined) {}
+	current(): EditorSnapshot | undefined {
+		return this.snapshot;
+	}
+}
+
+export function fileSnapshot(overrides: Partial<EditorSnapshot> = {}): EditorSnapshot {
+	return {
+		scheme: 'file',
+		fsPath: '/ws/src/app.ts',
+		relativePath: 'src/app.ts',
+		isUntitled: false,
+		text: 'const a = 1;\n',
+		...overrides,
+	};
+}
+
+export class FakePrompt implements KeyPromptPort {
+	readonly infos: string[] = [];
+	readonly asked: ProviderId[] = [];
+	constructor(
+		private readonly picked: ProviderId | undefined,
+		private readonly typed: string | undefined
+	) {}
+	async pickProvider(): Promise<ProviderId | undefined> {
+		return this.picked;
+	}
+	async askKey(provider: ProviderId): Promise<string | undefined> {
+		this.asked.push(provider);
+		return this.typed;
+	}
+	info(message: string): void {
+		this.infos.push(message);
+	}
+}
+
+export class FakeSetup implements SetupActionsPort {
+	readonly calls: string[] = [];
+	async setKey(provider?: ProviderId): Promise<void> {
+		this.calls.push(`setKey:${provider}`);
+	}
+	async openSettings(setting?: string): Promise<void> {
+		this.calls.push(`openSettings:${setting}`);
+	}
+}
