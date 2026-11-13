@@ -2,9 +2,9 @@
 
 ## 1. Core and protocol additions
 
-- [ ] 1.1 Add `initialMessages` to `ChatSessionOptions` in `packages/core/src/session.ts` (copied in, counted as earlier turns); verify new `session.test.ts` cases for "created from existing messages" (provider receives all four in order, history holds them plus the new reply) and that mutating the input array afterwards does not change the session
-- [ ] 1.2 Add webview boundary message types (webview → host: `ready`, `send`, `stop`, `new_chat`, `set_model`, `set_attachments`, `fix_setup`; host → webview: `snapshot`, `event`, `status`, `context`) and hand-written guards to `packages/protocol/src`; verify node:test cases that each valid message passes and unknown types, missing fields, and wrong field types fail
-- [ ] 1.3 Confirm `packages/protocol` still has no dependencies and `core` still has no `vscode` import; verify `pnpm --filter @mittr/core test` (boundary test) and `pnpm run check-types` pass
+- [x] 1.1 Add `initialMessages` to `ChatSessionOptions` in `packages/core/src/session.ts` (copied in, counted as earlier turns); verify new `session.test.ts` cases for "created from existing messages" (provider receives all four in order, history holds them plus the new reply) and that mutating the input array afterwards does not change the session
+- [x] 1.2 Add webview boundary message types (webview → host: `ready`, `send`, `stop`, `new_chat`, `set_model`, `set_attachments`, `fix_setup`; host → webview: `snapshot`, `event`, `status`, `context`) and hand-written guards to `packages/protocol/src`; verify node:test cases that each valid message passes and unknown types, missing fields, and wrong field types fail
+- [x] 1.3 Confirm `packages/protocol` still has no dependencies and `core` still has no `vscode` import; verify `pnpm --filter @mittr/core test` (boundary test) and `pnpm run check-types` pass
 
 ## 2. Extension host logic without VS Code (specs: api-key-storage, editor-context, chat-panel)
 

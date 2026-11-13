@@ -10,6 +10,8 @@ export interface ChatSessionOptions {
 	system?: string;
 	events: EventSink;
 	newId?: IdGenerator;
+	/** Earlier turns to start from; copied in, so later changes to the array do not affect the session. */
+	initialMessages?: ChatMessage[];
 }
 
 /**
@@ -23,6 +25,7 @@ export class ChatSession {
 
 	constructor(private readonly options: ChatSessionOptions) {
 		this.newId = options.newId ?? defaultIdGenerator;
+		this.messages = (options.initialMessages ?? []).map((m) => ({ ...m }));
 	}
 
 	/** A copy of the conversation so far. */
