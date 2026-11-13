@@ -9,14 +9,15 @@
   },
   "scripts": {
     "build:libs": "pnpm --filter \"./packages/*\" run build",
-    "compile": "pnpm run build:libs && pnpm --filter mittr-coder run compile",
+    "compile": "pnpm run build:libs && pnpm run build:ui && pnpm --filter mittr-coder run compile",
     "check-types": "pnpm run build:libs && pnpm -r run check-types",
     "lint": "pnpm -r run lint",
     "test": "pnpm run build:libs && pnpm -r run test",
-    "package": "pnpm run build:libs && pnpm --filter mittr-coder run package",
+    "package": "pnpm run build:libs && pnpm run build:ui && pnpm --filter mittr-coder run package",
     "watch": "pnpm --filter mittr-coder run watch",
     "watch:esbuild": "pnpm --filter mittr-coder run watch:esbuild",
-    "watch:tsc": "pnpm --filter mittr-coder run watch:tsc"
+    "watch:tsc": "pnpm --filter mittr-coder run watch:tsc",
+    "build:ui": "pnpm --filter webview-ui run build"
   },
   "devDependencies": {
     "eslint": "^10.5.0",

@@ -138,3 +138,42 @@ test('host independence: runs with only a fake provider and an event collector',
 	await s.send('Hi');
 	assert.deepStrictEqual(events.types(), ['message_delta', 'message_done', 'done:completed']);
 });
+
+test('session created from existing messages sends them as earlier turns', async () => {
+	const provider = new FakeProvider([{ text: 'I am Mittr' }]);
+	const s = new ChatSession({
+		provider,
+		model: 'm1',
+		events: new CollectingEventSink(),
+		newId: counter(),
+		initialMessages: [
+			{ id: 'a', role: 'user', content: 'Hi' },
+			{ id: 'b', role: 'assistant', content: 'Hello' },
+		],
+	});
+	await s.send('Who are you?');
+	assert.deepStrictEqual(
+		provider.requests[0].messages.map((m) => m.content),
+		['Hi', 'Hello', 'Who are you?']
+	);
+	assert.deepStrictEqual(
+		s.history.map((m) => m.content),
+		['Hi', 'Hello', 'Who are you?', 'I am Mittr']
+	);
+});
+
+test('mutating the initial messages array afterwards does not change the session', () => {
+	const initial = [{ id: 'a', role: 'user' as const, content: 'Hi' }];
+	const s = new ChatSession({
+		provider: new FakeProvider([]),
+		model: 'm1',
+		events: new CollectingEventSink(),
+		initialMessages: initial,
+	});
+	initial[0].content = 'tampered';
+	initial.push({ id: 'z', role: 'user', content: 'extra' });
+	assert.deepStrictEqual(
+		s.history.map((m) => m.content),
+		['Hi']
+	);
+});

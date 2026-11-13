@@ -2,7 +2,7 @@
   "name": "mittr-coder",
   "displayName": "Mittr Coder",
   "description": "Mittr Assistant for Developer",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "repository": {
     "type": "git",
     "url": "https://github.com/techflowasia/mittr-coder.git"
@@ -20,8 +20,58 @@
       {
         "command": "mittr-coder.hello",
         "title": "Mittr Coder: Hello"
+      },
+      {
+        "command": "mittr-coder.openChat",
+        "title": "Mittr Code: Open Chat",
+        "icon": "$(comment-discussion)"
+      },
+      {
+        "command": "mittr-coder.setApiKey",
+        "title": "Mittr Code: Set API Key"
+      },
+      {
+        "command": "mittr-coder.clearApiKey",
+        "title": "Mittr Code: Clear API Key"
       }
-    ]
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "mittr-coder.openChat",
+          "group": "navigation"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Mittr Code",
+      "properties": {
+        "mittrCoder.provider": {
+          "type": "string",
+          "enum": [
+            "anthropic",
+            "openai-compatible"
+          ],
+          "default": "anthropic",
+          "description": "LLM provider used by the Mittr Code chat."
+        },
+        "mittrCoder.model": {
+          "type": "string",
+          "default": "claude-sonnet-5-5",
+          "description": "Model name sent to the provider. Change it when you switch provider."
+        },
+        "mittrCoder.anthropic.baseUrl": {
+          "type": "string",
+          "default": "",
+          "description": "Base URL for the Anthropic API. Leave empty for the public API. Must be HTTPS (HTTP only for localhost)."
+        },
+        "mittrCoder.openaiCompatible.baseUrl": {
+          "type": "string",
+          "default": "",
+          "description": "Base URL of an OpenAI-compatible server, including any /v1 suffix (for example http://localhost:11434/v1 for Ollama). Must be HTTPS (HTTP only for localhost)."
+        }
+      }
+    }
   },
   "scripts": {
     "vscode:prepublish": "pnpm run package",
@@ -49,5 +99,9 @@
     "npm-run-all": "^4.1.5",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.61.1"
+  },
+  "dependencies": {
+    "@mittr/core": "workspace:*",
+    "@mittr/protocol": "workspace:*"
   }
 }

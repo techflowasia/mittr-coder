@@ -95,14 +95,19 @@ Edits are expressed as **search/replace blocks** (exact match required, fail lou
 
 ### 3.4 Extension host (`apps/extension`)
 
-- `ChatViewProvider` — hosts the webview, relays `protocol` messages both ways.
-- Adapters — `VsCodeFileSystem`, `VsCodeTerminal`, `VsCodeApproval`, `VsCodeContextCollector` (active editor, selection, `vscode.languages.getDiagnostics`).
-- Commands — open chat, add selection to chat, explain/fix/refactor selection.
-- Secrets — API keys in `ExtensionContext.secrets`, never in settings or the webview.
+- `ChatPanel` — the single **Mittr Code** editor tab (a `WebviewPanel` opened beside the editor). Opening again reveals it; closing it ends the conversation and aborts a running reply.
+- `ChatController` — owns the conversation, the running turn, and what the UI shows. It is written against small ports (`PanelPort`, `SecretsPort`, `SettingsPort`, `EditorPort`) and never imports `vscode`, so it is tested with fakes. The webview is only a view: on load it sends `ready` and the host replies with a `snapshot`; live text arrives as `event` messages and the host re-sends `state` at each boundary.
+- Provider switching — the controller builds the provider for each turn from settings and the stored key, and seeds a new `ChatSession` from the history (`initialMessages`), so provider or model can change between turns without losing the conversation.
+- Context — the active file or selection is attached as removable chips, composed after the user's words inside labeled `<reference>` blocks that tell the model they are data, not instructions. Cap: 20,000 characters; secret-looking files, files outside the workspace, untitled and binary documents are never attached.
+- Secrets — API keys in `ExtensionContext.secrets` (`mittr-coder.apiKey.<provider>`), set through masked prompts. The webview only learns whether a key exists; errors are redacted before display or logging.
+- Commands — `mittr-coder.openChat`, `mittr-coder.setApiKey`, `mittr-coder.clearApiKey`. Settings — `mittrCoder.provider`, `mittrCoder.model`, `mittrCoder.anthropic.baseUrl`, `mittrCoder.openaiCompatible.baseUrl`.
+- Later phases add the file/terminal/approval adapters and commands such as explain/fix/refactor selection.
 
 ### 3.5 Webview UI (`apps/webview-ui`)
 
-React + Vite, bundled to static assets loaded with a strict CSP. State is derived from the event stream. Screens: chat, tool-call cards with approve/reject, diff preview, settings (provider, model, auto-approve), history. Talks only via `postMessage` using `protocol` types, so the same UI can later talk to `server` over SSE.
+React + Vite, built to fixed file names (`index.js`, `index.css`) in `apps/extension/dist/webview` and loaded under a strict CSP (`default-src 'none'`, scripts and styles only from the extension, no inline script). Model output is rendered with `react-markdown` without raw HTML. State is derived from host messages. Screens now: chat with streaming, code blocks with copy, context chips, setup banner, provider/model picker. Planned: tool-call cards with approve/reject, diff preview, auto-approve settings, history.
+
+The UI talks only via `postMessage` using the `protocol` types (`WebviewToHost`, `HostToWebview`; inbound messages are validated by `parseWebviewMessage`), so the same UI can later talk to `server` over SSE. The guards are hand-written for now; revisit zod when the message set grows in Phase 2.
 
 ### 3.6 Server (`packages/server`, Hono)
 
@@ -160,7 +165,7 @@ Introduce through `AgentRuntime` so the host does not change:
 | Phase | Goal | Done when |
 |---|---|---|
 | **0 — Foundation** | pnpm workspace, `protocol`, `core` skeleton, move extension to `apps/extension` | Existing tests still pass; `core` builds without `vscode` |
-| **1 — MVP chat** | Webview chat with streaming, one provider (Anthropic) and an OpenAI-compatible one, API key via SecretStorage, selection/active-file context | You can chat about the open file in VS Code |
+| **1 — MVP chat** | Webview chat with streaming, one provider (Anthropic) and an OpenAI-compatible one, API key via SecretStorage, selection/active-file context | You can chat about the open file in VS Code. **Status:** core and chat UI implemented; manual check in the Extension Development Host is still to be recorded |
 | **2 — Tools & editing** | Tool registry, read/search tools, `edit_file` with diff + approval, `run_command` with approval, step limit, cancel | The agent completes "fix this failing test" with approved edits |
 | **3 — Agentic** | Modes (Code/Architect/Debug), context condensing, history persistence, `@file` mentions, diagnostics tool | Multi-step tasks run reliably across a long session |
 | **4 — Multi-agent & MCP** | Sub-agents, Mastra runtime, MCP client, checkpoints/rollback | Orchestrator delegates to sub-agents; MCP tools usable |

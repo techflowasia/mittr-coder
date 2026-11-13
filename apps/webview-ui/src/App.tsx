@@ -1,0 +1,77 @@
+import { useEffect, useReducer } from 'react';
+import type { HostToWebview } from '@mittr/protocol';
+import { Chips } from './components/Chips';
+import { Composer } from './components/Composer';
+import { MessageList } from './components/MessageList';
+import { ModelControls } from './components/ModelControls';
+import { SetupBanner } from './components/SetupBanner';
+import type { HostApi } from './host';
+import { reduce } from './state';
+
+function isHostMessage(data: unknown): data is HostToWebview {
+	return typeof data === 'object' && data !== null && typeof (data as { type?: unknown }).type === 'string';
+}
+
+function savedDraft(host: HostApi): string {
+	const saved = host.getState() as { draft?: unknown } | undefined;
+	return typeof saved?.draft === 'string' ? saved.draft : '';
+}
+
+export function App({ host }: { host: HostApi }) {
+	const [state, dispatch] = useReducer(reduce, undefined);
+
+	useEffect(() => {
+		const onMessage = (e: MessageEvent) => {
+			if (isHostMessage(e.data)) {
+				dispatch(e.data);
+			}
+		};
+		window.addEventListener('message', onMessage);
+		host.post({ type: 'ready' });
+		return () => window.removeEventListener('message', onMessage);
+	}, [host]);
+
+	if (!state) {
+		return <div className="loading">Loading…</div>;
+	}
+
+	return (
+		<div className="app">
+			<header className="topbar">
+				<h1>Mittr Code</h1>
+				<button type="button" onClick={() => host.post({ type: 'new_chat' })}>
+					New chat
+				</button>
+			</header>
+			<MessageList items={state.transcript} running={state.running} />
+			<SetupBanner
+				issue={state.setupIssue}
+				onSetKey={(provider) => host.post({ type: 'fix_setup', action: 'set_key', provider })}
+				onOpenSettings={() => host.post({ type: 'fix_setup', action: 'open_settings' })}
+			/>
+			<footer className="footer">
+				<Chips
+					chips={state.chips}
+					notice={state.contextNotice}
+					onToggle={(fileEnabled, selectionEnabled) =>
+						host.post({ type: 'set_attachments', fileEnabled, selectionEnabled })
+					}
+				/>
+				<Composer
+					running={state.running}
+					initialDraft={savedDraft(host)}
+					onDraft={(draft) => host.setState({ draft })}
+					onSend={(text) => host.post({ type: 'send', text })}
+					onStop={() => host.post({ type: 'stop' })}
+				/>
+				<ModelControls
+					provider={state.provider}
+					model={state.model}
+					recentModels={state.recentModels}
+					disabled={state.running}
+					onChange={(provider, model) => host.post({ type: 'set_model', provider, model })}
+				/>
+			</footer>
+		</div>
+	);
+}
