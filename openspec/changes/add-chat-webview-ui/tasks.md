@@ -17,10 +17,10 @@
 
 ## 3. VS Code wiring (specs: chat-panel, api-key-storage)
 
-- [ ] 3.1 Add the real `vscode` adapters (webview panel, `context.secrets`, active text editor, workspace configuration) and register commands `mittr-coder.openChat`, `mittr-coder.setApiKey`, `mittr-coder.clearApiKey` in `apps/extension/src/extension.ts`; verify the extension test suite asserts all three commands are registered
-- [ ] 3.2 Add the manifest entries in `apps/extension/package.json`: command titles, editor-title button (`$(comment-discussion)`) for the open command, and settings `mittrCoder.provider`, `mittrCoder.model`, `mittrCoder.anthropic.baseUrl`, `mittrCoder.openaiCompatible.baseUrl`; verify `pnpm --filter mittr-coder run check-types` passes and a test reads the settings back with their defaults
-- [ ] 3.3 Build the webview HTML with the strict CSP (no inline script, `localResourceRoots` limited to `dist/webview`, `asWebviewUri` for `index.js`/`index.css`); verify a unit test over the HTML builder that asserts the CSP string, the absence of inline scripts, and that only the bundled asset URIs appear
-- [ ] 3.4 Reveal the existing panel instead of creating a second, theme-follow handled by CSS variables, and dispose the controller on panel close; verify a `vscode-test` integration test that running the open command twice yields one panel and that the "Mittr Code" title is set
+- [x] 3.1 Add the real `vscode` adapters (webview panel, `context.secrets`, active text editor, workspace configuration) and register commands `mittr-coder.openChat`, `mittr-coder.setApiKey`, `mittr-coder.clearApiKey` in `apps/extension/src/extension.ts`; verify the extension test suite asserts all three commands are registered
+- [x] 3.2 Add the manifest entries in `apps/extension/package.json`: command titles, editor-title button (`$(comment-discussion)`) for the open command, and settings `mittrCoder.provider`, `mittrCoder.model`, `mittrCoder.anthropic.baseUrl`, `mittrCoder.openaiCompatible.baseUrl`; verify `pnpm --filter mittr-coder run check-types` passes and a test reads the settings back with their defaults
+- [x] 3.3 Build the webview HTML with the strict CSP (no inline script, `localResourceRoots` limited to `dist/webview`, `asWebviewUri` for `index.js`/`index.css`); verify a unit test over the HTML builder that asserts the CSP string, the absence of inline scripts, and that only the bundled asset URIs appear
+- [x] 3.4 Reveal the existing panel instead of creating a second, theme-follow handled by CSS variables, and dispose the controller on panel close; verify a `vscode-test` integration test that running the open command twice yields one panel and that the "Mittr Code" title is set
 
 ## 4. Webview UI (specs: chat-panel, editor-context)
 
