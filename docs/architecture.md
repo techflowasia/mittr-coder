@@ -165,7 +165,7 @@ Introduce through `AgentRuntime` so the host does not change:
 | Phase | Goal | Done when |
 |---|---|---|
 | **0 — Foundation** | pnpm workspace, `protocol`, `core` skeleton, move extension to `apps/extension` | Existing tests still pass; `core` builds without `vscode` |
-| **1 — MVP chat** | Webview chat with streaming, one provider (Anthropic) and an OpenAI-compatible one, API key via SecretStorage, selection/active-file context | You can chat about the open file in VS Code. **Status:** core and chat UI implemented; manual check in the Extension Development Host is still to be recorded |
+| **1 — MVP chat** | Webview chat with streaming, one provider (Anthropic) and an OpenAI-compatible one, API key via SecretStorage, selection/active-file context | You can chat about the open file in VS Code. **Status:** done. Core and chat UI implemented and manually checked in the Extension Development Host; specs synced to `openspec/specs/` |
 | **2 — Tools & editing** | Tool registry, read/search tools, `edit_file` with diff + approval, `run_command` with approval, step limit, cancel | The agent completes "fix this failing test" with approved edits |
 | **3 — Agentic** | Modes (Code/Architect/Debug), context condensing, history persistence, `@file` mentions, diagnostics tool | Multi-step tasks run reliably across a long session |
 | **4 — Multi-agent & MCP** | Sub-agents, Mastra runtime, MCP client, checkpoints/rollback | Orchestrator delegates to sub-agents; MCP tools usable |

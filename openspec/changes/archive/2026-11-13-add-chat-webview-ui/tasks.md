@@ -38,7 +38,7 @@
 - [x] 5.1 Update root scripts so `compile`, `package`, and `test` build the webview before the extension, and update `.vscodeignore` so `dist/webview` ships; verify `pnpm run compile` from a clean checkout and that `pnpm --filter mittr-coder run package` output contains the webview files
 - [x] 5.2 Update `docs/architecture.md` (Phase 1 done criteria, webview and message protocol, D3/D5 decisions) and the README with how to open the tab and set a key; verify the doc describes the commands and settings exactly as in `package.json`
 - [x] 5.3 Run `pnpm run check-types`, `pnpm run lint`, and `pnpm test` from the repo root; verify all pass
-- [ ] 5.4 Manual check in the Extension Development Host (F5): open the tab, set a key, chat with Anthropic and with an OpenAI-compatible server (for example Ollama on localhost), stream a long reply, Stop mid-reply, switch tabs mid-reply, switch model between turns, attach a selection, and confirm `.env` is excluded; verify each step behaves as the specs describe and record the result in the PR description
+- [x] 5.4 Manual check in the Extension Development Host (F5): open the tab, set a key, chat with Anthropic and with an OpenAI-compatible server (for example Ollama on localhost), stream a long reply, Stop mid-reply, switch tabs mid-reply, switch model between turns, attach a selection, and confirm `.env` is excluded; verify each step behaves as the specs describe and record the result in the PR description
 
 ## Workflow follow-up
 
