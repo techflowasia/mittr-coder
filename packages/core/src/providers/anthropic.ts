@@ -27,7 +27,7 @@ export function createAnthropicProvider(options: AnthropicProviderOptions): LLMP
 	if (!apiKey || !apiKey.trim()) {
 		throw new ConfigurationError('An Anthropic API key is required.');
 	}
-	const baseUrl = resolveBaseUrl({
+	const resolvedBaseUrl = resolveBaseUrl({
 		providerName: 'Anthropic',
 		explicit: options.baseUrl,
 		config: options.config,
@@ -36,6 +36,8 @@ export function createAnthropicProvider(options: AnthropicProviderOptions): LLMP
 		envVarName: 'ANTHROPIC_BASE_URL',
 		defaultUrl: ANTHROPIC_DEFAULT_BASE_URL,
 	});
+	// The adapter appends /v1/messages itself, so a base URL that already ends in /v1 would 404.
+	const baseUrl = resolvedBaseUrl.replace(/\/v1$/, '');
 	const fetchFn: FetchFn = options.fetch ?? ((input, init) => fetch(input, init));
 	const maxTokens = options.maxTokens ?? ANTHROPIC_DEFAULT_MAX_TOKENS;
 	const apiVersion = options.apiVersion ?? ANTHROPIC_DEFAULT_API_VERSION;

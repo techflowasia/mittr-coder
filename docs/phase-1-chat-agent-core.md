@@ -139,6 +139,7 @@ The caller's `AbortSignal` is passed to `fetch`, which closes the connection. An
 | 4 | Built-in default | Anthropic only: `https://api.anthropic.com` |
 
 - Values are trimmed and a trailing slash is removed; blank values are treated as unset.
+- Anthropic only: a trailing `/v1` is also removed, because the adapter appends `/v1/messages` itself (the OpenAI-compatible adapter appends `/chat/completions`, so its base URL keeps `/v1`).
 - The OpenAI-compatible adapter has no default. If no source provides a value, creation fails with an error naming the sources checked.
 - The environment is passed in as a parameter (default `process.env`) rather than read inside the adapters, so resolution is a pure function that tests can drive.
 

@@ -184,3 +184,17 @@ test('base URL comes from explicit, host config, then ANTHROPIC_BASE_URL', async
 		assert.strictEqual(calls[0].url, expected);
 	}
 });
+
+test('a base URL that already ends in /v1 does not produce /v1/v1/messages', async () => {
+	const cases: Array<[string, string]> = [
+		['https://gw.test/v1', 'https://gw.test/v1/messages'],
+		['https://gw.test/v1/', 'https://gw.test/v1/messages'],
+		['https://gw.test/prefix/v1', 'https://gw.test/prefix/v1/messages'],
+		['https://gw.test/v1beta', 'https://gw.test/v1beta/v1/messages'],
+	];
+	for (const [baseUrl, expected] of cases) {
+		const { fetch, calls } = mockFetch([stop()]);
+		await collect(createAnthropicProvider({ apiKey: KEY, fetch, env: {}, baseUrl }).stream(request, signal()));
+		assert.strictEqual(calls[0].url, expected);
+	}
+});
