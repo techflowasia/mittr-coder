@@ -24,14 +24,14 @@
 
 ## 4. Webview UI (specs: chat-panel, editor-context)
 
-- [ ] 4.1 Scaffold `apps/webview-ui` (React, Vite with fixed output names into `apps/extension/dist/webview`, Vitest, Testing Library, jsdom) as a pnpm workspace package with `check-types`, `lint`, `test`, and `build` scripts; verify `pnpm --filter webview-ui run build` emits `index.js` and `index.css` and `pnpm run check-types` passes
-- [ ] 4.2 Add the injected host-API interface and a reducer that turns `snapshot`/`event`/`status`/`context` messages into view state (deltas append to one message, `message_done` finalizes, `error` shows an error item, `done` re-enables input); verify reducer tests for ordered streaming, empty reply, error then done, and snapshot replacing state
-- [ ] 4.3 Build the message list with `react-markdown` (no raw HTML) and a code-block component with a copy button; verify component tests that a fenced block renders with a working copy button and that a script tag and an inline handler in a reply do not render as elements
-- [ ] 4.4 Build the composer: Enter sends, Shift+Enter newline, empty ignored, Send becomes Stop while running, no send while running, draft kept via webview state; verify component tests for each rule
-- [ ] 4.5 Build the top bar and model controls: New chat button, provider select and model input with suggestions, disabled while a reply runs, initial values from the snapshot; verify component tests for switching, disabled state, and the `set_model` message posted
-- [ ] 4.6 Build context chips (file, selection with line range, truncated flag, excluded-file notice, remove action) and chips on sent messages; verify component tests for each chip state and that removing one posts `set_attachments`
-- [ ] 4.7 Build the setup guidance banner (missing key with a Set key button, missing model, missing base URL naming the setting) and error display; verify component tests that each setup issue renders its action and posts `fix_setup`
-- [ ] 4.8 Style with VS Code theme variables only and no remote assets; verify a test or script that fails the build output if `index.css`/`index.js` contain an `http(s)://` resource load and that the CSS uses `--vscode-*` variables
+- [x] 4.1 Scaffold `apps/webview-ui` (React, Vite with fixed output names into `apps/extension/dist/webview`, Vitest, Testing Library, jsdom) as a pnpm workspace package with `check-types`, `lint`, `test`, and `build` scripts; verify `pnpm --filter webview-ui run build` emits `index.js` and `index.css` and `pnpm run check-types` passes
+- [x] 4.2 Add the injected host-API interface and a reducer that turns `snapshot`/`event`/`status`/`context` messages into view state (deltas append to one message, `message_done` finalizes, `error` shows an error item, `done` re-enables input); verify reducer tests for ordered streaming, empty reply, error then done, and snapshot replacing state
+- [x] 4.3 Build the message list with `react-markdown` (no raw HTML) and a code-block component with a copy button; verify component tests that a fenced block renders with a working copy button and that a script tag and an inline handler in a reply do not render as elements
+- [x] 4.4 Build the composer: Enter sends, Shift+Enter newline, empty ignored, Send becomes Stop while running, no send while running, draft kept via webview state; verify component tests for each rule
+- [x] 4.5 Build the top bar and model controls: New chat button, provider select and model input with suggestions, disabled while a reply runs, initial values from the snapshot; verify component tests for switching, disabled state, and the `set_model` message posted
+- [x] 4.6 Build context chips (file, selection with line range, truncated flag, excluded-file notice, remove action) and chips on sent messages; verify component tests for each chip state and that removing one posts `set_attachments`
+- [x] 4.7 Build the setup guidance banner (missing key with a Set key button, missing model, missing base URL naming the setting) and error display; verify component tests that each setup issue renders its action and posts `fix_setup`
+- [x] 4.8 Style with VS Code theme variables only and no remote assets; verify a test or script that fails the build output if `index.css`/`index.js` contain an `http(s)://` resource load and that the CSS uses `--vscode-*` variables
 
 ## 5. Build, docs, and end-to-end check
 

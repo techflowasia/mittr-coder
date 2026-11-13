@@ -1,0 +1,55 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+import { Composer } from './Composer';
+
+function setup(props: Partial<Parameters<typeof Composer>[0]> = {}) {
+	const onSend = vi.fn();
+	const onStop = vi.fn();
+	const onDraft = vi.fn();
+	render(<Composer running={false} initialDraft="" onDraft={onDraft} onSend={onSend} onStop={onStop} {...props} />);
+	return { onSend, onStop, onDraft, box: screen.getByLabelText('Message') };
+}
+
+describe('Composer', () => {
+	it('sends with Enter and clears the box', async () => {
+		const { onSend, box } = setup();
+		await userEvent.type(box, 'Hi{Enter}');
+		expect(onSend).toHaveBeenCalledWith('Hi');
+		expect(box).toHaveValue('');
+	});
+
+	it('Shift+Enter inserts a newline instead of sending', async () => {
+		const { onSend, box } = setup();
+		await userEvent.type(box, 'a{Shift>}{Enter}{/Shift}b');
+		expect(onSend).not.toHaveBeenCalled();
+		expect(box).toHaveValue('a\nb');
+	});
+
+	it('ignores empty and whitespace-only messages', async () => {
+		const { onSend, box } = setup();
+		await userEvent.type(box, '{Enter}');
+		await userEvent.type(box, '   {Enter}');
+		expect(onSend).not.toHaveBeenCalled();
+	});
+
+	it('shows Stop instead of Send while running, and Stop cancels', async () => {
+		const { onStop } = setup({ running: true });
+		expect(screen.queryByRole('button', { name: 'Send' })).toBeNull();
+		await userEvent.click(screen.getByRole('button', { name: 'Stop' }));
+		expect(onStop).toHaveBeenCalledOnce();
+	});
+
+	it('does not send with Enter while a reply is running', async () => {
+		const { onSend, box } = setup({ running: true });
+		await userEvent.type(box, 'next{Enter}');
+		expect(onSend).not.toHaveBeenCalled();
+	});
+
+	it('reports the draft as it changes and restores a saved draft', async () => {
+		const { onDraft, box } = setup({ initialDraft: 'saved' });
+		expect(box).toHaveValue('saved');
+		await userEvent.type(box, '!');
+		expect(onDraft).toHaveBeenLastCalledWith('saved!');
+	});
+});

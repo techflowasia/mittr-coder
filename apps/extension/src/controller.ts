@@ -262,6 +262,8 @@ export class ChatController {
 	}
 
 	private async buildState(): Promise<PanelState> {
+		// Await first, then copy everything synchronously, so no delta can land between the copy and the post.
+		const providers = await this.deps.keys.status();
 		const offer = offerContext(this.deps.editor.current());
 		return {
 			transcript: this.transcript.map((item) =>
@@ -271,7 +273,7 @@ export class ChatController {
 			provider: this.provider,
 			model: this.model,
 			recentModels: [...this.recentModels],
-			providers: await this.deps.keys.status(),
+			providers,
 			setupIssue: this.setupIssue,
 			chips: buildChips(offer, this.toggles),
 			contextNotice: offer.notice,
