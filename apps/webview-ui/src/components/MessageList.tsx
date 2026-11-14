@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { SentAttachment, TranscriptItem } from '@mittr/protocol';
 import { Markdown } from './Markdown';
+import { Notice, ToolCard } from './ToolCard';
 
 function label(a: SentAttachment): string {
 	const lines = a.kind === 'selection' ? `:${a.startLine}-${a.endLine}` : '';
@@ -32,6 +33,15 @@ export function MessageList({ items, running }: { items: TranscriptItem[]; runni
 							{item.text}
 						</div>
 					);
+				}
+				if (item.kind === 'tool') {
+					return <ToolCard key={`tool-${item.id}`} summary={item.summary} state={item.state} detail={item.detail} />;
+				}
+				if (item.kind === 'notice') {
+					return <Notice key={item.id} text={item.text} />;
+				}
+				if (item.kind !== 'message') {
+					return null;
 				}
 				const { message, attachments } = item;
 				return (

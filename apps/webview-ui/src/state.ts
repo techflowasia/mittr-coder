@@ -1,4 +1,4 @@
-import type { HostToWebview, PanelState, TranscriptItem } from '@mittr/protocol';
+import { applyToolEvent, type HostToWebview, type PanelState, type TranscriptItem } from '@mittr/protocol';
 
 /** The UI holds no agent state of its own: it mirrors what the host last said and applies live events. */
 export type ViewState = PanelState | undefined;
@@ -49,6 +49,9 @@ export function reduce(state: ViewState, message: HostToWebview): ViewState {
 						...state,
 						transcript: [...state.transcript, { kind: 'error', id: `error-${++errorCounter}`, text: event.message }],
 					};
+				case 'tool_call':
+				case 'tool_result':
+					return { ...state, transcript: applyToolEvent(state.transcript, event) };
 				case 'done':
 					return { ...state, running: false };
 				default:

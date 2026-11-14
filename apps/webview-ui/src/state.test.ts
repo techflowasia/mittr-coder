@@ -46,6 +46,52 @@ describe('reduce', () => {
 		expect(s?.running).toBe(false);
 	});
 
+	it('puts a tool card in order between messages and moves it from running to done', () => {
+		let s = reduce(undefined, { type: 'snapshot', state: panelState({ running: true, transcript: [{ kind: 'message', message: { id: 'u1', role: 'user', content: 'Hi' } }] }) });
+		s = reduce(s, { type: 'event', event: { type: 'message_delta', messageId: 'a1', text: 'Let me look' } });
+		s = reduce(s, { type: 'event', event: { type: 'tool_call', call: { id: 'c1', name: 'read_file', input: {} }, summary: 'Read src/app.ts' } });
+		expect(s?.transcript.map((i) => i.kind)).toEqual(['message', 'message', 'tool']);
+		expect(s?.transcript[2]).toEqual({ kind: 'tool', id: 'c1', name: 'read_file', summary: 'Read src/app.ts', state: 'running' });
+		s = reduce(s, { type: 'event', event: { type: 'tool_result', result: { callId: 'c1', ok: true, output: '' } } });
+		s = reduce(s, { type: 'event', event: { type: 'message_delta', messageId: 'a2', text: 'Done' } });
+		expect(s?.transcript.map((i) => (i.kind === 'tool' ? `tool:${i.state}` : i.kind))).toEqual(['message', 'message', 'tool:done', 'message']);
+		expect(s?.running).toBe(true);
+	});
+
+	it('shows the reason on a failed card and the refused and cancelled states', () => {
+		let s = reduce(undefined, { type: 'snapshot', state: panelState({ running: true }) });
+		for (const id of ['c1', 'c2', 'c3']) {
+			s = reduce(s, { type: 'event', event: { type: 'tool_call', call: { id, name: 'read_file', input: {} }, summary: `Read ${id}` } });
+		}
+		s = reduce(s, { type: 'event', event: { type: 'tool_result', result: { callId: 'c1', ok: false, output: 'Not found: c1' } } });
+		s = reduce(s, { type: 'event', event: { type: 'tool_result', result: { callId: 'c2', ok: false, output: 'excluded', code: 'refused' } } });
+		s = reduce(s, { type: 'event', event: { type: 'tool_result', result: { callId: 'c3', ok: false, output: 'Cancelled.', code: 'cancelled' } } });
+		expect(s?.transcript).toEqual([
+			expect.objectContaining({ id: 'c1', state: 'failed', detail: 'Not found: c1' }),
+			expect.objectContaining({ id: 'c2', state: 'refused', detail: 'excluded' }),
+			expect.objectContaining({ id: 'c3', state: 'cancelled' }),
+		]);
+	});
+
+	it('a tool event before the first snapshot is ignored', () => {
+		expect(reduce(undefined, { type: 'event', event: { type: 'tool_call', call: { id: 'c1', name: 'x', input: {} }, summary: 'x' } })).toBeUndefined();
+	});
+
+	it('a snapshot taken mid-turn brings the cards with it, and a state at the end replaces them', () => {
+		const mid = panelState({
+			running: true,
+			transcript: [
+				{ kind: 'message', message: { id: 'u1', role: 'user', content: 'Go' } },
+				{ kind: 'tool', id: 'c1', name: 'read_file', summary: 'Read a.ts', state: 'running' },
+			],
+		});
+		let s = reduce(undefined, { type: 'snapshot', state: mid });
+		s = reduce(s, { type: 'event', event: { type: 'tool_result', result: { callId: 'c1', ok: true, output: '' } } });
+		expect(s?.transcript[1]).toEqual(expect.objectContaining({ state: 'done' }));
+		s = reduce(s, { type: 'state', state: panelState({ transcript: [{ kind: 'notice', id: 'n1', text: 'Step limit reached' }] }) });
+		expect(s?.transcript).toEqual([{ kind: 'notice', id: 'n1', text: 'Step limit reached' }]);
+	});
+
 	it('a snapshot replaces the whole state', () => {
 		const before = panelState({ model: 'old' });
 		const s = reduce(before, { type: 'snapshot', state: panelState({ model: 'new' }) });

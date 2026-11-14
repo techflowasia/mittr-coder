@@ -115,6 +115,58 @@ button:disabled {
 	padding-left: 10px;
 }
 
+.item.tool {
+	margin-bottom: 8px;
+	padding: 6px 10px;
+	border-left: 3px solid var(--vscode-descriptionForeground);
+	background: var(--vscode-textCodeBlock-background);
+	border-radius: 0 4px 4px 0;
+	font-size: 0.95em;
+}
+
+.item.tool .tool-line {
+	display: flex;
+	justify-content: space-between;
+	gap: 12px;
+}
+
+.item.tool .tool-summary {
+	font-family: var(--vscode-editor-font-family);
+	overflow-wrap: anywhere;
+}
+
+.item.tool .tool-state {
+	color: var(--vscode-descriptionForeground);
+	white-space: nowrap;
+}
+
+.item.tool.done {
+	border-left-color: var(--vscode-testing-iconPassed, var(--vscode-descriptionForeground));
+}
+
+.item.tool.failed,
+.item.tool.refused {
+	border-left-color: var(--vscode-errorForeground);
+}
+
+.item.tool.failed .tool-state,
+.item.tool.refused .tool-state {
+	color: var(--vscode-errorForeground);
+}
+
+.item.tool .tool-detail {
+	margin-top: 4px;
+	color: var(--vscode-descriptionForeground);
+	overflow-wrap: anywhere;
+}
+
+.item.notice {
+	color: var(--vscode-descriptionForeground);
+	border-left: 3px solid var(--vscode-textLink-foreground);
+	padding-left: 10px;
+	font-style: italic;
+}
+
 .thinking {
 	color: var(--vscode-descriptionForeground);
 }
