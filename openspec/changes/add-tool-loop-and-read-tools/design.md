@@ -62,15 +62,15 @@ while true:
 
 Tools requested in the final allowed step still run, then no further request is made. This keeps the history valid and useful for the continuation message, and it is safe here because every tool is read-only. Later write or exec tools would need approval anyway, so this decision is revisited in that change. Tools run strictly one at a time in the order requested, even when the model asks for several: results and, later, approvals stay predictable. A tool failure becomes a failed result, never an exception out of the loop; only a provider failure ends the turn as `error`.
 
-Cancellation: the abort signal is passed to the provider and to the running tool. Every call that has no result gets a result `ok: false, content: 'Cancelled'` so the stored history satisfies the vendors' rule that each tool call has a result. Completed steps always stay in the history (this refines the earlier "rollback on error" rule: rollback only applies when nothing in the turn completed).
+Cancellation: the abort signal is passed to the provider and to the running tool, and the call also races the signal, so a tool that ignores it (a read of a pipe or a dead network drive) cannot hold the turn: the call ends as cancelled at once and whatever the tool does afterwards is dropped. Every call that has no result gets a result `ok: false, content: 'Cancelled'` so the stored history satisfies the vendors' rule that each tool call has a result. Completed steps always stay in the history (this refines the earlier "rollback on error" rule: rollback only applies when nothing in the turn completed).
 
 ### D4. Tool interface and input validation
 
-`Tool { name, description, inputSchema, risk: 'read' | 'write' | 'exec', describe(input): string, run(input, context): Promise<string> }` and a small registry. `describe` produces the card summary ("Read src/app.ts (lines 10-40)") in one place, so the UI never parses tool input. Input is validated by hand-written checks per tool (the repo already uses hand-written guards, and the config says to revisit zod when the message set grows, which this change does not yet do). Validation failure, an unknown name, and a thrown error all become failed results. Results are capped at 100,000 characters in the loop as a safety net, independent of each tool's own cap.
+`Tool { name, description, inputSchema, risk: 'read' | 'write' | 'exec', describe(input): string, run(input, context): Promise<string> }` and a small registry. `describe` produces the card summary ("Read src/app.ts (lines 10-40)") in one place, so the UI never parses tool input. Input is validated by hand-written checks per tool (the repo already uses hand-written guards, and the config says to revisit zod when the message set grows, which this change does not yet do). Validation failure, an unknown name, and a thrown error all become failed results. Results are capped at 120,000 characters in the loop as a safety net, independent of each tool's own cap and kept above it (each tool adds a header and notes to its own 100,000-character cap, and the safety net must not cut those).
 
 ### D5. Safety rules are enforced twice
 
-Core enforces what it can see lexically: the path must be relative, non-empty, contain no NUL, and not climb with `..`; secret-looking names are refused (D16). The host adapter enforces what only the file system knows: it resolves real paths and refuses anything that leaves the workspace root through a link, and it detects binary content. A bug in one layer does not open the other. The read goes through the resolved real path to narrow the window between the check and the read (a race is still theoretically possible and is noted under Risks).
+Core enforces what it can see lexically: the path must be relative, non-empty, contain no NUL, and not climb with `..`; secret-looking names are refused (D16). The host adapter enforces what only the file system knows: it resolves real paths and refuses anything that leaves the workspace root through a link, and it detects binary content. A bug in one layer does not open the other. The adapter reads only regular files (a pipe or device would block or never end). The read goes through the resolved real path to narrow the window between the check and the read (a race is still theoretically possible and is noted under Risks).
 
 ### D6. `FileSystemPort` shape
 
@@ -97,7 +97,7 @@ The query is a case-insensitive literal substring, not a regex (no pattern-compl
 | Limit | Value |
 |---|---|
 | `read_file` characters per call | 100,000 (cut on a line boundary) |
-| single tool result in the loop | 100,000 characters |
+| single tool result in the loop (safety net) | 120,000 characters |
 | `list_files` entries | 500 |
 | `search_files` hits / line length | 50 / 200 characters |
 | file read by the adapter | 2 MB |
@@ -149,5 +149,5 @@ No data or settings migration. `FileSystemPort` and `LLMChunk` consumers are all
 
 ## Open Questions
 
-- Whether the gateway needs any adjustment for the tool-result leg (task 1.1). If it does, only the adapters' translation changes.
+- Resolved (task 1.1): the gateway accepts the tool-result leg on both routes. Against the real gateway, a continuation came back for a result alone, a failed result (`is_error` on the Anthropic route, an `Error: ` text prefix on the OpenAI-compatible route), a result followed by user text in the same Anthropic user message, and a result followed by a separate user message on both routes. The adapters therefore keep the designed translation, and joining following user text into the tool-result message stays as a precaution rather than a requirement.
 - Whether to show the model's own text before a tool call in a distinct style. It is shown as a normal message for now.

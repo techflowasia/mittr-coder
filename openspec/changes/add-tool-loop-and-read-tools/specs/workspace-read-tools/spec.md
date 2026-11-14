@@ -139,6 +139,14 @@ The system SHALL refuse to read a file whose name indicates secrets (environment
 - **WHEN** the assistant reads ".env"
 - **THEN** the call is refused and neither the saved nor the unsaved text is returned
 
+### Requirement: Only regular files are read
+The system SHALL read only regular files and SHALL refuse a pipe, device, or other special file with a message saying it is not a regular file, without waiting on it.
+
+#### Scenario: A pipe in the workspace
+- **GIVEN** a named pipe inside the workspace
+- **WHEN** the assistant reads it
+- **THEN** the call returns a failed result saying the path is not a regular file, and nothing blocks
+
 ### Requirement: Binary files are not returned
 The system SHALL NOT return the content of a binary file and SHALL tell the assistant that the file looks binary.
 

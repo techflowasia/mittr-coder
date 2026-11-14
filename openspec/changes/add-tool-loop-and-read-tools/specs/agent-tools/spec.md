@@ -92,6 +92,11 @@ The system SHALL, when the caller cancels during a turn, stop the running tool a
 - **WHEN** the caller cancels
 - **THEN** the search stops, the call is recorded with a cancelled result, the turn ends with done reason `cancelled`, and the next message is accepted by the provider
 
+#### Scenario: Cancel while a tool ignores the cancel
+- **GIVEN** a tool that does not react to the cancel and never finishes
+- **WHEN** the caller cancels
+- **THEN** the call is recorded with a cancelled result at once, the turn ends with done reason `cancelled`, and the turn does not wait for the tool
+
 #### Scenario: Cancel between two requested tools
 - **GIVEN** the assistant asked for two tools and the first has finished
 - **WHEN** the caller cancels
