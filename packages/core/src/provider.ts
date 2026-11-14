@@ -1,13 +1,23 @@
-import type { ChatMessage, ToolCall } from '@mittr/protocol';
+import type { HistoryMessage, ToolCall } from '@mittr/protocol';
+
+/** What the model is told about a tool. `inputSchema` is a JSON Schema object describing the input. */
+export interface ToolDefinition {
+	name: string;
+	description: string;
+	inputSchema: Record<string, unknown>;
+}
 
 export interface ChatRequest {
 	model: string;
 	system?: string;
-	messages: ChatMessage[];
+	messages: HistoryMessage[];
+	/** Tools the model may call. Omitted (not empty) when there are none, so text-only requests are unchanged. */
+	tools?: ToolDefinition[];
 }
 
 export type LLMChunk =
 	| { type: 'text'; text: string }
+	/** A complete call: adapters assemble streamed fragments first. `call.input` is undefined when it could not be read. */
 	| { type: 'tool_call'; call: ToolCall }
 	| { type: 'done' };
 
