@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added
+
+- The assistant can use tools. Read-only `read_file`, `list_files` and `search_files` let it look at the workspace; each use shows as a card in the chat. Works with both providers.
+- `mittrCoder.maxSteps` (default 25) limits how many requests the assistant makes for one message while it uses tools.
+- Reads unsaved editor text, honors `.gitignore`, refuses paths outside the workspace and secret-looking files (`.env*`, keys, certificates).
+- Opt-in live test for tool use (`MITTR_LIVE=1`).
+
 ## [0.1.1]
 
 ### Fixed

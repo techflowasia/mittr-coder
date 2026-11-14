@@ -2,6 +2,7 @@ import * as path from 'path';
 import * as vscode from 'vscode';
 import type { ProviderId } from '@mittr/protocol';
 import type {
+	BufferPort,
 	EditorPort,
 	EditorSnapshot,
 	KeyPromptPort,
@@ -24,6 +25,10 @@ export function settingsAdapter(): SettingsPort {
 		get: (key) => {
 			const value = vscode.workspace.getConfiguration('mittrCoder').get<string>(key);
 			return value && value.trim() ? value : undefined;
+		},
+		getNumber: (key) => {
+			const value = vscode.workspace.getConfiguration('mittrCoder').get<unknown>(key);
+			return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
 		},
 	};
 }
@@ -107,4 +112,32 @@ export function setupActions(setKey: (provider?: ProviderId) => Promise<void>): 
 			await vscode.commands.executeCommand('workbench.action.openSettings', setting ?? 'mittrCoder');
 		},
 	};
+}
+
+/**
+ * Text of documents open in the editor, found by workspace-relative path. Closed and non-file documents
+ * are ignored. Paths are compared case-insensitively on Windows and macOS, where the file system is.
+ */
+export class EditorBuffers implements BufferPort {
+	constructor(private readonly rootFsPath: string | undefined) {}
+
+	get(relativePath: string): string | undefined {
+		if (!this.rootFsPath) {
+			return undefined;
+		}
+		const wanted = this.normalize(path.resolve(this.rootFsPath, ...relativePath.split('/')));
+		for (const document of vscode.workspace.textDocuments) {
+			if (document.isClosed || document.uri.scheme !== 'file') {
+				continue;
+			}
+			if (this.normalize(path.resolve(document.uri.fsPath)) === wanted) {
+				return document.getText();
+			}
+		}
+		return undefined;
+	}
+
+	private normalize(fsPath: string): string {
+		return process.platform === 'win32' || process.platform === 'darwin' ? fsPath.toLowerCase() : fsPath;
+	}
 }

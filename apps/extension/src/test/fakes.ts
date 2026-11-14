@@ -37,9 +37,14 @@ export class FakeSecrets implements SecretsPort {
 }
 
 export class FakeSettings implements SettingsPort {
-	constructor(private readonly values: Record<string, string> = {}) {}
+	constructor(private readonly values: Record<string, string | number> = {}) {}
 	get(key: string): string | undefined {
-		return this.values[key];
+		const value = this.values[key];
+		return typeof value === 'string' ? value : undefined;
+	}
+	getNumber(key: string): number | undefined {
+		const value = this.values[key];
+		return typeof value === 'number' ? value : undefined;
 	}
 }
 

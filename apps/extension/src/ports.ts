@@ -15,6 +15,8 @@ export interface SecretsPort {
 /** Read-only settings. Keys are relative to the `mittrCoder.` section, for example `anthropic.baseUrl`. */
 export interface SettingsPort {
 	get(key: string): string | undefined;
+	/** A numeric setting, or undefined when it is not set to a number. */
+	getNumber(key: string): number | undefined;
 }
 
 export interface EditorSnapshot {
@@ -47,4 +49,9 @@ export interface SetupActionsPort {
 
 export interface LogPort {
 	info(message: string): void;
+}
+
+/** Text currently open in an editor, by workspace-relative path (`/` separators). Unsaved changes included. */
+export interface BufferPort {
+	get(relativePath: string): string | undefined;
 }

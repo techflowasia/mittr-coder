@@ -1,7 +1,17 @@
-import type { ChatMessage } from '@mittr/protocol';
+import type { ChatMessage, HistoryMessage, ToolCall } from '@mittr/protocol';
+import { cloneHistory } from './history';
 import { defaultIdGenerator, type IdGenerator } from './ids';
 import type { EventSink } from './ports';
 import type { LLMProvider } from './provider';
+import { prepareCall, ToolRegistry } from './tools/tool';
+
+/** Requests to the provider allowed for one user message before the turn is stopped. */
+export const DEFAULT_MAX_STEPS = 25;
+
+/** A usable step limit: a whole number of at least 1. Anything else gives the default. */
+export function normalizeMaxSteps(value: unknown): number {
+	return typeof value === 'number' && Number.isInteger(value) && value >= 1 ? value : DEFAULT_MAX_STEPS;
+}
 
 export interface RunChatTurnOptions {
 	provider: LLMProvider;
@@ -9,69 +19,146 @@ export interface RunChatTurnOptions {
 	/** Passed to the provider unchanged. The core never adds a system prompt of its own. */
 	system?: string;
 	/** Full conversation to send, ending with the new user message. */
-	messages: ChatMessage[];
+	messages: HistoryMessage[];
 	events: EventSink;
 	signal: AbortSignal;
 	newId?: IdGenerator;
+	/** Tools the assistant may use. Without any, the turn is a single text-only reply. */
+	tools?: ToolRegistry;
+	/** See `normalizeMaxSteps`. */
+	maxSteps?: number;
 }
 
 export interface ChatTurnResult {
-	outcome: 'completed' | 'cancelled' | 'error';
-	/** Assistant text received so far (full reply when completed). */
+	outcome: 'completed' | 'cancelled' | 'error' | 'step_limit';
+	/** Assistant text of the last step (the full reply when completed). */
 	text: string;
-	/** Id used for the assistant message and its deltas. */
+	/** Id used for the last assistant message and its deltas. */
 	messageId: string;
+	/**
+	 * What the turn added to the conversation, in order, not counting the user message that started it:
+	 * assistant messages (with their tool calls) and tool results. Empty when nothing in the turn completed.
+	 */
+	newMessages: HistoryMessage[];
 }
 
+const CANCELLED_TEXT = 'Cancelled.';
+
 /**
- * Runs one text-only chat turn: streams the provider's reply to `events` and ends with a `done` event.
- * Never throws for provider failures or cancellation; they are reported as events and in the result.
+ * Runs one turn: streams the provider's reply to `events`, and while the assistant asks for tools runs them one
+ * at a time and sends the results back, until it answers without a tool, the step limit is reached, the caller
+ * cancels, or the provider fails. Always ends with exactly one `done` event. Never throws for provider failures
+ * or cancellation; they are reported as events and in the result. With no tools it is one text-only reply.
  */
 export async function runChatTurn(options: RunChatTurnOptions): Promise<ChatTurnResult> {
-	const { provider, model, system, messages, events, signal } = options;
-	const messageId = (options.newId ?? defaultIdGenerator)();
-	let text = '';
-	let finished = false;
-	let failure: string | undefined;
+	const { provider, model, system, events, signal } = options;
+	const newId = options.newId ?? defaultIdGenerator;
+	const registry = options.tools ?? new ToolRegistry();
+	const definitions = registry.size > 0 ? registry.definitions() : undefined;
+	const maxSteps = normalizeMaxSteps(options.maxSteps);
 
-	try {
-		const request = system === undefined ? { model, messages } : { model, system, messages };
-		for await (const chunk of provider.stream(request, signal)) {
-			if (signal.aborted) {
-				break;
-			}
-			if (chunk.type === 'text') {
-				if (chunk.text.length > 0) {
-					text += chunk.text;
-					events.emit({ type: 'message_delta', messageId, text: chunk.text });
+	const conversation: HistoryMessage[] = cloneHistory(options.messages);
+	const added: HistoryMessage[] = [];
+	const record = (message: HistoryMessage): void => {
+		conversation.push(message);
+		added.push(message);
+	};
+
+	let step = 0;
+	let lastText = '';
+	let lastId = '';
+
+	for (;;) {
+		step += 1;
+		const messageId = newId();
+		let text = '';
+		const calls: ToolCall[] = [];
+		let finished = false;
+		let failure: string | undefined;
+
+		try {
+			const request = {
+				model,
+				...(system === undefined ? {} : { system }),
+				messages: conversation,
+				...(definitions ? { tools: definitions } : {}),
+			};
+			for await (const chunk of provider.stream(request, signal)) {
+				if (signal.aborted) {
+					break;
 				}
-			} else if (chunk.type === 'done') {
-				finished = true;
-				break;
+				if (chunk.type === 'text') {
+					if (chunk.text.length > 0) {
+						text += chunk.text;
+						events.emit({ type: 'message_delta', messageId, text: chunk.text });
+					}
+				} else if (chunk.type === 'tool_call') {
+					calls.push(chunk.call);
+				} else {
+					finished = true;
+					break;
+				}
 			}
-			// tool_call chunks are ignored: this loop is text-only and adapters never send tool definitions.
+		} catch (error) {
+			if (!signal.aborted) {
+				failure = error instanceof Error ? error.message : String(error);
+			}
 		}
-	} catch (error) {
-		if (!signal.aborted) {
-			failure = error instanceof Error ? error.message : String(error);
+		lastText = text;
+		lastId = messageId;
+		const assistant = (): ChatMessage => ({ id: messageId, role: 'assistant', content: text });
+
+		if (failure !== undefined) {
+			// Calls that arrived before the failure were never run, so only the text is kept.
+			if (text.length > 0) {
+				record(assistant());
+			}
+			events.emit({ type: 'error', message: failure });
+			events.emit({ type: 'done', reason: 'error' });
+			return { outcome: 'error', text, messageId, newMessages: added };
 		}
-	}
 
-	if (failure !== undefined) {
-		events.emit({ type: 'error', message: failure });
-		events.emit({ type: 'done', reason: 'error' });
-		return { outcome: 'error', text, messageId };
-	}
+		if (!finished && signal.aborted) {
+			if (text.length > 0) {
+				record(assistant());
+				events.emit({ type: 'message_done', message: assistant() });
+			}
+			events.emit({ type: 'done', reason: 'cancelled' });
+			return { outcome: 'cancelled', text, messageId, newMessages: added };
+		}
 
-	if (!finished && signal.aborted) {
+		if (calls.length === 0) {
+			events.emit({ type: 'message_done', message: assistant() });
+			if (text.length > 0) {
+				record(assistant());
+			}
+			events.emit({ type: 'done', reason: 'completed' });
+			return { outcome: 'completed', text, messageId, newMessages: added };
+		}
+
+		// The assistant asked for tools: keep its message together with the calls, then answer every call.
+		record({ ...assistant(), toolCalls: calls });
 		if (text.length > 0) {
-			events.emit({ type: 'message_done', message: { id: messageId, role: 'assistant', content: text } });
+			events.emit({ type: 'message_done', message: assistant() });
 		}
-		events.emit({ type: 'done', reason: 'cancelled' });
-		return { outcome: 'cancelled', text, messageId };
-	}
+		for (const call of calls) {
+			const prepared = prepareCall(registry, call);
+			events.emit({ type: 'tool_call', call, summary: prepared.summary });
+			const output = signal.aborted ? { ok: false, text: CANCELLED_TEXT, code: 'cancelled' as const } : await prepared.run({ signal });
+			record({ id: newId(), role: 'tool', callId: call.id, ok: output.ok, content: output.text });
+			events.emit({
+				type: 'tool_result',
+				result: { callId: call.id, ok: output.ok, output: output.text, ...(output.code ? { code: output.code } : {}) },
+			});
+		}
 
-	events.emit({ type: 'message_done', message: { id: messageId, role: 'assistant', content: text } });
-	events.emit({ type: 'done', reason: 'completed' });
-	return { outcome: 'completed', text, messageId };
+		if (signal.aborted) {
+			events.emit({ type: 'done', reason: 'cancelled' });
+			return { outcome: 'cancelled', text: lastText, messageId: lastId, newMessages: added };
+		}
+		if (step >= maxSteps) {
+			events.emit({ type: 'done', reason: 'step_limit' });
+			return { outcome: 'step_limit', text: lastText, messageId: lastId, newMessages: added };
+		}
+	}
 }

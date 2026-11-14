@@ -186,3 +186,207 @@ test('base URL comes from explicit, host config, then OPENAI_BASE_URL', async ()
 		assert.strictEqual(calls[0].url, expected);
 	}
 });
+
+// ---- tools ----
+
+const callFragment = (index: number, parts: { id?: string; name?: string; args?: string }, finish: string | null = null) =>
+	chunk(
+		{
+			tool_calls: [
+				{
+					index,
+					...(parts.id ? { id: parts.id, type: 'function' } : {}),
+					function: { ...(parts.name !== undefined ? { name: parts.name } : {}), ...(parts.args !== undefined ? { arguments: parts.args } : {}) },
+				},
+			],
+		},
+		finish
+	);
+const finishToolCalls = () => chunk({}, 'tool_calls');
+
+const readFileTool = {
+	name: 'read_file',
+	description: 'Read a file',
+	inputSchema: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'] },
+};
+
+test('tools are offered in the vendor format, and no tool key is sent without tools', async () => {
+	const { fetch, calls } = mockFetch([DONE]);
+	await collect(provider(fetch).stream({ ...request, tools: [readFileTool] }, signal()));
+	assert.deepStrictEqual((calls[0].body as { tools: unknown }).tools, [
+		{ type: 'function', function: { name: 'read_file', description: 'Read a file', parameters: readFileTool.inputSchema } },
+	]);
+
+	for (const tools of [undefined, []]) {
+		const second = mockFetch([DONE]);
+		await collect(provider(second.fetch).stream({ ...request, tools }, signal()));
+		assert.strictEqual('tools' in (second.calls[0].body as object), false);
+	}
+});
+
+test('streamed argument fragments become one complete call, in order with the text', async () => {
+	const { fetch } = mockFetch([
+		content('Let me check'),
+		callFragment(0, { id: 'call_1', name: 'read_file', args: '' }),
+		callFragment(0, { args: '{"path":' }),
+		callFragment(0, { args: '"src/a.ts"}' }),
+		finishToolCalls(),
+		DONE,
+	]);
+	assert.deepStrictEqual(await collect(provider(fetch).stream(request, signal())), [
+		{ type: 'text', text: 'Let me check' },
+		{ type: 'tool_call', call: { id: 'call_1', name: 'read_file', input: { path: 'src/a.ts' } } },
+		{ type: 'done' },
+	]);
+});
+
+test('two calls in one reply arrive as two complete calls in index order', async () => {
+	const { fetch } = mockFetch([
+		callFragment(0, { id: 'a', name: 'list_files', args: '{"dir":' }),
+		callFragment(1, { id: 'b', name: 'read_file', args: '{"path":"x"}' }),
+		callFragment(0, { args: '"src"}' }),
+		finishToolCalls(),
+		DONE,
+	]);
+	const chunks = await collect(provider(fetch).stream(request, signal()));
+	assert.deepStrictEqual(chunks, [
+		{ type: 'tool_call', call: { id: 'a', name: 'list_files', input: { dir: 'src' } } },
+		{ type: 'tool_call', call: { id: 'b', name: 'read_file', input: { path: 'x' } } },
+		{ type: 'done' },
+	]);
+});
+
+test('a call with no arguments arrives with an empty object', async () => {
+	const { fetch } = mockFetch([callFragment(0, { id: 'a', name: 'list_files', args: '' }), finishToolCalls(), DONE]);
+	assert.deepStrictEqual((await collect(provider(fetch).stream(request, signal())))[0], {
+		type: 'tool_call',
+		call: { id: 'a', name: 'list_files', input: {} },
+	});
+});
+
+test('arguments that cannot be read still yield the call, without input, and do not fail the stream', async () => {
+	const { fetch } = mockFetch([callFragment(0, { id: 'a', name: 'read_file', args: '{"path":"src/' }), finishToolCalls(), DONE]);
+	assert.deepStrictEqual(await collect(provider(fetch).stream(request, signal())), [
+		{ type: 'tool_call', call: { id: 'a', name: 'read_file', input: undefined } },
+		{ type: 'done' },
+	]);
+});
+
+test('a server that sends no finish reason and no end marker still gets its calls flushed before done', async () => {
+	const { fetch } = mockFetch([callFragment(0, { id: 'a', name: 'read_file', args: '{"path":"x"}' })]);
+	assert.deepStrictEqual(await collect(provider(fetch).stream(request, signal())), [
+		{ type: 'tool_call', call: { id: 'a', name: 'read_file', input: { path: 'x' } } },
+		{ type: 'done' },
+	]);
+});
+
+test('plain text history is sent as plain messages, exactly as before tools existed', async () => {
+	const { fetch, calls } = mockFetch([DONE]);
+	await collect(
+		provider(fetch).stream(
+			{ model: 'm', messages: [{ id: '1', role: 'user', content: 'Hi' }, { id: '2', role: 'assistant', content: 'Hello' }] },
+			signal()
+		)
+	);
+	assert.deepStrictEqual((calls[0].body as { messages: unknown }).messages, [
+		{ role: 'user', content: 'Hi' },
+		{ role: 'assistant', content: 'Hello' },
+	]);
+});
+
+test('a call and its result in history are sent as tool_calls and a tool message matched by id', async () => {
+	const { fetch, calls } = mockFetch([DONE]);
+	await collect(
+		provider(fetch).stream(
+			{
+				model: 'm',
+				tools: [readFileTool],
+				messages: [
+					{ id: '1', role: 'user', content: 'Read it' },
+					{ id: '2', role: 'assistant', content: 'Reading', toolCalls: [{ id: 'c1', name: 'read_file', input: { path: 'a.ts' } }] },
+					{ id: '3', role: 'tool', callId: 'c1', ok: true, content: 'file text' },
+				],
+			},
+			signal()
+		)
+	);
+	assert.deepStrictEqual((calls[0].body as { messages: unknown }).messages, [
+		{ role: 'user', content: 'Read it' },
+		{
+			role: 'assistant',
+			content: 'Reading',
+			tool_calls: [{ id: 'c1', type: 'function', function: { name: 'read_file', arguments: '{"path":"a.ts"}' } }],
+		},
+		{ role: 'tool', tool_call_id: 'c1', content: 'file text' },
+	]);
+});
+
+test('two calls and two results: one tool message per result, each matched to its call', async () => {
+	const { fetch, calls } = mockFetch([DONE]);
+	await collect(
+		provider(fetch).stream(
+			{
+				model: 'm',
+				messages: [
+					{ id: '1', role: 'user', content: 'Go' },
+					{
+						id: '2',
+						role: 'assistant',
+						content: '',
+						toolCalls: [
+							{ id: 'c1', name: 'list_files', input: {} },
+							{ id: 'c2', name: 'read_file', input: { path: 'x' } },
+						],
+					},
+					{ id: '3', role: 'tool', callId: 'c1', ok: true, content: 'one' },
+					{ id: '4', role: 'tool', callId: 'c2', ok: true, content: 'two' },
+				],
+			},
+			signal()
+		)
+	);
+	const messages = (calls[0].body as { messages: Array<Record<string, unknown>> }).messages;
+	assert.deepStrictEqual(messages.slice(2), [
+		{ role: 'tool', tool_call_id: 'c1', content: 'one' },
+		{ role: 'tool', tool_call_id: 'c2', content: 'two' },
+	]);
+});
+
+test('an assistant message with only a call has null content, and a call without input is sent as {}', async () => {
+	const { fetch, calls } = mockFetch([DONE]);
+	await collect(
+		provider(fetch).stream(
+			{
+				model: 'm',
+				messages: [
+					{ id: '1', role: 'user', content: 'Go' },
+					{ id: '2', role: 'assistant', content: '', toolCalls: [{ id: 'c1', name: 'read_file', input: undefined }] },
+					{ id: '3', role: 'tool', callId: 'c1', ok: true, content: 'x' },
+				],
+			},
+			signal()
+		)
+	);
+	const assistant = (calls[0].body as { messages: Array<Record<string, unknown>> }).messages[1];
+	assert.strictEqual(assistant.content, null);
+	assert.deepStrictEqual(assistant.tool_calls, [{ id: 'c1', type: 'function', function: { name: 'read_file', arguments: '{}' } }]);
+});
+
+test('a failed result is sent with an Error: prefix because this format has no error flag', async () => {
+	const { fetch, calls } = mockFetch([DONE]);
+	await collect(
+		provider(fetch).stream(
+			{
+				model: 'm',
+				messages: [
+					{ id: '1', role: 'user', content: 'Go' },
+					{ id: '2', role: 'assistant', content: '', toolCalls: [{ id: 'c1', name: 'read_file', input: {} }] },
+					{ id: '3', role: 'tool', callId: 'c1', ok: false, content: 'File not found' },
+				],
+			},
+			signal()
+		)
+	);
+	const messages = (calls[0].body as { messages: Array<Record<string, unknown>> }).messages;
+	assert.deepStrictEqual(messages[2], { role: 'tool', tool_call_id: 'c1', content: 'Error: File not found' });
+});

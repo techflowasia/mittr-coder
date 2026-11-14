@@ -17,3 +17,13 @@ describe('styles', () => {
 		expect(css).not.toMatch(/url\(/);
 	});
 });
+
+describe('tool card styles', () => {
+	it('style tool cards and notices with theme variables only', () => {
+		const block = css.slice(css.indexOf('.item.tool {'), css.indexOf('.thinking {'));
+		expect(block.length).toBeGreaterThan(200);
+		expect(block).toContain('var(--vscode-');
+		expect(block).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+		expect(block).not.toMatch(/rgba?\(/);
+	});
+});
