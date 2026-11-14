@@ -9,6 +9,24 @@ export interface ChatMessage {
 	id: string;
 	role: Role;
 	content: string;
+	/** Tools an assistant message asked for. Only on assistant messages; each needs a result in the history. */
+	toolCalls?: ToolCall[];
+}
+
+/** What a tool call produced, as it sits in the conversation. Not a UI message: transcripts only hold ChatMessage. */
+export interface ToolResultMessage {
+	id: string;
+	role: 'tool';
+	callId: string;
+	ok: boolean;
+	content: string;
+}
+
+/** Everything a conversation can contain. Providers receive this; the UI transcript never holds a ToolResultMessage. */
+export type HistoryMessage = ChatMessage | ToolResultMessage;
+
+export function isToolResultMessage(message: HistoryMessage): message is ToolResultMessage {
+	return message.role === 'tool';
 }
 
 export type ToolRisk = 'read' | 'write' | 'exec';
@@ -19,10 +37,14 @@ export interface ToolCall {
 	input: unknown;
 }
 
+/** Why a failed call failed in a way the UI shows differently. No code means an ordinary failure. */
+export type ToolResultCode = 'refused' | 'cancelled';
+
 export interface ToolResult {
 	callId: string;
 	ok: boolean;
 	output: string;
+	code?: ToolResultCode;
 }
 
 export interface ApprovalRequest {
@@ -39,7 +61,7 @@ export type ApprovalDecision = 'approve' | 'reject';
 export type AgentEvent =
 	| { type: 'message_delta'; messageId: string; text: string }
 	| { type: 'message_done'; message: ChatMessage }
-	| { type: 'tool_call'; call: ToolCall }
+	| { type: 'tool_call'; call: ToolCall; /** Short human-readable description, for example "Read src/app.ts". */ summary: string }
 	| { type: 'tool_result'; result: ToolResult }
 	| { type: 'approval_request'; request: ApprovalRequest }
 	| { type: 'error'; message: string }
@@ -91,9 +113,22 @@ export interface ProviderStatus {
 	keyPresent: boolean;
 }
 
-/** A transcript entry. User and assistant messages plus errors the host wants shown inline. */
+export type ToolCardState = 'running' | 'done' | 'failed' | 'refused' | 'cancelled';
+
+/** A transcript entry. Messages, tool cards, neutral notices, and errors the host wants shown inline. */
 export type TranscriptItem =
 	| { kind: 'message'; message: ChatMessage; attachments?: SentAttachment[] }
+	| {
+			kind: 'tool';
+			/** The tool call id. */
+			id: string;
+			name: string;
+			summary: string;
+			state: ToolCardState;
+			/** Only the reason for a failed or refused call. Never what the tool returned. */
+			detail?: string;
+	  }
+	| { kind: 'notice'; id: string; text: string }
 	| { kind: 'error'; id: string; text: string };
 
 export interface PanelState {
@@ -107,6 +142,47 @@ export interface PanelState {
 	chips: ContextChip[];
 	/** Why no chip is offered for the active editor, when that is because of an exclusion. */
 	contextNotice?: string;
+}
+
+/** Longest failure or refusal reason kept on a tool card. */
+const TOOL_DETAIL_LIMIT = 200;
+
+/** The card state for a finished call: done, refused, cancelled, or an ordinary failure. */
+export function toolStateOf(result: ToolResult): ToolCardState {
+	if (result.ok) {
+		return 'done';
+	}
+	if (result.code === 'refused') {
+		return 'refused';
+	}
+	return result.code === 'cancelled' ? 'cancelled' : 'failed';
+}
+
+/**
+ * Applies a tool event to a transcript and returns the new transcript (the input is not changed). A call adds
+ * a running card; its result sets the card's state and, for a failure or refusal only, the reason. What a tool
+ * returned successfully is never kept. Other events leave the transcript as it is. The host and the UI both use
+ * this, so a card means the same thing on either side.
+ */
+export function applyToolEvent(transcript: readonly TranscriptItem[], event: AgentEvent): TranscriptItem[] {
+	if (event.type === 'tool_call') {
+		if (transcript.some((i) => i.kind === 'tool' && i.id === event.call.id)) {
+			return [...transcript];
+		}
+		return [...transcript, { kind: 'tool', id: event.call.id, name: event.call.name, summary: event.summary, state: 'running' }];
+	}
+	if (event.type === 'tool_result') {
+		const state = toolStateOf(event.result);
+		const reason = state === 'failed' || state === 'refused' ? event.result.output.slice(0, TOOL_DETAIL_LIMIT) : undefined;
+		return transcript.map((item) => {
+			if (item.kind !== 'tool' || item.id !== event.result.callId) {
+				return item;
+			}
+			const { detail: _previous, ...rest } = item;
+			return { ...rest, state, ...(reason ? { detail: reason } : {}) };
+		});
+	}
+	return [...transcript];
 }
 
 /** UI → host. */
