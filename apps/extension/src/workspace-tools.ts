@@ -1,0 +1,59 @@
+import {
+	ToolRegistry,
+	createReadTools,
+	type DirEntry,
+	type FileContent,
+	type FileEdit,
+	type FileSystemPort,
+	type SearchQuery,
+	type SearchResult,
+} from '@mittr/core';
+import { NodeFileSystem, noWorkspaceFileSystem } from './node-fs';
+import { OverlayFileSystem } from './overlay-fs';
+import type { BufferPort } from './ports';
+
+/**
+ * The workspace as it is right now. The root is looked up on every call, so opening or closing a folder while
+ * the chat tab is open takes effect at once: no folder means every tool says no workspace is open. Only the
+ * first workspace folder is used. Open editors win over the disk when a file is read.
+ */
+export class CurrentWorkspaceFileSystem implements FileSystemPort {
+	private current: { root: string | undefined; port: FileSystemPort } | undefined;
+
+	constructor(
+		private readonly getRoot: () => string | undefined,
+		private readonly makeBuffers: (root: string) => BufferPort
+	) {}
+
+	read(path: string, options: { maxBytes: number }): Promise<FileContent> {
+		return this.port().read(path, options);
+	}
+
+	list(dir: string): Promise<DirEntry[]> {
+		return this.port().list(dir);
+	}
+
+	search(query: SearchQuery): Promise<SearchResult> {
+		return this.port().search(query);
+	}
+
+	applyEdit(edit: FileEdit): Promise<void> {
+		return this.port().applyEdit(edit);
+	}
+
+	private port(): FileSystemPort {
+		const root = this.getRoot();
+		if (!this.current || this.current.root !== root) {
+			this.current = {
+				root,
+				port: root ? new OverlayFileSystem(new NodeFileSystem(root), this.makeBuffers(root)) : noWorkspaceFileSystem(),
+			};
+		}
+		return this.current.port;
+	}
+}
+
+/** The tools the assistant gets in this version: the three read-only workspace tools. */
+export function createWorkspaceTools(files: FileSystemPort): ToolRegistry {
+	return new ToolRegistry(createReadTools(files));
+}

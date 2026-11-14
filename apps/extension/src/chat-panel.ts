@@ -1,9 +1,11 @@
 import * as vscode from 'vscode';
 import type { HostToWebview, ProviderId } from '@mittr/protocol';
+import { TOOL_SYSTEM_PROMPT } from './agent-config';
 import { ChatController } from './controller';
 import { KeyStore, runSetKeyFlow } from './keys';
-import { EditorTracker, keyPrompt, settingsAdapter, setupActions } from './vscode-adapters';
+import { EditorBuffers, EditorTracker, keyPrompt, settingsAdapter, setupActions } from './vscode-adapters';
 import { buildWebviewHtml } from './webview-html';
+import { CurrentWorkspaceFileSystem, createWorkspaceTools } from './workspace-tools';
 
 export const OPEN_CHAT_COMMAND = 'mittr-coder.openChat';
 export const SET_API_KEY_COMMAND = 'mittr-coder.setApiKey';
@@ -52,6 +54,10 @@ export class ChatPanel {
 		const post = (message: HostToWebview) => {
 			void Promise.resolve(this.panel.webview.postMessage(message)).catch(() => undefined);
 		};
+		const files = new CurrentWorkspaceFileSystem(
+			() => vscode.workspace.workspaceFolders?.[0]?.uri.fsPath,
+			(root) => new EditorBuffers(root)
+		);
 		this.controller = new ChatController({
 			panel: { post },
 			keys,
@@ -60,6 +66,8 @@ export class ChatPanel {
 			setup: setupActions(async (provider?: ProviderId) => {
 				await runSetKeyFlow(keys, keyPrompt, provider);
 			}),
+			tools: createWorkspaceTools(files),
+			systemPrompt: TOOL_SYSTEM_PROMPT,
 		});
 
 		panel.webview.html = buildWebviewHtml({

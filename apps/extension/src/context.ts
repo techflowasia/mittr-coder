@@ -1,15 +1,12 @@
+import { isSecretFileName } from '@mittr/core';
 import type { ContextChip, SentAttachment } from '@mittr/protocol';
 import type { EditorSnapshot } from './ports';
 
 /** Maximum characters of attached content per message, across all attachments. */
 export const CONTEXT_LIMIT = 20000;
 
-const SECRET_NAME = /^(\.env(\..*)?|\.netrc|id_(rsa|dsa|ecdsa|ed25519)(\..*)?|.*\.(pem|key|p12|pfx|crt|cer|jks|keystore))$/i;
-
-export function isSecretFileName(path: string): boolean {
-	const base = path.split(/[\\/]/).pop() ?? path;
-	return SECRET_NAME.test(base);
-}
+// The rule lives in core so the read tools use the very same one.
+export { isSecretFileName };
 
 function looksBinary(text: string): boolean {
 	return text.slice(0, 8000).includes('\0');

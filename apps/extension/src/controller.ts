@@ -1,9 +1,10 @@
-import { ChatSession, defaultIdGenerator, type IdGenerator } from '@mittr/core';
+import { ChatSession, defaultIdGenerator, type IdGenerator, type ToolRegistry } from '@mittr/core';
 import {
+	applyToolEvent,
 	isProviderId,
 	parseWebviewMessage,
 	type AgentEvent,
-	type ChatMessage,
+	type HistoryMessage,
 	type PanelState,
 	type ProviderId,
 	type SetupIssue,
@@ -18,6 +19,7 @@ import {
 	toSentAttachments,
 	type Toggles,
 } from './context';
+import { resolveMaxSteps } from './agent-config';
 import { KeyStore, redactKey } from './keys';
 import type { EditorPort, LogPort, PanelPort, SetupActionsPort, SettingsPort } from './ports';
 import { resolveProvider, type ProviderFactoryDeps, type ResolvedProvider } from './provider-factory';
@@ -33,6 +35,10 @@ export interface ControllerDeps {
 	/** Replaceable in tests so a fake provider can be used. */
 	resolveProvider?: (provider: ProviderId, model: string, deps: ProviderFactoryDeps) => Promise<ResolvedProvider>;
 	providerDeps?: Pick<ProviderFactoryDeps, 'fetch' | 'env'>;
+	/** Tools the assistant may use. Without them every turn is a plain text reply. */
+	tools?: ToolRegistry;
+	/** System prompt for turns, supplied by the host because the core adds none of its own. */
+	systemPrompt?: string;
 }
 
 const MAX_RECENT_MODELS = 10;
@@ -42,7 +48,7 @@ const MAX_RECENT_MODELS = 10;
  * The UI is a view: it sends commands and renders what this class posts. No `vscode` import here.
  */
 export class ChatController {
-	private history: ChatMessage[] = [];
+	private history: HistoryMessage[] = [];
 	private transcript: TranscriptItem[] = [];
 	private running = false;
 	private abort: AbortController | undefined;
@@ -52,6 +58,8 @@ export class ChatController {
 	private recentModels: string[] = [];
 	private toggles: Toggles = { fileEnabled: true, selectionEnabled: true };
 	private setupIssue: SetupIssue | undefined;
+	/** The step limit of the turn in progress, for the notice when it is reached. */
+	private turnMaxSteps = 0;
 	private readonly newId: IdGenerator;
 
 	constructor(private readonly deps: ControllerDeps) {
@@ -153,9 +161,13 @@ export class ChatController {
 		await this.pushState();
 
 		const apiKey = resolved.apiKey;
+		this.turnMaxSteps = resolveMaxSteps(this.deps.settings);
 		const session = new ChatSession({
 			provider: resolved.provider,
 			model: this.model,
+			system: this.deps.systemPrompt,
+			tools: this.deps.tools,
+			maxSteps: this.turnMaxSteps,
 			events: { emit: (event) => this.onEvent(event, apiKey) },
 			newId: this.newId,
 			initialMessages: this.history,
@@ -169,6 +181,8 @@ export class ChatController {
 		} finally {
 			this.running = false;
 			this.abort = undefined;
+			// A card must never stay "running" once the turn is over, whatever ended it.
+			this.transcript = this.transcript.map((item) => (item.kind === 'tool' && item.state === 'running' ? { ...item, state: 'cancelled' } : item));
 			if (!this.disposed) {
 				await this.pushState();
 			}
@@ -202,6 +216,25 @@ export class ChatController {
 				}
 				break;
 			}
+			case 'tool_call':
+				this.transcript = applyToolEvent(this.transcript, event);
+				break;
+			case 'tool_result':
+				this.transcript = applyToolEvent(this.transcript, event);
+				// The UI never shows what a tool returned, so a successful result's text is not sent to it at all.
+				if (event.result.ok) {
+					forwarded = { type: 'tool_result', result: { ...event.result, output: '' } };
+				}
+				break;
+			case 'done':
+				if (event.reason === 'step_limit') {
+					this.transcript.push({
+						kind: 'notice',
+						id: this.newId(),
+						text: `The assistant stopped after ${this.turnMaxSteps} steps because that is the step limit (setting: mittrCoder.maxSteps). Send a message to continue.`,
+					});
+				}
+				break;
 			case 'error': {
 				const text = redactKey(event.message, apiKey);
 				forwarded = { type: 'error', message: text };

@@ -69,6 +69,12 @@
           "type": "string",
           "default": "",
           "description": "Base URL of an OpenAI-compatible server, including any /v1 suffix (for example http://localhost:11434/v1 for Ollama). Must be HTTPS (HTTP only for localhost)."
+        },
+        "mittrCoder.maxSteps": {
+          "type": "integer",
+          "default": 25,
+          "minimum": 1,
+          "description": "Most requests the assistant may make to the model for one message while it uses tools. When the limit is reached the turn stops and you can send a message to continue. A value that is not a whole number of at least 1 is treated as 25."
         }
       }
     }

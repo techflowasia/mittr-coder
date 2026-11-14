@@ -1,0 +1,65 @@
+import * as assert from 'assert';
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
+import { prepareCall } from '@mittr/core';
+import type { BufferPort } from '../ports';
+import { CurrentWorkspaceFileSystem, createWorkspaceTools } from '../workspace-tools';
+
+const noBuffers = (): BufferPort => ({ get: () => undefined });
+const run = (files: CurrentWorkspaceFileSystem, name: string, input: unknown) =>
+	prepareCall(createWorkspaceTools(files), { id: 'c', name, input }).run({ signal: new AbortController().signal });
+
+suite('Workspace tools wiring', () => {
+	let base: string;
+	setup(() => {
+		base = fs.mkdtempSync(path.join(os.tmpdir(), 'mittr-wt-'));
+	});
+	teardown(() => fs.rmSync(base, { recursive: true, force: true }));
+
+	test('offers exactly the three read tools', () => {
+		const tools = createWorkspaceTools(new CurrentWorkspaceFileSystem(() => undefined, noBuffers));
+		assert.deepStrictEqual(tools.names(), ['read_file', 'list_files', 'search_files']);
+		assert.ok(tools.definitions().every((d) => d.description.length > 0));
+	});
+
+	test('with no workspace folder open each tool says so', async () => {
+		const files = new CurrentWorkspaceFileSystem(() => undefined, noBuffers);
+		for (const [name, input] of [['read_file', { path: 'a.ts' }], ['list_files', {}], ['search_files', { query: 'x' }]] as const) {
+			const out = await run(files, name, input);
+			assert.deepStrictEqual([out.ok, out.text], [false, 'No workspace is open.'], name);
+		}
+	});
+
+	test('with a folder the tools work on it, and open editors win over the disk', async () => {
+		fs.writeFileSync(path.join(base, 'a.ts'), 'on disk');
+		const files = new CurrentWorkspaceFileSystem(() => base, () => ({ get: (p) => (p === 'a.ts' ? 'in the editor' : undefined) }));
+		assert.strictEqual((await run(files, 'read_file', { path: 'a.ts' })).text, 'a.ts: lines 1-1 of 1\nin the editor');
+		assert.strictEqual((await run(files, 'list_files', {})).text, 'Contents of the workspace root (1 entry):\na.ts');
+	});
+
+	test('the root is looked up on every call, so opening or closing a folder takes effect at once', async () => {
+		const other = fs.mkdtempSync(path.join(os.tmpdir(), 'mittr-wt2-'));
+		try {
+			fs.writeFileSync(path.join(base, 'first.txt'), '1');
+			fs.writeFileSync(path.join(other, 'second.txt'), '2');
+			let root: string | undefined = base;
+			const files = new CurrentWorkspaceFileSystem(() => root, noBuffers);
+			assert.match((await run(files, 'list_files', {})).text, /first\.txt/);
+			root = other;
+			assert.match((await run(files, 'list_files', {})).text, /second\.txt/);
+			root = undefined;
+			assert.strictEqual((await run(files, 'list_files', {})).text, 'No workspace is open.');
+		} finally {
+			fs.rmSync(other, { recursive: true, force: true });
+		}
+	});
+
+	test('a secret file is still refused when the workspace is real', async () => {
+		fs.writeFileSync(path.join(base, '.env'), 'API_KEY=hunter2');
+		const files = new CurrentWorkspaceFileSystem(() => base, noBuffers);
+		const out = await run(files, 'read_file', { path: '.env' });
+		assert.deepStrictEqual([out.ok, out.code], [false, 'refused']);
+		assert.ok(!out.text.includes('hunter2'));
+	});
+});

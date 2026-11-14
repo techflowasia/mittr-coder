@@ -44,7 +44,16 @@ function rig(steps: FakeStep[] | (() => FakeStep[]), overrides: Partial<Controll
 }
 
 const texts = (state: PanelState) =>
-	state.transcript.map((i) => (i.kind === 'message' ? `${i.message.role}:${i.message.content}` : `error:${i.text}`));
+	state.transcript.map((i) => {
+		switch (i.kind) {
+			case 'message':
+				return `${i.message.role}:${i.message.content}`;
+			case 'tool':
+				return `tool:${i.summary}:${i.state}`;
+			default:
+				return `${i.kind}:${i.text}`;
+		}
+	});
 
 suite('ChatController', () => {
 	test('ready posts a snapshot with settings defaults and key status', async () => {
