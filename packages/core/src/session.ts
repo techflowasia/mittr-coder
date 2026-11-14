@@ -1,8 +1,10 @@
-import type { ChatMessage } from '@mittr/protocol';
+import type { HistoryMessage } from '@mittr/protocol';
 import { runChatTurn, type ChatTurnResult } from './agent';
+import { cloneHistory } from './history';
 import { defaultIdGenerator, type IdGenerator } from './ids';
 import type { EventSink } from './ports';
 import type { LLMProvider } from './provider';
+import type { ToolRegistry } from './tools/tool';
 
 export interface ChatSessionOptions {
 	provider: LLMProvider;
@@ -11,26 +13,31 @@ export interface ChatSessionOptions {
 	events: EventSink;
 	newId?: IdGenerator;
 	/** Earlier turns to start from; copied in, so later changes to the array do not affect the session. */
-	initialMessages?: ChatMessage[];
+	initialMessages?: HistoryMessage[];
+	/** Tools the assistant may use. Without any, every turn is a single text-only reply. */
+	tools?: ToolRegistry;
+	/** Requests to the provider allowed per user message. See `normalizeMaxSteps`. */
+	maxSteps?: number;
 }
 
 /**
- * In-memory conversation. Owns the history rules: append on completion, keep partial text on
- * cancel or failure, and roll the user message back when no assistant text arrived.
+ * In-memory conversation. Owns the history rules: append what a turn completed (assistant messages with
+ * their tool calls, and tool results), keep partial text on cancel or failure, and roll the user message back
+ * when nothing in the turn completed.
  */
 export class ChatSession {
-	private messages: ChatMessage[] = [];
+	private messages: HistoryMessage[] = [];
 	private running = false;
 	private readonly newId: IdGenerator;
 
 	constructor(private readonly options: ChatSessionOptions) {
 		this.newId = options.newId ?? defaultIdGenerator;
-		this.messages = (options.initialMessages ?? []).map((m) => ({ ...m }));
+		this.messages = cloneHistory(options.initialMessages ?? []);
 	}
 
 	/** A copy of the conversation so far. */
-	get history(): ChatMessage[] {
-		return this.messages.map((m) => ({ ...m }));
+	get history(): HistoryMessage[] {
+		return cloneHistory(this.messages);
 	}
 
 	/** Sends a user message and streams the reply. Rejects if a turn is already running. */
@@ -40,7 +47,7 @@ export class ChatSession {
 		}
 		this.running = true;
 		try {
-			const user: ChatMessage = { id: this.newId(), role: 'user', content: text };
+			const user: HistoryMessage = { id: this.newId(), role: 'user', content: text };
 			const result = await runChatTurn({
 				provider: this.options.provider,
 				model: this.options.model,
@@ -49,9 +56,11 @@ export class ChatSession {
 				events: this.options.events,
 				signal,
 				newId: this.newId,
+				tools: this.options.tools,
+				maxSteps: this.options.maxSteps,
 			});
-			if (result.text.length > 0) {
-				this.messages.push(user, { id: result.messageId, role: 'assistant', content: result.text });
+			if (result.newMessages.length > 0) {
+				this.messages.push(user, ...result.newMessages);
 			}
 			return result;
 		} finally {

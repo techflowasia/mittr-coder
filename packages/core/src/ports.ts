@@ -15,10 +15,50 @@ export interface FileEdit {
 	replace: string;
 }
 
+export interface FileContent {
+	text: string;
+	/** The file looks binary; `text` is then not meaningful. */
+	binary: boolean;
+	/** The file was larger than `maxBytes`, so `text` is only its beginning. */
+	truncated: boolean;
+}
+
+export interface DirEntry {
+	name: string;
+	isDirectory: boolean;
+}
+
+export interface SearchQuery {
+	/** Case-insensitive literal text, not a pattern. */
+	query: string;
+	/** Workspace-relative glob that paths must match. */
+	glob?: string;
+	/** Stop after this many hits, and report whether more existed. */
+	limit: number;
+	/** Paths for which this returns true must be skipped without being read. */
+	exclude(path: string): boolean;
+	signal?: AbortSignal;
+}
+
+export interface SearchResult {
+	hits: SearchHit[];
+	moreExist: boolean;
+	/** The search stopped before it covered every file (too many files), so "no hits" proves nothing. */
+	incomplete?: boolean;
+}
+
+/**
+ * The workspace as the tools see it. Paths are relative to the workspace root and use `/`; the core has
+ * already checked them lexically. Implementations enforce what only the real file system knows (links
+ * that leave the workspace, binary content, ignore rules) and throw `FileSystemError` for failures.
+ */
 export interface FileSystemPort {
-	read(path: string): Promise<string>;
-	list(dir: string): Promise<string[]>;
-	search(query: string, glob?: string): Promise<SearchHit[]>;
+	/** Reads at most `maxBytes` of a file. */
+	read(path: string, options: { maxBytes: number }): Promise<FileContent>;
+	/** Lists one folder, leaving out ignored entries. `''` is the workspace root. */
+	list(dir: string): Promise<DirEntry[]>;
+	search(query: SearchQuery): Promise<SearchResult>;
+	/** Not used until the edit tools arrive. */
 	applyEdit(edit: FileEdit): Promise<void>;
 }
 
