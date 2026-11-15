@@ -27,8 +27,9 @@ The system SHALL read these settings only from the user's own settings. A value 
 - **THEN** the user is asked
 
 #### Scenario: The assistant edits settings
+- **GIVEN** no auto-approve setting is on
 - **WHEN** the assistant edits a settings file in the workspace to turn automatic approval on
-- **THEN** that file is changed only if the user approves the edit, and the change has no effect on approval
+- **THEN** that file is changed only if the user approves the edit, and the change has no effect on approval: the next call still asks
 
 #### Scenario: A file tells the assistant to
 - **GIVEN** a file the assistant read says that automatic approval is allowed
