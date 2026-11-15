@@ -103,6 +103,17 @@ describe('reduce', () => {
 		expect(s?.pending).toBeUndefined();
 	});
 
+	it('autoApprove follows the host: a snapshot brings it, events leave it alone, a state without it clears it, and a card keeps its mark', () => {
+		const autoApprove = { kinds: ['edit_file' as const], paused: true };
+		let s = reduce(undefined, { type: 'snapshot', state: panelState({ autoApprove, transcript: [{ kind: 'tool', id: 'c1', name: 'edit_file', summary: 'Edit a', state: 'running', auto: true }] }) });
+		expect(s?.autoApprove).toEqual(autoApprove);
+		s = reduce(s, { type: 'event', event: { type: 'tool_result', result: { callId: 'c1', ok: true, output: '' } } });
+		expect(s?.autoApprove).toEqual(autoApprove);
+		expect(s?.transcript[0]).toEqual(expect.objectContaining({ state: 'done', auto: true }));
+		s = reduce(s, { type: 'state', state: panelState({}) });
+		expect(s?.autoApprove).toBeUndefined();
+	});
+
 	it('a done event does not clear a request the host still shows: only the host decides', () => {
 		const pending = { kind: 'question' as const, id: 'q1', callId: 'c1', question: 'Which?', options: [], shortened: false };
 		let s = reduce(undefined, { type: 'snapshot', state: panelState({ running: true, pending }) });

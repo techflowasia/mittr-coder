@@ -20,6 +20,26 @@ describe('ToolCard', () => {
 		expect(screen.getByRole('group', { name: 'Tool: Read src/app.ts' })).toHaveClass(state);
 	});
 
+	it('says "Approved automatically" next to the state of a call the settings approved, and not otherwise', () => {
+		const { unmount } = render(<ToolCard summary="Edit src/app.ts" state="done" auto />);
+		expect(screen.getByText(/Approved automatically/)).toBeInTheDocument();
+		expect(screen.getByText('Done')).toBeInTheDocument();
+		unmount();
+		render(<ToolCard summary="Edit src/app.ts" state="done" />);
+		expect(screen.queryByText(/Approved automatically/)).not.toBeInTheDocument();
+	});
+
+	it('a list of items marks only the cards the host marked', () => {
+		const items: TranscriptItem[] = [
+			{ kind: 'tool', id: 'a', name: 'edit_file', summary: 'Edit a.ts', state: 'done', auto: true },
+			{ kind: 'tool', id: 'b', name: 'edit_file', summary: 'Edit b.ts', state: 'done' },
+		];
+		render(<MessageList items={items} running={false} />);
+		expect(screen.getAllByText(/Approved automatically/)).toHaveLength(1);
+		expect(screen.getByRole('group', { name: 'Tool: Edit a.ts' })).toHaveTextContent('Approved automatically');
+		expect(screen.getByRole('group', { name: 'Tool: Edit b.ts' })).not.toHaveTextContent('Approved automatically');
+	});
+
 	it('shows the reason for a failed call', () => {
 		render(<ToolCard summary="Read nope.ts" state="failed" detail="Not found: nope.ts" />);
 		expect(screen.getByText('Not found: nope.ts')).toBeInTheDocument();

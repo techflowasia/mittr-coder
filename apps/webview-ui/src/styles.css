@@ -205,6 +205,35 @@ button:disabled {
 	overflow-wrap: anywhere;
 }
 
+.auto-approve {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	margin-bottom: 6px;
+	padding: 4px 8px;
+	border: 1px solid var(--vscode-inputValidation-warningBorder, var(--vscode-focusBorder));
+	border-radius: 3px;
+	background: var(--vscode-inputValidation-warningBackground, var(--vscode-editorWidget-background));
+	color: var(--vscode-editor-foreground);
+}
+
+.auto-approve.paused {
+	border-color: var(--vscode-widget-border, var(--vscode-panel-border, transparent));
+	background: var(--vscode-editorWidget-background);
+	color: var(--vscode-descriptionForeground);
+}
+
+.auto-approve .auto-approve-text {
+	flex: 1 1 200px;
+	overflow-wrap: anywhere;
+}
+
+.item.tool .tool-auto {
+	color: var(--vscode-descriptionForeground);
+}
+
 .item.pending .command {
 	margin: 6px 0;
 	padding: 6px 8px;
