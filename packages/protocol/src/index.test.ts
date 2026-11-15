@@ -7,6 +7,7 @@ import {
 	parseWebviewMessage,
 	type AgentEvent,
 	type ApprovalRequest,
+	type DiffView,
 	type HistoryMessage,
 	type PendingRequest,
 	type ToolResult,
@@ -207,4 +208,24 @@ test('an approval request names its call and carries what the host shows', () =>
 	assert.strictEqual(request.kind, 'secret_read');
 	const none: ToolRisk = 'none';
 	assert.strictEqual(none, 'none');
+});
+
+test('an approval request and a pending request can carry a diff, and it survives JSON unchanged', () => {
+	const diff: DiffView = {
+		lines: [
+			{ kind: 'context', text: 'a' },
+			{ kind: 'remove', text: 'const a = 1;' },
+			{ kind: 'add', text: 'const a = 2;', shortened: true },
+			{ kind: 'gap', text: '' },
+		],
+		added: 1,
+		removed: 1,
+		omitted: 4,
+	};
+	const request: ApprovalRequest = { id: 'r', callId: 'c', kind: 'edit_file', risk: 'write', summary: 'Edit a.ts', path: 'a.ts', change: 'edit', diff };
+	const pending: PendingRequest = { kind: 'approval', id: 'r', callId: 'c', title: 'Edit a.ts', path: 'a.ts', change: 'edit', diff };
+	const plain: PendingRequest = { kind: 'approval', id: 'p', callId: 'c', title: 'Read .env', path: '.env' };
+	assert.deepStrictEqual(JSON.parse(JSON.stringify(request)), request);
+	assert.deepStrictEqual(JSON.parse(JSON.stringify(pending)), pending);
+	assert.deepStrictEqual(JSON.parse(JSON.stringify(plain)), plain);
 });
