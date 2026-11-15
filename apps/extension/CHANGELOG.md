@@ -8,6 +8,9 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/).
 
 ### Added
 
+- The assistant asks before reading a secret-looking file (`.env*`, keys, certificates) instead of refusing: an approval card shows the file and where the text would be sent, Reject is the default, and each read needs its own approval.
+- `ask_user`: the assistant can ask you a question in the chat, with suggested answers; you can answer or decline.
+- Tool cards have `waiting` and `declined` states. The message box is off while the assistant waits for you, the tab title shows a count, and a notification appears when the tab is behind.
 - The assistant can use tools. Read-only `read_file`, `list_files` and `search_files` let it look at the workspace; each use shows as a card in the chat. Works with both providers.
 - `mittrCoder.maxSteps` (default 25) limits how many requests the assistant makes for one message while it uses tools.
 - Reads unsaved editor text, honors `.gitignore`, refuses paths outside the workspace and secret-looking files (`.env*`, keys, certificates).
