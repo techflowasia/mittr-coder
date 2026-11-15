@@ -155,3 +155,48 @@ test('a tool that finishes on its own is not affected by the cancellation listen
 	controller.abort(); // after the call is over: nothing should happen, and no unhandled rejection
 	await new Promise((resolve) => setTimeout(resolve, 5));
 });
+
+const secretNeed = { kind: 'secret_read' as const, summary: 'Read .env', path: '.env', refusal: '.env is excluded because it may contain secrets.' };
+
+test('a call that needs approval exposes the need and the tool risk; one that does not exposes none', () => {
+	const needing = tool('needing', {
+		risk: 'read',
+		prepare: () => ({ ok: true, invocation: { summary: 'Read .env', approval: secretNeed, run: async () => ({ ok: true, text: 'x' }) } }),
+	});
+	const registry = new ToolRegistry([needing, tool('plain')]);
+	const withNeed = prepareCall(registry, { id: 'c1', name: 'needing', input: {} });
+	assert.deepStrictEqual(withNeed.approval, secretNeed);
+	assert.strictEqual(withNeed.risk, 'read');
+	const without = prepareCall(registry, { id: 'c2', name: 'plain', input: {} });
+	assert.strictEqual(without.approval, undefined);
+	assert.strictEqual('approval' in without, false);
+	const unknown = prepareCall(registry, { id: 'c3', name: 'nope', input: {} });
+	assert.strictEqual(unknown.approval, undefined);
+	assert.strictEqual(unknown.risk, undefined);
+});
+
+test('run gives the tool the call id, and "approved" only when the caller says so', async () => {
+	const seen: Array<{ callId: string; approved: boolean | undefined }> = [];
+	const spy = tool('spy', {
+		prepare: () => ({
+			ok: true,
+			invocation: { summary: 'Spy', run: async (context) => (seen.push({ callId: context.callId, approved: context.approved }), { ok: true, text: 'done' }) },
+		}),
+	});
+	const prepared = prepareCall(new ToolRegistry([spy]), { id: 'call-42', name: 'spy', input: {} });
+	await prepared.run({ signal: new AbortController().signal });
+	await prepared.run({ signal: new AbortController().signal, approved: true });
+	assert.deepStrictEqual(seen, [
+		{ callId: 'call-42', approved: undefined },
+		{ callId: 'call-42', approved: true },
+	]);
+});
+
+test('extend returns a registry with one more tool, leaves the original alone, and refuses a duplicate name', () => {
+	const original = new ToolRegistry([tool('a')]);
+	const extended = original.extend(tool('b'));
+	assert.deepStrictEqual(extended.names(), ['a', 'b']);
+	assert.deepStrictEqual(original.names(), ['a']);
+	assert.throws(() => extended.extend(tool('a')), /registered twice/);
+	assert.deepStrictEqual(extended.definitions().map((d) => d.name), ['a', 'b']);
+});

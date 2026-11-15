@@ -77,7 +77,25 @@ export interface TerminalPort {
 }
 
 export interface ApprovalPort {
-	request(request: ApprovalRequest): Promise<ApprovalDecision>;
+	/** Resolves with the user's decision. Resolving after `signal` aborts is harmless: the turn has moved on. */
+	request(request: ApprovalRequest, signal: AbortSignal): Promise<ApprovalDecision>;
+}
+
+/** A question for the user, exactly as it will be shown (limits already applied). */
+export interface UserQuestion {
+	/** The tool call that is waiting. */
+	callId: string;
+	question: string;
+	/** Suggested answers; the user may always give another. */
+	options: string[];
+	/** The question was cut to fit the limit. */
+	shortened: boolean;
+}
+
+export type UserAnswer = { kind: 'answer'; text: string } | { kind: 'declined' };
+
+export interface QuestionPort {
+	ask(question: UserQuestion, signal: AbortSignal): Promise<UserAnswer>;
 }
 
 export interface EventSink {

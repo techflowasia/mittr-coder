@@ -4,6 +4,7 @@ import type { FetchFn } from '../fetch';
 import type { HistoryMessage } from '@mittr/protocol';
 import type { ChatRequest, LLMChunk, LLMProvider } from '../provider';
 import { bodyChunks, parseSse } from '../sse';
+import { hostOf } from '../url';
 import { categoryForVendorErrorType, errorFromResponse, safeJson, toProviderError } from './http';
 
 export interface OpenAICompatibleProviderOptions {
@@ -83,6 +84,7 @@ export function createOpenAICompatibleProvider(options: OpenAICompatibleProvider
 
 	return {
 		id: 'openai-compatible',
+		endpoint: hostOf(baseUrl),
 		async *stream(request: ChatRequest, signal: AbortSignal): AsyncIterable<LLMChunk> {
 			try {
 				const messages = toOpenAIMessages(request.system, request.messages);

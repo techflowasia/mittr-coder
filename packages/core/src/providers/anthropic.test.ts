@@ -421,3 +421,19 @@ test('a user message right after tool results joins the same user message so rol
 		{ type: 'text', text: 'Thanks' },
 	]);
 });
+
+test('it reports the host it sends data to: the default address, a gateway, or a local server with a port', () => {
+	const endpoint = (extra: Record<string, unknown>) => createAnthropicProvider({ apiKey: KEY, env: {}, ...extra }).endpoint;
+	assert.strictEqual(endpoint({}), 'api.anthropic.com');
+	assert.strictEqual(endpoint({ baseUrl: 'https://gateway.example.com' }), 'gateway.example.com');
+	assert.strictEqual(endpoint({ baseUrl: 'https://gateway.example.com/v1' }), 'gateway.example.com', 'the path (even /v1) is not part of it');
+	assert.strictEqual(endpoint({ baseUrl: 'http://localhost:8080' }), 'localhost:8080');
+	assert.strictEqual(endpoint({ baseUrl: 'https://gateway.example.com:8443' }), 'gateway.example.com:8443');
+	assert.strictEqual(endpoint({ env: { ANTHROPIC_BASE_URL: 'https://from-env.example.com/v1' } }), 'from-env.example.com');
+});
+
+test('the reported host has no credentials, query, or key in it', () => {
+	const provider = createAnthropicProvider({ apiKey: KEY, env: {}, baseUrl: 'https://user:pa55@gw.example.com/v1?token=abc#frag' });
+	assert.strictEqual(provider.endpoint, 'gw.example.com');
+	assert.ok(!String(provider.endpoint).includes(KEY));
+});

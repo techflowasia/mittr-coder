@@ -2,7 +2,7 @@ import type { HistoryMessage } from '@mittr/protocol';
 import { runChatTurn, type ChatTurnResult } from './agent';
 import { cloneHistory } from './history';
 import { defaultIdGenerator, type IdGenerator } from './ids';
-import type { EventSink } from './ports';
+import type { ApprovalPort, EventSink } from './ports';
 import type { LLMProvider } from './provider';
 import type { ToolRegistry } from './tools/tool';
 
@@ -18,6 +18,8 @@ export interface ChatSessionOptions {
 	tools?: ToolRegistry;
 	/** Requests to the provider allowed per user message. See `normalizeMaxSteps`. */
 	maxSteps?: number;
+	/** How to ask the user. Without it, calls that need approval are refused. */
+	approval?: ApprovalPort;
 }
 
 /**
@@ -58,6 +60,7 @@ export class ChatSession {
 				newId: this.newId,
 				tools: this.options.tools,
 				maxSteps: this.options.maxSteps,
+				approval: this.options.approval,
 			});
 			if (result.newMessages.length > 0) {
 				this.messages.push(user, ...result.newMessages);

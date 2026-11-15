@@ -390,3 +390,17 @@ test('a failed result is sent with an Error: prefix because this format has no e
 	const messages = (calls[0].body as { messages: Array<Record<string, unknown>> }).messages;
 	assert.deepStrictEqual(messages[2], { role: 'tool', tool_call_id: 'c1', content: 'Error: File not found' });
 });
+
+test('it reports the host it sends data to: a gateway, a local server with a port, or the environment', () => {
+	const endpoint = (extra: Record<string, unknown>) => createOpenAICompatibleProvider({ apiKey: KEY, env: {}, ...extra }).endpoint;
+	assert.strictEqual(endpoint({ baseUrl: 'https://gateway.example.com/v1' }), 'gateway.example.com');
+	assert.strictEqual(endpoint({ baseUrl: 'http://localhost:11434/v1' }), 'localhost:11434');
+	assert.strictEqual(endpoint({ baseUrl: 'https://api.example.com:8443/v1' }), 'api.example.com:8443');
+	assert.strictEqual(endpoint({ baseUrl: undefined, env: { OPENAI_BASE_URL: 'https://from-env.example.com/v1' } }), 'from-env.example.com');
+});
+
+test('the reported host has no credentials, query, or key in it', () => {
+	const provider = createOpenAICompatibleProvider({ apiKey: KEY, env: {}, baseUrl: 'https://user:pa55@gw.example.com/v1?token=abc' });
+	assert.strictEqual(provider.endpoint, 'gw.example.com');
+	assert.ok(!String(provider.endpoint).includes(KEY));
+});

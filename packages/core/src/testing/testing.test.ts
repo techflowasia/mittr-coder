@@ -2,7 +2,7 @@ import * as assert from 'node:assert';
 import { test } from 'node:test';
 import type { LLMChunk } from '../provider';
 import { FileSystemError } from '../errors';
-import { CollectingEventSink, FakeFileSystem, FakeProvider, mockFetch } from './index';
+import { CollectingEventSink, FakeApproval, FakeFileSystem, FakeProvider, FakeQuestions, mockFetch } from './index';
 
 async function collect(iter: AsyncIterable<LLMChunk>): Promise<LLMChunk[]> {
 	const out: LLMChunk[] = [];
@@ -135,4 +135,44 @@ test('FakeFileSystem searches case-insensitively, honors glob, exclude, ignore, 
 	assert.strictEqual(limited.hits.length, 1);
 	assert.strictEqual(limited.moreExist, true);
 	assert.deepStrictEqual((await fs.search({ query: 'zzz', limit: 5, exclude: noExclude })).hits, []);
+});
+
+const approvalRequest = (callId: string) => ({ id: `r-${callId}`, callId, kind: 'secret_read' as const, risk: 'read' as const, summary: 'Read .env', path: '.env' });
+const liveSignal = () => new AbortController().signal;
+
+test('FakeApproval answers in order, records the requests, and fails loudly when it runs out', async () => {
+	const approval = new FakeApproval(['approve', 'reject']);
+	assert.strictEqual(await approval.request(approvalRequest('c1'), liveSignal()), 'approve');
+	assert.strictEqual(await approval.request(approvalRequest('c2'), liveSignal()), 'reject');
+	assert.deepStrictEqual(approval.requests.map((r) => r.callId), ['c1', 'c2']);
+	await assert.rejects(approval.request(approvalRequest('c3'), liveSignal()), /no scripted answer for request 3/);
+});
+
+test('FakeApproval can answer only after a promise the test controls, and can never answer', async () => {
+	let release!: () => void;
+	const gate = new Promise<void>((resolve) => (release = resolve));
+	const approval = new FakeApproval([{ decision: 'approve', after: gate }, 'never']);
+	let settled = false;
+	const first = approval.request(approvalRequest('c1'), liveSignal()).then((d) => ((settled = true), d));
+	await new Promise((resolve) => setTimeout(resolve, 10));
+	assert.strictEqual(settled, false);
+	release();
+	assert.strictEqual(await first, 'approve');
+	const never = await Promise.race([approval.request(approvalRequest('c2'), liveSignal()), new Promise<string>((resolve) => setTimeout(() => resolve('PENDING'), 30))]);
+	assert.strictEqual(never, 'PENDING');
+});
+
+test('FakeQuestions answers with text, declines on null, waits on a gate, and never answers on request', async () => {
+	let release!: () => void;
+	const gate = new Promise<void>((resolve) => (release = resolve));
+	const questions = new FakeQuestions(['staging', null, { text: 'late', after: gate }, 'never']);
+	const ask = (callId: string) => questions.ask({ callId, question: 'Which?', options: [], shortened: false }, liveSignal());
+	assert.deepStrictEqual(await ask('c1'), { kind: 'answer', text: 'staging' });
+	assert.deepStrictEqual(await ask('c2'), { kind: 'declined' });
+	const late = ask('c3');
+	release();
+	assert.deepStrictEqual(await late, { kind: 'answer', text: 'late' });
+	assert.strictEqual(await Promise.race([ask('c4'), new Promise<string>((resolve) => setTimeout(() => resolve('PENDING'), 30))]), 'PENDING');
+	assert.deepStrictEqual(questions.questions.map((q) => q.callId), ['c1', 'c2', 'c3', 'c4']);
+	await assert.rejects(ask('c5'), /no scripted answer for question 5/);
 });
