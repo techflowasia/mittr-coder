@@ -205,6 +205,21 @@ button:disabled {
 	overflow-wrap: anywhere;
 }
 
+.item.pending .command {
+	margin: 6px 0;
+	padding: 6px 8px;
+	max-height: 240px;
+	overflow: auto;
+	white-space: pre;
+	border: 1px solid var(--vscode-widget-border, var(--vscode-panel-border, transparent));
+	border-radius: 3px;
+	background: var(--vscode-textCodeBlock-background, var(--vscode-editor-background));
+	color: var(--vscode-editor-foreground);
+	font-family: var(--vscode-editor-font-family);
+	font-size: var(--vscode-editor-font-size, 1em);
+	user-select: text;
+}
+
 .item.pending .diff {
 	margin: 6px 0;
 	max-height: 320px;

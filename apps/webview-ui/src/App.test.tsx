@@ -155,6 +155,30 @@ describe('App', () => {
 			expect(screen.queryByRole('group', { name: 'The change' })).not.toBeInTheDocument();
 		});
 
+		const commandPending = {
+			kind: 'approval' as const,
+			id: 'k1',
+			callId: 'c1',
+			title: 'Run: npm test',
+			destination: { provider: 'openai-compatible' as const, host: 'gateway.example.com' },
+			command: { text: 'npm test\n  --silent', timeoutSeconds: 60, folder: '/work/app' },
+		};
+
+		it('a snapshot taken while a command waits brings back the same command, the box stays off, and the answer is posted once', async () => {
+			const host = fakeHost();
+			render(<App host={host} />);
+			act(() => fromHost({ type: 'snapshot', state: waitingState(commandPending) }));
+			expect(screen.getByLabelText('The command').textContent).toBe('npm test\n  --silent');
+			expect(screen.getByLabelText('Message')).toBeDisabled();
+			act(() => fromHost({ type: 'snapshot', state: waitingState(commandPending) }));
+			expect(screen.getAllByLabelText('The command')).toHaveLength(1);
+			await userEvent.click(screen.getByRole('button', { name: 'Approve' }));
+			expect(host.posted.filter((m) => (m as { type: string }).type === 'approval_response')).toEqual([{ type: 'approval_response', id: 'k1', decision: 'approve' }]);
+			act(() => fromHost({ type: 'state', state: panelState({}) }));
+			expect(screen.queryByLabelText('The command')).not.toBeInTheDocument();
+			expect(screen.getByLabelText('Message')).toBeEnabled();
+		});
+
 		const question = { kind: 'question' as const, id: 'q1', callId: 'c1', question: 'Which?', options: ['staging'], shortened: false };
 
 		it('a question card posts a picked suggestion as the answer', async () => {

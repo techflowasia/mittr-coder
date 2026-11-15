@@ -74,6 +74,7 @@ function ApprovalCard({ pending, onApprove, onReject }: PendingCardProps & { pen
 	}, [pending.id]);
 	const destination = destinationText(pending.destination);
 	const changing = pending.change !== undefined;
+	const command = pending.command;
 	const answer = (approve: boolean) => {
 		if (sent) {
 			return;
@@ -83,12 +84,25 @@ function ApprovalCard({ pending, onApprove, onReject }: PendingCardProps & { pen
 	};
 	return (
 		<div className="item pending approval" role="group" aria-label="Approval needed">
-			<div className="pending-heading">{changing ? 'The assistant asks to change a file' : 'The assistant asks your permission'}</div>
+			<div className="pending-heading">
+				{command ? 'The assistant asks to run a command' : changing ? 'The assistant asks to change a file' : 'The assistant asks your permission'}
+			</div>
 			<div className="pending-title">{pending.title}</div>
 			{pending.path && <div className="pending-detail">File: {pending.path}</div>}
+			{command?.folder && <div className="pending-detail">Folder: {command.folder}</div>}
+			{command && (
+				<pre className="command" aria-label="The command">
+					{command.text}
+				</pre>
+			)}
+			{command && <div className="pending-detail">Time limit: {command.timeoutSeconds} seconds.</div>}
 			{pending.change === 'create' && <div className="pending-detail">This is a new file.</div>}
 			{pending.diff && <Diff diff={pending.diff} />}
-			{changing ? (
+			{command ? (
+				<div className="pending-detail">
+					Runs on your computer with your permissions. Its output is sent to {destination ?? 'the model'}.
+				</div>
+			) : changing ? (
 				<div className="pending-detail">If you approve, this change is written to the file.</div>
 			) : destination ? (
 				<div className="pending-detail">If you approve, the text of the file is sent to {destination}.</div>
