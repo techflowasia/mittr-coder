@@ -62,7 +62,7 @@ interface FileSystemPort {                         // paths are workspace-relati
     Promise<{ hits: SearchHit[]; moreExist: boolean; incomplete?: boolean }>;
   write(path: string, text: string, expect: string | null): Promise<void>;   // only if the file is still `expect` (null: must not exist yet), else throws `changed`
 }
-interface TerminalPort { run(cmd: string, opts?: RunOpts): Promise<RunResult>; }
+interface TerminalPort { run(cmd: string, opts: { cwd?: string; timeoutMs: number; signal: AbortSignal }): Promise<RunResult>; }   // RunResult: exitCode (null if killed), output, omitted, timedOut, cancelled
 interface ApprovalPort { request(req: ApprovalRequest, signal: AbortSignal): Promise<"approve" | "reject">; }
 interface QuestionPort { ask(q: UserQuestion, signal: AbortSignal): Promise<{ kind: "answer"; text: string } | { kind: "declined" }>; }
 interface EventSink    { emit(event: AgentEvent): void; }
@@ -86,7 +86,7 @@ interface LLMProvider {
 | `search_files` | read | **done** | Case-insensitive literal text (no regex), optional glob; at most 50 hits, lines cut at 200 characters; skips ignored, binary, large (over 1 MB) and secret-looking files; stops after 5,000 files and says so |
 | `edit_file` | write | **done** | One search/replace block: the text to find must match exactly once (else it fails and the user is not asked); the user sees the exact diff and approves every call; files over 1,000,000 bytes, binary files, and secret-looking names are refused |
 | `write_file` | write | **done** | New files only (never replaces one), up to 100,000 characters, missing folders created after approval; secret-looking names are refused |
-| `run_command` | exec | planned | Always requires approval; timeout; output truncated |
+| `run_command` | exec | **done** | One shell command in the workspace folder, approved by the user every time with the exact text shown; no input; 60 s default and 300 s at most; output kept to the last 30,000 characters and cleaned of control sequences; an allow-listed environment (no tokens); not offered on Windows; commands with empty text, over 2,000 characters, or holding control, invisible, or text-direction characters are refused before the user is asked |
 | `ask_user` | none | **done** | The assistant asks a question (at most 500 characters, up to 5 suggestions of 80), the user answers in the chat or declines; an answer is cut at 2,000 characters; offered only when the host can ask |
 
 Paths are relative to the first workspace folder; absolute paths, `..` escapes, and links that resolve outside the workspace are refused (the core checks the path text, the host adapter checks the real file system). Everything a tool returns is untrusted data and each result is capped at 120,000 characters. A secret-looking file is read only with the user's approval: the call declares that it needs it, the loop asks and waits, and a host that cannot ask refuses the call (it fails closed). See section 6.
@@ -107,7 +107,8 @@ Edits are expressed as **search/replace blocks** (exact match required, fail lou
 - Approval — `PendingInteractions` (no `vscode`) holds the requests the assistant waits on, one open at a time in a queue. It is the only way to answer one: a response must be of the matching kind and name the request open right now, so stale, repeated, mismatched, and unprompted responses change nothing. The controller shows the open request as `PanelState.pending`, marks its call's card `waiting`, ends it on Stop, New chat, or closing the tab, and tells the panel how many are waiting; `ChatPanel` then puts a count in the tab title and, when the tab is behind, shows a notification with a Show button. Adapters report the host they send data to, which the card shows.
 - Tools — the controller registers the three read tools, `ask_user`, and (when the host supplies them, which needs the approval path it provides itself) `edit_file` and `write_file` over `CurrentWorkspaceFileSystem`, which looks up the first workspace folder on every call (none open means every tool says so) and layers `OverlayFileSystem` on a `NodeFileSystem`: the overlay serves open editors (so unsaved text is visible) after the real file system has checked the path, and the Node file system enforces the workspace boundary through real paths, flags binary content, and applies `.gitignore` files. The host supplies the system prompt for tool use (the core adds none), and turns tool events into tool cards and a notice when the step limit is reached. Successful tool output is never sent to the UI.
 - Commands — `mittr-coder.openChat`, `mittr-coder.setApiKey`, `mittr-coder.clearApiKey`. Settings — `mittrCoder.provider`, `mittrCoder.model`, `mittrCoder.anthropic.baseUrl`, `mittrCoder.openaiCompatible.baseUrl`, `mittrCoder.maxSteps` (default 25).
-- Later phases add the terminal adapter and commands such as explain/fix/refactor selection.
+- Commands — `run_command` is given to the controller with the other change tools, only when the platform is not Windows. `CurrentWorkspaceTerminal` looks up the workspace root on each call and hands over to `NodeTerminal`, which runs `/bin/sh -c` as a child process in its own process group, with input closed and an environment built from an allow-list (`PATH`, `HOME`, `USER`, `LOGNAME`, `SHELL`, `LANG`, `TZ`, `TMPDIR`, `LC_*`, plus `TERM=dumb`, `NO_COLOR=1`, `CI=1`). Output of both streams is read in arrival order and only the last 1,000,000 characters are kept while it runs. A timeout, Stop, or the shell exiting while something it started still holds the output pipes stops the whole group (`SIGTERM`, then `SIGKILL` after two seconds), so a command never outlives its call. The approval request carries the command; `PendingInteractions` adds the folder and the destination of the output, which the tool does not know. A failed command's card shows how it ended (`ToolResult.reason`), never its output.
+- Later phases add commands such as explain/fix/refactor selection.
 
 ### 3.5 Webview UI (`apps/webview-ui`)
 
@@ -143,6 +144,10 @@ User types in webview
       → review: read the real file, check the match, work out the diff (a failure ends the call, no question)
       → approval card with the diff (Reject focused) → user approves or rejects
       → approve: FileSystemPort.write(path, text, expect) → result with counts only back into history
+  → tool_call(run_command)                                                 [done]
+      → validate the text (blank, length, hidden characters) and the limit; a failure ends the call, no question
+      → approval card with the exact command, folder, limit, destination of the output (Reject focused)
+      → approve: TerminalPort.run → exit code + cleaned output tail back into history (never onto the card)
   → loop (one request per step) until the model stops calling tools, the step limit is hit,
     the user cancels, or the provider fails → exactly one "done" event
 ```
@@ -162,7 +167,7 @@ Introduce through `AgentRuntime` so the host does not change:
 ## 6. Security & safety
 
 - Tool paths are resolved against the workspace root; reject `..` escapes and paths outside the workspace.
-- `run_command` and writes require approval unless explicitly auto-approved per tool; show the exact command. Done for writes: `edit_file` and `write_file` ask every time (no auto-approve yet), show the exact diff, refuse secret-looking names without asking, and write nothing if the file changed after the diff was shown (a small window remains inside the adapter for files on disk).
+- `run_command` and writes require approval unless explicitly auto-approved per tool; show the exact command. Done for commands: every `run_command` call asks (no auto-approve yet), shows the full command as plain text, refuses commands that could be drawn differently from how they run, runs without the editor's secrets in its environment (an allow-list, so tokens are never visible to it), has a time limit, a process-group kill, and capped output that is data and never approves anything. Known limits: a command the user approves can read any file the user can (its output goes to the provider, which the card says), and a script the assistant wrote and the user approved can do whatever it holds. Done for writes: `edit_file` and `write_file` ask every time (no auto-approve yet), show the exact diff, refuse secret-looking names without asking, and write nothing if the file changed after the diff was shown (a small window remains inside the adapter for files on disk).
 - Secrets live in VS Code SecretStorage; redacted from logs and never sent to the webview.
 - Webview: strict CSP, no remote scripts, `localResourceRoots` limited to the built UI.
 - Respect `.gitignore` and a user-defined ignore list (e.g. `.env`) when building context. Done for the read tools: `.gitignore` files are honored, and a secret-looking file is read only after the user approves that call (each time, no "remember"; listing and searching never reveal its content). A user-defined ignore list is not built yet.
@@ -184,7 +189,7 @@ Introduce through `AgentRuntime` so the host does not change:
 |---|---|---|
 | **0 — Foundation** | pnpm workspace, `protocol`, `core` skeleton, move extension to `apps/extension` | Existing tests still pass; `core` builds without `vscode` |
 | **1 — MVP chat** | Webview chat with streaming, one provider (Anthropic) and an OpenAI-compatible one, API key via SecretStorage, selection/active-file context | You can chat about the open file in VS Code. **Status:** done. Core and chat UI implemented and manually checked in the Extension Development Host; specs synced to `openspec/specs/` |
-| **2 — Tools & editing** | Tool registry, read/search tools, `edit_file`/`write_file` with diff + approval, `run_command` with approval, step limit, cancel | The agent completes "fix this failing test" with approved edits. **Status:** parts 1 to 3 done (tool-call plumbing for both providers, the agent loop with step limit and cancellation, the read tools; the approval flow, asking before reading a secret-looking file, and `ask_user`; `edit_file` and `write_file` with diffs); remaining: `run_command`, then auto-approve settings |
+| **2 — Tools & editing** | Tool registry, read/search tools, `edit_file`/`write_file` with diff + approval, `run_command` with approval, step limit, cancel | The agent completes "fix this failing test" with approved edits. **Status:** parts 1 to 3 done (tool-call plumbing for both providers, the agent loop with step limit and cancellation, the read tools; the approval flow, asking before reading a secret-looking file, and `ask_user`; `edit_file` and `write_file` with diffs); `run_command` for macOS and Linux); remaining: auto-approve settings |
 | **3 — Agentic** | Modes (Code/Architect/Debug), context condensing, history persistence, `@file` mentions, diagnostics tool | Multi-step tasks run reliably across a long session |
 | **4 — Multi-agent & MCP** | Sub-agents, Mastra runtime, MCP client, checkpoints/rollback | Orchestrator delegates to sub-agents; MCP tools usable |
 | **5 — Other hosts** | Hono server, CLI, web UI | Same `core` runs outside VS Code |
