@@ -7,6 +7,7 @@ import {
 	parseWebviewMessage,
 	type AgentEvent,
 	type ApprovalRequest,
+	type CommandView,
 	type DiffView,
 	type HistoryMessage,
 	type PendingRequest,
@@ -228,4 +229,23 @@ test('an approval request and a pending request can carry a diff, and it survive
 	assert.deepStrictEqual(JSON.parse(JSON.stringify(request)), request);
 	assert.deepStrictEqual(JSON.parse(JSON.stringify(pending)), pending);
 	assert.deepStrictEqual(JSON.parse(JSON.stringify(plain)), plain);
+});
+
+test('an approval request and a pending request can carry a command, and it survives JSON unchanged', () => {
+	const command: CommandView = { text: 'npm test\n  --silent', timeoutSeconds: 60, folder: '/work/app' };
+	const request: ApprovalRequest = { id: 'r', callId: 'c', kind: 'run_command', risk: 'exec', summary: 'Run: npm test', command: { text: command.text, timeoutSeconds: 60 } };
+	const pending: PendingRequest = { kind: 'approval', id: 'r', callId: 'c', title: 'Run: npm test', command, destination: { provider: 'anthropic', host: 'api.anthropic.com' } };
+	assert.deepStrictEqual(JSON.parse(JSON.stringify(request)), request);
+	assert.deepStrictEqual(JSON.parse(JSON.stringify(pending)), pending);
+});
+
+test('a failed card shows the reason a tool gave for cards, not its output, and falls back to the output without one', () => {
+	const call: AgentEvent = { type: 'tool_call', call: { id: 'c1', name: 'run_command', input: {} }, summary: 'Run: false' };
+	const start = applyToolEvent([], call);
+	const withReason = applyToolEvent(start, { type: 'tool_result', result: { callId: 'c1', ok: false, output: 'Exit code 1.\nthe command printed this', reason: 'Exit code 1.' } });
+	assert.deepStrictEqual(withReason[0], { kind: 'tool', id: 'c1', name: 'run_command', summary: 'Run: false', state: 'failed', detail: 'Exit code 1.' });
+	const without = applyToolEvent(start, { type: 'tool_result', result: { callId: 'c1', ok: false, output: 'Not found: a.ts' } });
+	assert.strictEqual(without[0].kind === 'tool' && without[0].detail, 'Not found: a.ts');
+	const success = applyToolEvent(start, { type: 'tool_result', result: { callId: 'c1', ok: true, output: 'data', reason: 'ignored' } });
+	assert.strictEqual(success[0].kind === 'tool' && 'detail' in success[0], false, 'a success never keeps a detail');
 });
