@@ -176,3 +176,24 @@ test('FakeQuestions answers with text, declines on null, waits on a gate, and ne
 	assert.deepStrictEqual(questions.questions.map((q) => q.callId), ['c1', 'c2', 'c3', 'c4']);
 	await assert.rejects(ask('c5'), /no scripted answer for question 5/);
 });
+
+test('FakeFileSystem writes only when the file is still as expected, and creates a new file only when none exists', async () => {
+	const fs = new FakeFileSystem({ files: { 'a.txt': 'one', 'dir/b.txt': 'b' } });
+	await fs.write('a.txt', 'two', 'one');
+	assert.strictEqual(fs.text('a.txt'), 'two');
+	await assert.rejects(fs.write('a.txt', 'three', 'one'), (e: FileSystemError) => e.code === 'changed');
+	assert.strictEqual(fs.text('a.txt'), 'two');
+	await fs.write('new/c.txt', 'c', null);
+	assert.strictEqual(fs.text('new/c.txt'), 'c');
+	await assert.rejects(fs.write('a.txt', 'x', null), (e: FileSystemError) => e.code === 'changed');
+	await assert.rejects(fs.write('dir', 'x', null), (e: FileSystemError) => e.code === 'changed');
+	await assert.rejects(fs.write('missing.txt', 'x', 'was here'), (e: FileSystemError) => e.code === 'changed');
+	assert.strictEqual(fs.calls.filter((c) => c.method === 'write').length, 6);
+});
+
+test('FakeFileSystem can change a file while a write is starting, to model the user editing during the wait', async () => {
+	const fs = new FakeFileSystem({ files: { 'a.txt': 'one' } });
+	fs.beforeWrite = () => fs.set('a.txt', 'changed by someone');
+	await assert.rejects(fs.write('a.txt', 'two', 'one'), (e: FileSystemError) => e.code === 'changed');
+	assert.strictEqual(fs.text('a.txt'), 'changed by someone');
+});

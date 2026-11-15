@@ -115,7 +115,7 @@ test('read_file explains what the host reported: outside through a link, or no w
 		read: async () => { throw new FileSystemError(code, 'internal detail'); },
 		list: async () => { throw new FileSystemError(code, 'internal detail'); },
 		search: async () => { throw new FileSystemError(code, 'internal detail'); },
-		applyEdit: async () => undefined,
+		write: async () => undefined,
 	});
 	assert.strictEqual((await use(throwing('outside_workspace'), 'read_file', { path: 'link' })).text, 'link is outside the workspace.');
 	for (const tool of [['read_file', { path: 'a' }], ['list_files', {}], ['search_files', { query: 'x' }]] as const) {
@@ -220,7 +220,7 @@ test('search_files skips secret-looking, ignored and binary files, and never sho
 		read: async () => ({ text: '', binary: false, truncated: false }),
 		list: async () => [],
 		search: async (): Promise<SearchResult> => ({ hits: [{ path: 'config/.env.local', line: 1, text: 'needle=secret' }], moreExist: false }),
-		applyEdit: async () => undefined,
+		write: async () => undefined,
 	};
 	const out = await use(leaky, 'search_files', { query: 'needle' });
 	assert.strictEqual(out.text, 'No matches found for "needle".');
@@ -250,7 +250,7 @@ test('search_files tells the assistant when the host stopped before covering eve
 		read: async () => ({ text: '', binary: false, truncated: false }),
 		list: async () => [],
 		search: async (): Promise<SearchResult> => ({ hits, moreExist: false, incomplete: true }),
-		applyEdit: async () => undefined,
+		write: async () => undefined,
 	});
 	const none = await use(partial([]), 'search_files', { query: 'x' });
 	assert.match(none.text, /^No matches found for "x"\.\n\[The search stopped early/);

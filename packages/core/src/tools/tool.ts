@@ -1,4 +1,4 @@
-import type { ApprovalKind, ToolCall, ToolResultCode, ToolRisk } from '@mittr/protocol';
+import type { ApprovalKind, ChangeKind, DiffView, ToolCall, ToolResultCode, ToolRisk } from '@mittr/protocol';
 import type { ToolDefinition } from '../provider';
 
 /** What a tool is given when it runs. */
@@ -25,6 +25,18 @@ export interface ApprovalNeed {
 	path?: string;
 	/** What the assistant is told when there is nobody to ask. */
 	refusal: string;
+	/** For a change to a file: whether it edits or creates, and the exact change, made from the real file. */
+	change?: ChangeKind;
+	diff?: DiffView;
+}
+
+/** What a check made just before asking the user came to: the call goes on to the question, or it ends here. */
+export type ReviewResult = { ok: true; approval: ApprovalNeed } | { ok: false; output: ToolOutput };
+
+/** What a review is given while it runs. */
+export interface ReviewContext {
+	signal: AbortSignal;
+	callId: string;
 }
 
 /** What a tool run produced. `text` goes back to the model. */
@@ -41,6 +53,12 @@ export interface Invocation {
 	summary: string;
 	/** Present when this call needs the user's approval before it runs. */
 	approval?: ApprovalNeed;
+	/**
+	 * Only for a call that has `approval`. Runs after the loop knows the user can be asked and before the user is,
+	 * against the workspace as it is then: a failure ends the call without a question, and success returns the
+	 * request to show (with the diff), which replaces `approval`. Never changes anything.
+	 */
+	review?(context: ReviewContext): Promise<ReviewResult>;
 	run(context: ToolContext): Promise<ToolOutput>;
 }
 
@@ -115,6 +133,8 @@ export interface PreparedCall {
 	risk?: ToolRisk;
 	/** Present when the user must approve this call before `run` is used with `approved: true`. */
 	approval?: ApprovalNeed;
+	/** Present when the call must be checked against the real state before the user is asked. Never throws. */
+	review?(options: { signal: AbortSignal }): Promise<ReviewResult>;
 	/** Never throws: failures, unknown tools, invalid input, and cancellation all come back as outputs. */
 	run(options: CallRunOptions): Promise<ToolOutput>;
 }
@@ -140,6 +160,7 @@ export function prepareCall(registry: ToolRegistry, call: ToolCall): PreparedCal
 		summary: invocation.summary,
 		risk: tool.risk,
 		...(invocation.approval ? { approval: invocation.approval } : {}),
+		...(invocation.review ? { review: reviewer(invocation.review.bind(invocation), call.id) } : {}),
 		async run(options) {
 			const context: ToolContext = { signal: options.signal, callId: call.id, approved: options.approved };
 			if (context.signal.aborted) {
@@ -184,4 +205,39 @@ function failed(summary: string, text: string): PreparedCall {
 
 function cancelled(): ToolOutput {
 	return { ok: false, text: 'Cancelled.', code: 'cancelled' };
+}
+
+/**
+ * Wraps a tool's review so it never throws and ends the moment the caller cancels: a throw becomes a failed
+ * output, a cancel becomes a cancelled output, and a failed output is size-capped like any other.
+ */
+function reviewer(review: (context: ReviewContext) => Promise<ReviewResult>, callId: string): (options: { signal: AbortSignal }) => Promise<ReviewResult> {
+	return async ({ signal }) => {
+		if (signal.aborted) {
+			return { ok: false, output: cancelled() };
+		}
+		let onAbort: (() => void) | undefined;
+		const aborted = new Promise<'aborted'>((resolve) => {
+			onAbort = () => resolve('aborted');
+			signal.addEventListener('abort', onAbort, { once: true });
+		});
+		try {
+			const pending = review({ signal, callId });
+			pending.catch(() => undefined);
+			const result = await Promise.race([pending, aborted]);
+			if (result === 'aborted' || signal.aborted) {
+				return { ok: false, output: cancelled() };
+			}
+			return result.ok ? result : { ok: false, output: { ...result.output, text: capResult(result.output.text) } };
+		} catch (error) {
+			if (signal.aborted) {
+				return { ok: false, output: cancelled() };
+			}
+			return { ok: false, output: { ok: false, text: capResult(`Could not check the change: ${error instanceof Error ? error.message : String(error)}`) } };
+		} finally {
+			if (onAbort) {
+				signal.removeEventListener('abort', onAbort);
+			}
+		}
+	};
 }

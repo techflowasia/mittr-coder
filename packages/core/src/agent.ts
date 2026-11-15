@@ -68,13 +68,25 @@ async function runWithApproval(
 	if (!approval) {
 		return { ok: false, code: 'refused', text: need.refusal };
 	}
+	// The check sees the real state of the workspace and may end the call, so the user is only ever asked about
+	// a change that can happen. It runs only when someone can be asked: with nobody to ask, nothing is read.
+	let shown = need;
+	if (prepared.review) {
+		const reviewed = await prepared.review({ signal });
+		if (!reviewed.ok) {
+			return reviewed.output;
+		}
+		shown = reviewed.approval;
+	}
 	const request: ApprovalRequest = {
 		id: newId(),
 		callId: call.id,
-		kind: need.kind,
+		kind: shown.kind,
 		risk: prepared.risk ?? 'read',
-		summary: need.summary,
-		...(need.path ? { path: need.path } : {}),
+		summary: shown.summary,
+		...(shown.path ? { path: shown.path } : {}),
+		...(shown.change ? { change: shown.change } : {}),
+		...(shown.diff ? { diff: shown.diff } : {}),
 	};
 	// The wait races the cancel, so a host that never answers cannot hold the turn.
 	let onAbort: (() => void) | undefined;
