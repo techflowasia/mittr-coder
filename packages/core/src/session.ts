@@ -20,6 +20,8 @@ export interface ChatSessionOptions {
 	maxSteps?: number;
 	/** How to ask the user. Without it, calls that need approval are refused. */
 	approval?: ApprovalPort;
+	/** The context window in tokens; see `RunChatTurnOptions.contextWindow`. */
+	contextWindow?: number;
 }
 
 /**
@@ -61,8 +63,12 @@ export class ChatSession {
 				tools: this.options.tools,
 				maxSteps: this.options.maxSteps,
 				approval: this.options.approval,
+				...(this.options.contextWindow === undefined ? {} : { contextWindow: this.options.contextWindow }),
 			});
-			if (result.newMessages.length > 0) {
+			if (result.history) {
+				// The conversation was condensed: keep that. A turn that produced nothing does not keep its user message.
+				this.messages = cloneHistory(result.newMessages.length > 0 ? result.history : result.history.slice(0, -1));
+			} else if (result.newMessages.length > 0) {
 				this.messages.push(user, ...result.newMessages);
 			}
 			return result;

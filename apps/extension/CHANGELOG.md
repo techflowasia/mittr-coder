@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added
+
+- Context condensing: before every request the assistant estimates the size of the conversation and, when it passes 75% of the context window you set (`mittrCoder.contextWindow`, default 100,000 tokens), shortens old tool results and, if needed, asks the model for a summary of the earlier turns (one extra request). A notice tells you what was done every time, the chat keeps every message, and a conversation that cannot fit ends with a plain "too long" message instead of a request that is certain to fail. Saved conversations hold the condensed history.
+
 ## [0.2.0] - 2026-11-16
 
 Phase 2 (tools and editing) and the first part of Phase 3 (conversation history). Details of the safety model are in the README.

@@ -20,6 +20,7 @@ For a local server such as Ollama, choose **OpenAI-compatible**, set `mittrCoder
 - **Run commands** — `run_command` runs one shell command in the workspace folder (macOS and Linux). You see the exact command first.
 - **Ask you questions** — the assistant can ask a question in the chat (with suggested answers). You can answer, pick a suggestion, or decline. Your answer is sent to the model, so do not type secrets; the assistant is told never to ask for them.
 - **Remember conversations** — conversations are saved per workspace and can be opened again from **History**.
+- **Long conversations** — before every request the assistant estimates how big the conversation is. When it passes 75% of the context window you set in `mittrCoder.contextWindow` (default 100,000 tokens; set it to match your model), it first shortens old tool results (file contents, command output), then, if that is not enough, asks the model for a summary of the earlier turns (one extra request, shown in the notice). You are told every time; everything stays on screen, but the model no longer sees the removed text. If it still cannot fit, the turn ends with a message saying the conversation is too long, so you can start a new chat or raise the setting. The estimate is rough, and a summary can lose detail, so keep important instructions in recent messages.
 - **Step limit** — while it uses tools, the assistant stops after `mittrCoder.maxSteps` requests (default 25) for one message and tells you; send a message to continue. Stop ends it at once.
 
 Other commands: **Mittr Code: Clear API Key**, and **Mittr Coder: Hello** (prompts for your name and greets you; a sample command).
@@ -89,6 +90,7 @@ The extension is distributed as a `.vsix` file.
 | `mittrCoder.model` | `claude-sonnet-5-5` | Model name sent to the provider |
 | `mittrCoder.anthropic.baseUrl` | empty | Override the Anthropic API address (HTTPS, or HTTP for localhost) |
 | `mittrCoder.openaiCompatible.baseUrl` | empty | Address of an OpenAI-compatible server, including `/v1` |
+| `mittrCoder.contextWindow` | `100000` | The context window of your model, in tokens (a whole number of at least 4000); the conversation is condensed when it passes 75% of it |
 | `mittrCoder.maxSteps` | `25` | Most requests the assistant may make for one message while it uses tools (a whole number of at least 1) |
 | `mittrCoder.history.enabled` | `true` | Save conversations per workspace (see History and privacy) |
 | `mittrCoder.autoApprove.editFile` | `false` | Approve edits to existing files in advance (user settings only) |

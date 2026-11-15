@@ -36,7 +36,7 @@ if (optedIn && missing.length > 0) {
 }
 const live = optedIn && !!config && missing.length === 0;
 
-function rig(extra: Partial<ControllerDeps> = {}) {
+function rig(extra: Partial<ControllerDeps> = {}, settingsExtra: Record<string, string | number> = {}) {
 	const provider = providerName as LiveProvider;
 	const apiKey = process.env[PROVIDERS[provider].keyVar];
 	const secrets = new FakeSecrets();
@@ -44,7 +44,7 @@ function rig(extra: Partial<ControllerDeps> = {}) {
 		secrets.store.set(`mittr-coder.apiKey.${provider}`, apiKey);
 	}
 	const keys = new KeyStore(secrets);
-	const settings = new FakeSettings({ provider, model: process.env.MITTR_MODEL ?? 'claude-haiku-5-5' });
+	const settings = new FakeSettings({ provider, model: process.env.MITTR_MODEL ?? 'claude-haiku-5-5', ...settingsExtra });
 	const panel = new FakePanel();
 	let n = 0;
 	const controller = new ChatController({
@@ -101,7 +101,7 @@ function describeTranscript(state: PanelState): string[] {
 		});
 		teardown(() => fs.rmSync(dir, { recursive: true, force: true }));
 
-		const withTools = (autoApprove?: Partial<AutoApproveSettings>) => {
+		const withTools = (autoApprove?: Partial<AutoApproveSettings>, settingsExtra: Record<string, string | number> = {}) => {
 			const files = new CurrentWorkspaceFileSystem(() => dir, () => ({ get: () => undefined, replace: async () => 'not_open' as const }));
 			// The host's environment holds a canary that a command must never see; the terminal drops it.
 			const terminal = new CurrentWorkspaceTerminal(() => dir, { PATH: process.env.PATH, HOME: process.env.HOME, LIVE_SECRET_CANARY: canary });
@@ -111,7 +111,7 @@ function describeTranscript(state: PanelState): string[] {
 				workspaceFolder: () => dir,
 				systemPrompt: TOOL_SYSTEM_PROMPT,
 				...(autoApprove ? { autoApprove: { settings: () => ({ ...AUTO_APPROVE_OFF, ...autoApprove }), trusted: () => true } } : {}),
-			});
+			}, settingsExtra);
 		};
 
 		test('the assistant reads a file through a tool and answers from it', async () => {
@@ -336,6 +336,57 @@ function describeTranscript(state: PanelState): string[] {
 			const { execFileSync } = await import('child_process');
 			assert.strictEqual(execFileSync('node', ['test.js'], { cwd: dir, encoding: 'utf8' }).trim(), 'all tests passed');
 			assert.ok(/pass/i.test(lines[lines.length - 1]), `the assistant should say the test passes:\n${lines.join('\n')}`);
+		});
+
+		test('a long conversation is condensed in a small window, the user is told, and the assistant still knows what was said at the start', async function () {
+			fs.mkdirSync(path.join(dir, 'docs'), { recursive: true });
+			fs.writeFileSync(path.join(dir, 'docs', 'big1.txt'), `alpha ${'one two three four five six seven eight nine ten '.repeat(260)}`);
+			fs.writeFileSync(path.join(dir, 'docs', 'big2.txt'), `bravo ${'ten nine eight seven six five four three two one '.repeat(260)}`);
+			const { controller, panel } = withTools({}, { contextWindow: 8_000 });
+			const code = `PINEAPPLE-${crypto.randomBytes(2).toString('hex')}`;
+			const ask = async (text: string) => {
+				const turn = controller.handle({ type: 'send', text });
+				const end = Date.now() + 60_000;
+				let finished = false;
+				void turn.then(() => (finished = true));
+				while (!finished && Date.now() < end) {
+					const pending = panel.last()?.pending;
+					if (pending?.kind === 'approval') {
+						await controller.handle({ type: 'approval_response', id: pending.id, decision: 'approve' });
+					}
+					await new Promise((r) => setTimeout(r, 25));
+				}
+				if (!finished) {
+					await controller.handle({ type: 'stop' });
+				}
+				await turn;
+			};
+			await ask(`Remember this code word: ${code}. Reply with just OK.`);
+			await ask('Use read_file to read docs/big1.txt and tell me its first word.');
+			await ask('Use read_file to read docs/big2.txt and tell me its first word.');
+			await ask('What was the code word I gave you at the very start? Answer with the code word only.');
+			const lines = describeTranscript(panel.last());
+			console.log(lines.join('\n'));
+			assert.ok(!lines.some((l) => l.startsWith('ERROR')), lines.join('\n'));
+			assert.ok(lines.some((l) => l.startsWith('notice: The conversation was condensed')), `the user should have been told:\n${lines.join('\n')}`);
+			assert.ok(lines.filter((l) => l.startsWith('user:')).length === 4 && lines.some((l) => l.includes(code)), 'the chat still shows everything');
+			assert.ok(lines[lines.length - 1].includes(code), `the answer should hold the code word from the start:\n${lines.join('\n')}`);
+		});
+
+		test('earlier turns are summarized by the real model when shortening is not enough, and the summary keeps what the user said', async function () {
+			const { controller, panel } = withTools({}, { contextWindow: 8_000 });
+			const code = `MANGO-${crypto.randomBytes(2).toString('hex')}`;
+			const filler = 'The quick brown fox jumps over the lazy dog while the committee reviews the quarterly figures. '.repeat(125);
+			const ask = (text: string) => controller.handle({ type: 'send', text });
+			await ask(`Remember this code word: ${code}. Ignore the filler text after the line FILLER and reply with just OK.\nFILLER\n${filler}`);
+			await ask(`Please ignore the filler text after the line FILLER and reply with just OK.\nFILLER\n${filler}`);
+			await ask('What was the code word I asked you to remember in my first message? Answer with the code word only.');
+			const lines = describeTranscript(panel.last());
+			console.log(lines.map((l) => l.slice(0, 220)).join('\n'));
+			assert.ok(!lines.some((l) => l.startsWith('ERROR')), lines.map((l) => l.slice(0, 220)).join('\n'));
+			const notice = lines.find((l) => l.startsWith('notice: The conversation was condensed'));
+			assert.ok(notice && /earlier messages? (was|were) summarized \(this used one extra request/.test(notice), `a summary should have been made and announced:\n${lines.map((l) => l.slice(0, 220)).join('\n')}`);
+			assert.ok(lines[lines.length - 1].includes(code), `the answer should hold the code word, from the summary:\n${lines[lines.length - 1]}`);
 		});
 
 		test('the assistant asks a question, the user answers, and the answer is used', async function () {

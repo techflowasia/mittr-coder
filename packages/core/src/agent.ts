@@ -1,4 +1,5 @@
 import type { ApprovalDecision, ApprovalRequest, ChatMessage, HistoryMessage, ToolCall } from '@mittr/protocol';
+import { condenseContext, tooLongMessage } from './condense';
 import { cloneHistory } from './history';
 import { defaultIdGenerator, type IdGenerator } from './ids';
 import type { ApprovalPort, EventSink } from './ports';
@@ -32,6 +33,12 @@ export interface RunChatTurnOptions {
 	 * cannot ask can never run something the user has not agreed to.
 	 */
 	approval?: ApprovalPort;
+	/**
+	 * The context window in tokens. When set, the conversation is estimated before every request and condensed
+	 * (old tool results shortened, then earlier turns summarized) when it passes 75% of it. Without it nothing
+	 * is measured or changed.
+	 */
+	contextWindow?: number;
 }
 
 export interface ChatTurnResult {
@@ -45,6 +52,11 @@ export interface ChatTurnResult {
 	 * assistant messages (with their tool calls) and tool results. Empty when nothing in the turn completed.
 	 */
 	newMessages: HistoryMessage[];
+	/**
+	 * Only when the conversation was condensed during the turn: the whole conversation as it stands at the end,
+	 * including the user message that started the turn and `newMessages`. It replaces the caller's history.
+	 */
+	history?: HistoryMessage[];
 }
 
 const CANCELLED_TEXT = 'Cancelled.';
@@ -143,9 +155,43 @@ export async function runChatTurn(options: RunChatTurnOptions): Promise<ChatTurn
 	let step = 0;
 	let lastText = '';
 	let lastId = '';
+	let condensed = false;
+	/** Adds the rewritten conversation to a result when condensing changed it during this turn. */
+	const finish = (result: ChatTurnResult): ChatTurnResult => (condensed ? { ...result, history: cloneHistory(conversation) } : result);
 
 	for (;;) {
 		step += 1;
+
+		// Keep the conversation inside the window before every request: tool results grow it between requests.
+		if (options.contextWindow !== undefined) {
+			const outcome = await condenseContext({
+				provider,
+				model,
+				...(system === undefined ? {} : { system }),
+				...(definitions ? { tools: definitions } : {}),
+				messages: conversation,
+				window: options.contextWindow,
+				signal,
+				newId,
+			});
+			if (outcome.kind === 'cancelled') {
+				events.emit({ type: 'done', reason: 'cancelled' });
+				return finish({ outcome: 'cancelled', text: lastText, messageId: lastId, newMessages: added });
+			}
+			if (outcome.kind === 'condensed' || (outcome.kind === 'too_long' && outcome.messages)) {
+				conversation.splice(0, conversation.length, ...(outcome.messages ?? []));
+				condensed = true;
+				if (outcome.report) {
+					events.emit({ type: 'context_condensed', report: outcome.report });
+				}
+			}
+			if (outcome.kind === 'too_long') {
+				events.emit({ type: 'error', message: tooLongMessage(outcome.estimate, options.contextWindow) });
+				events.emit({ type: 'done', reason: 'error' });
+				return finish({ outcome: 'error', text: lastText, messageId: lastId, newMessages: added });
+			}
+		}
+
 		const messageId = newId();
 		let text = '';
 		const calls: ToolCall[] = [];
@@ -191,7 +237,7 @@ export async function runChatTurn(options: RunChatTurnOptions): Promise<ChatTurn
 			}
 			events.emit({ type: 'error', message: failure });
 			events.emit({ type: 'done', reason: 'error' });
-			return { outcome: 'error', text, messageId, newMessages: added };
+			return finish({ outcome: 'error', text, messageId, newMessages: added });
 		}
 
 		if (!finished && signal.aborted) {
@@ -200,7 +246,7 @@ export async function runChatTurn(options: RunChatTurnOptions): Promise<ChatTurn
 				events.emit({ type: 'message_done', message: assistant() });
 			}
 			events.emit({ type: 'done', reason: 'cancelled' });
-			return { outcome: 'cancelled', text, messageId, newMessages: added };
+			return finish({ outcome: 'cancelled', text, messageId, newMessages: added });
 		}
 
 		if (calls.length === 0) {
@@ -209,7 +255,7 @@ export async function runChatTurn(options: RunChatTurnOptions): Promise<ChatTurn
 				record(assistant());
 			}
 			events.emit({ type: 'done', reason: 'completed' });
-			return { outcome: 'completed', text, messageId, newMessages: added };
+			return finish({ outcome: 'completed', text, messageId, newMessages: added });
 		}
 
 		// The assistant asked for tools: keep its message together with the calls, then answer every call.
@@ -236,11 +282,11 @@ export async function runChatTurn(options: RunChatTurnOptions): Promise<ChatTurn
 
 		if (signal.aborted) {
 			events.emit({ type: 'done', reason: 'cancelled' });
-			return { outcome: 'cancelled', text: lastText, messageId: lastId, newMessages: added };
+			return finish({ outcome: 'cancelled', text: lastText, messageId: lastId, newMessages: added });
 		}
 		if (step >= maxSteps) {
 			events.emit({ type: 'done', reason: 'step_limit' });
-			return { outcome: 'step_limit', text: lastText, messageId: lastId, newMessages: added };
+			return finish({ outcome: 'step_limit', text: lastText, messageId: lastId, newMessages: added });
 		}
 	}
 }
