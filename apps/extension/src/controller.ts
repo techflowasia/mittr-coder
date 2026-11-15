@@ -1,4 +1,5 @@
-import { ChatSession, createAskUserTool, defaultIdGenerator, type ApprovalPort, type IdGenerator, type Tool, type ToolRegistry } from '@mittr/core';
+import { ChatSession, createAskUserTool, defaultIdGenerator, isSecretFileName, type ApprovalPort, type IdGenerator, type Tool, type ToolRegistry } from '@mittr/core';
+import { ConversationStore, prepareForSave } from './history-store';
 import { AUTO_APPROVE_MESSAGE_LIMIT, AUTO_APPROVE_OFF, AutoApprovePolicy, AutoApprovingPort, type AutoApproveSettings } from './auto-approve';
 import {
 	applyToolEvent,
@@ -49,6 +50,13 @@ export interface ControllerDeps {
 	 * approved in advance. Both are read on every request, so a change takes effect at once.
 	 */
 	autoApprove?: { settings: () => AutoApproveSettings; trusted: () => boolean };
+	/**
+	 * Saving conversations. Nothing is saved or listed unless a store exists, the setting is on, and the workspace is
+	 * trusted; each is asked at the moment it matters, so a change takes effect at once.
+	 */
+	history?: { store: ConversationStore; enabled: () => boolean; trusted: () => boolean };
+	/** The clock, replaceable in tests. */
+	now?: () => number;
 	/** The folder commands run in, shown on the approval card. The host knows it; the assistant does not. */
 	workspaceFolder?: () => string | undefined;
 	/** System prompt for turns, supplied by the host because the core adds none of its own. */
@@ -83,6 +91,20 @@ export class ChatController {
 	private readonly policy: AutoApprovePolicy;
 	/** What the loop asks: answers for the requests the policy approves, the queue of cards for the rest. */
 	private readonly approvalPort: ApprovalPort;
+	/** The saved conversation this one is: set at its first save or when one is opened. */
+	private conversationId: string | undefined;
+	private createdAt = 0;
+	/** Kept from the first message so a trimmed copy is still titled by it. */
+	private title: string | undefined;
+	/** Tool calls that read a secret-looking file: their results are never saved. */
+	private secretCalls = new Set<string>();
+	/** Something changed since the last save or restore, so a save is worth making. */
+	private dirty = false;
+	/** Settles when the turn in progress has ended, whatever ended it. */
+	private turn: Promise<void> | undefined;
+	/** The list of saved conversations is open; `historyError` is why the last open or delete failed. */
+	private historyOpen = false;
+	private historyError: string | undefined;
 
 	constructor(private readonly deps: ControllerDeps) {
 		this.newId = deps.newId ?? defaultIdGenerator;
@@ -156,6 +178,25 @@ export class ChatController {
 			case 'fix_setup':
 				await this.fixSetup(message);
 				return;
+			case 'history_show':
+				this.historyOpen = true;
+				this.historyError = undefined;
+				await this.pushState();
+				return;
+			case 'history_hide':
+				this.historyOpen = false;
+				this.historyError = undefined;
+				await this.pushState();
+				return;
+			case 'history_open':
+				await this.openConversation(message.id);
+				return;
+			case 'history_delete':
+				await this.deleteConversation(message.id);
+				return;
+			case 'history_delete_all':
+				await this.deleteAllConversations();
+				return;
 			case 'auto_approve':
 				// Pausing only ever makes the tab ask more; resuming returns to what the user's settings say.
 				this.policy.paused = message.paused;
@@ -179,8 +220,12 @@ export class ChatController {
 		this.disposed = true;
 		this.abort?.abort();
 		this.interactions.cancelAll();
-		this.history = [];
-		this.transcript = [];
+		// A turn that is still ending saves, then clears, itself; otherwise the conversation is saved now.
+		if (!this.running) {
+			void this.saveConversation();
+			this.history = [];
+			this.transcript = [];
+		}
 	}
 
 	private async send(rawText: string): Promise<void> {
@@ -206,6 +251,8 @@ export class ChatController {
 		this.setupIssue = undefined;
 		this.turnEndpoint = resolved.provider.endpoint;
 		this.policy.startMessage();
+		this.historyOpen = false;
+		this.historyError = undefined;
 
 		const attachments = buildAttachments(offerContext(this.deps.editor.current()), this.toggles);
 		const composed = composeMessage(text, attachments);
@@ -216,6 +263,9 @@ export class ChatController {
 		};
 		this.transcript.push(userItem);
 		this.running = true;
+		this.dirty = true;
+		let endTurn!: () => void;
+		this.turn = new Promise<void>((resolve) => (endTurn = resolve));
 		const abort = new AbortController();
 		this.abort = abort;
 		await this.pushState();
@@ -247,9 +297,16 @@ export class ChatController {
 			this.transcript = this.transcript.map((item) =>
 				item.kind === 'tool' && (item.state === 'running' || item.state === 'waiting') ? { ...item, state: 'cancelled' } : item
 			);
+			const saving = this.saveConversation();
 			if (!this.disposed) {
 				await this.pushState();
 			}
+			await saving;
+			if (this.disposed) {
+				this.history = [];
+				this.transcript = [];
+			}
+			endTurn();
 		}
 	}
 
@@ -290,6 +347,10 @@ export class ChatController {
 			}
 			case 'tool_call':
 				this.transcript = applyToolEvent(this.transcript, event);
+				// Remember a read of a secret-looking file, so what it returned is never written to disk.
+				if (event.call.name === 'read_file' && isSecretFileName(String((event.call.input as { path?: unknown } | undefined)?.path ?? ''))) {
+					this.secretCalls.add(event.call.id);
+				}
 				break;
 			case 'tool_result':
 				this.transcript = applyToolEvent(this.transcript, event);
@@ -367,8 +428,17 @@ export class ChatController {
 	private async newChat(): Promise<void> {
 		this.abort?.abort();
 		this.interactions.cancelAll();
+		// The turn that was running ends first (and adds its last messages), then the conversation is saved and left.
+		await this.turn;
+		await this.saveConversation();
 		this.history = [];
 		this.transcript = [];
+		this.conversationId = undefined;
+		this.title = undefined;
+		this.secretCalls = new Set();
+		this.dirty = false;
+		this.historyOpen = false;
+		this.historyError = undefined;
 		this.setupIssue = undefined;
 		this.toggles = { fileEnabled: true, selectionEnabled: true };
 		await this.pushState();
@@ -401,8 +471,105 @@ export class ChatController {
 		await this.pushState();
 	}
 
+	/** Saving is on: there is a store, the setting is on, and the workspace is trusted. */
+	private savingOn(): boolean {
+		const h = this.deps.history;
+		return !!h && h.enabled() && h.trusted();
+	}
+
+	/** Saves the conversation if saving is on and something changed. The copy is made now; the write may finish later. */
+	private async saveConversation(): Promise<void> {
+		const h = this.deps.history;
+		if (!h || !this.savingOn() || !this.dirty || !this.transcript.some((i) => i.kind === 'message') || this.history.length === 0) {
+			return;
+		}
+		const now = (this.deps.now ?? Date.now)();
+		this.conversationId ??= this.newId().replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 64);
+		if (this.createdAt === 0) {
+			this.createdAt = now;
+		}
+		const saved = prepareForSave({
+			id: this.conversationId,
+			title: this.title,
+			createdAt: this.createdAt,
+			updatedAt: now,
+			history: this.history,
+			transcript: this.transcript,
+			secretCalls: this.secretCalls,
+		});
+		this.title = saved.title;
+		this.dirty = false;
+		try {
+			await h.store.save(saved);
+		} catch (error) {
+			this.dirty = true;
+			this.deps.log?.info(`Could not save the conversation: ${error instanceof Error ? error.message : String(error)}`);
+		}
+	}
+
+	private async openConversation(id: string): Promise<void> {
+		const h = this.deps.history;
+		if (!h || this.running || !this.savingOn()) {
+			return;
+		}
+		const loaded = await h.store.load(id);
+		if (!loaded.ok) {
+			this.historyError = `Could not open that conversation: ${loaded.reason}.`;
+			await this.pushState();
+			return;
+		}
+		// The one that is open is saved first, so nothing is lost by switching.
+		await this.saveConversation();
+		this.history = loaded.value.history;
+		this.transcript = loaded.value.transcript.map((item) =>
+			item.kind === 'tool' && (item.state === 'running' || item.state === 'waiting') ? { ...item, state: 'cancelled' as const } : item
+		);
+		this.conversationId = loaded.value.id;
+		this.createdAt = loaded.value.createdAt;
+		this.title = loaded.value.title;
+		this.secretCalls = new Set();
+		this.dirty = false;
+		this.historyOpen = false;
+		this.historyError = undefined;
+		await this.pushState();
+	}
+
+	private async deleteConversation(id: string): Promise<void> {
+		const h = this.deps.history;
+		if (!h || this.running || !this.savingOn()) {
+			return;
+		}
+		try {
+			await h.store.delete(id);
+			this.historyError = undefined;
+			if (id === this.conversationId) {
+				// The tab keeps it, but it is saved again only after the user goes on.
+				this.dirty = false;
+			}
+		} catch (error) {
+			this.historyError = `Could not delete that conversation: ${error instanceof Error ? error.message : String(error)}`;
+		}
+		await this.pushState();
+	}
+
+	private async deleteAllConversations(): Promise<void> {
+		const h = this.deps.history;
+		if (!h || this.running || !this.savingOn()) {
+			return;
+		}
+		try {
+			await h.store.deleteAll();
+			this.historyError = undefined;
+			this.dirty = false;
+		} catch (error) {
+			this.historyError = `Could not delete the conversations: ${error instanceof Error ? error.message : String(error)}`;
+		}
+		await this.pushState();
+	}
+
 	private async buildState(): Promise<PanelState> {
 		// Await first, then copy everything synchronously, so no delta can land between the copy and the post.
+		const entries = this.historyOpen && this.savingOn() && this.deps.history ? await this.deps.history.store.list().catch(() => []) : [];
 		const providers = await this.deps.keys.status();
 		const offer = offerContext(this.deps.editor.current());
 		const open = this.interactions.current();
@@ -422,6 +589,7 @@ export class ChatController {
 			contextNotice: offer.notice,
 			...(pending ? { pending } : {}),
 			...(kinds.length > 0 ? { autoApprove: { kinds, paused: this.policy.paused } } : {}),
+			...(this.historyOpen ? { history: { entries, enabled: this.savingOn(), ...(this.historyError ? { error: this.historyError } : {}) } } : {}),
 		};
 	}
 

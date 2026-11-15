@@ -1,4 +1,5 @@
 import type { HostToWebview, PanelState, ProviderId } from '@mittr/protocol';
+import type { FilesPort } from '../history-store';
 import type {
 	EditorPort,
 	EditorSnapshot,
@@ -97,5 +98,27 @@ export class FakeSetup implements SetupActionsPort {
 	}
 	async openSettings(setting?: string): Promise<void> {
 		this.calls.push(`openSettings:${setting}`);
+	}
+}
+
+/** In-memory folder of saved conversations. `failWrites` makes every write fail, like a full disk. */
+export class MemoryFiles implements FilesPort {
+	readonly files = new Map<string, string>();
+	failWrites = false;
+	async read(name: string, maxBytes: number): Promise<string | undefined> {
+		const text = this.files.get(name);
+		return text !== undefined && text.length <= maxBytes ? text : undefined;
+	}
+	async writeAtomic(name: string, text: string): Promise<void> {
+		if (this.failWrites) {
+			throw new Error('disk full');
+		}
+		this.files.set(name, text);
+	}
+	async remove(name: string): Promise<void> {
+		this.files.delete(name);
+	}
+	async list(): Promise<string[]> {
+		return [...this.files.keys()];
 	}
 }
