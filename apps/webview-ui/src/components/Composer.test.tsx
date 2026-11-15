@@ -52,4 +52,29 @@ describe('Composer', () => {
 		await userEvent.type(box, '!');
 		expect(onDraft).toHaveBeenLastCalledWith('saved!');
 	});
+
+	it('is off while the assistant waits: the box is disabled and nothing can be sent', async () => {
+		const { onSend, box } = setup({ running: true, waiting: true });
+		expect(box).toBeDisabled();
+		await userEvent.type(box, 'Hi{Enter}');
+		expect(onSend).not.toHaveBeenCalled();
+		expect(box).toHaveValue('');
+	});
+
+	it('still lets the user stop while the assistant waits', async () => {
+		const { onStop } = setup({ running: true, waiting: true });
+		await userEvent.click(screen.getByRole('button', { name: 'Stop' }));
+		expect(onStop).toHaveBeenCalled();
+	});
+
+	it('is enabled again when the wait is over', () => {
+		const { box } = setup({ running: false, waiting: false });
+		expect(box).toBeEnabled();
+	});
+
+	it('keeps a draft typed before the wait', () => {
+		const { box } = setup({ waiting: true, initialDraft: 'half a thought' });
+		expect(box).toHaveValue('half a thought');
+		expect(box).toBeDisabled();
+	});
 });

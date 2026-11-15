@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
-import type { SentAttachment, TranscriptItem } from '@mittr/protocol';
+import type { PendingRequest, SentAttachment, TranscriptItem } from '@mittr/protocol';
 import { Markdown } from './Markdown';
+import { PendingCard } from './PendingCard';
 import { Notice, ToolCard } from './ToolCard';
 
 function label(a: SentAttachment): string {
@@ -8,7 +9,17 @@ function label(a: SentAttachment): string {
 	return `${a.path}${lines}${a.truncated ? ' (truncated)' : ''}`;
 }
 
-export function MessageList({ items, running }: { items: TranscriptItem[]; running: boolean }) {
+export interface MessageListProps {
+	items: TranscriptItem[];
+	running: boolean;
+	/** The request the assistant is waiting on, shown as a card after everything else. */
+	pending?: PendingRequest;
+	onApprove?: (id: string) => void;
+	onReject?: (id: string) => void;
+	onAnswer?: (id: string, answer?: string) => void;
+}
+
+export function MessageList({ items, running, pending, onApprove, onReject, onAnswer }: MessageListProps) {
 	const ref = useRef<HTMLDivElement>(null);
 	useEffect(() => {
 		const el = ref.current;
@@ -64,7 +75,16 @@ export function MessageList({ items, running }: { items: TranscriptItem[]; runni
 					</div>
 				);
 			})}
-			{running && <div className="thinking" aria-hidden="true">…</div>}
+			{pending && (
+				<PendingCard
+					key={pending.id}
+					pending={pending}
+					onApprove={(id) => onApprove?.(id)}
+					onReject={(id) => onReject?.(id)}
+					onAnswer={(id, answer) => onAnswer?.(id, answer)}
+				/>
+			)}
+			{running && !pending && <div className="thinking" aria-hidden="true">…</div>}
 		</div>
 	);
 }

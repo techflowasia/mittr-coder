@@ -92,6 +92,24 @@ describe('reduce', () => {
 		expect(s?.transcript).toEqual([{ kind: 'notice', id: 'n1', text: 'Step limit reached' }]);
 	});
 
+	it('pending follows the host: a snapshot brings it, events leave it alone, and a state without it clears it', () => {
+		const pending = { kind: 'approval' as const, id: 'r1', callId: 'c1', title: 'Read .env', path: '.env' };
+		let s = reduce(undefined, { type: 'snapshot', state: panelState({ running: true, pending }) });
+		expect(s?.pending).toEqual(pending);
+		s = reduce(s, { type: 'event', event: { type: 'message_delta', messageId: 'a1', text: 'Hi' } });
+		s = reduce(s, { type: 'event', event: { type: 'tool_call', call: { id: 'c2', name: 'read_file', input: {} }, summary: 'Read x' } });
+		expect(s?.pending).toEqual(pending);
+		s = reduce(s, { type: 'state', state: panelState({ running: true }) });
+		expect(s?.pending).toBeUndefined();
+	});
+
+	it('a done event does not clear a request the host still shows: only the host decides', () => {
+		const pending = { kind: 'question' as const, id: 'q1', callId: 'c1', question: 'Which?', options: [], shortened: false };
+		let s = reduce(undefined, { type: 'snapshot', state: panelState({ running: true, pending }) });
+		s = reduce(s, { type: 'event', event: { type: 'done', reason: 'completed' } });
+		expect(s?.pending).toEqual(pending);
+	});
+
 	it('a snapshot replaces the whole state', () => {
 		const before = panelState({ model: 'old' });
 		const s = reduce(before, { type: 'snapshot', state: panelState({ model: 'new' }) });

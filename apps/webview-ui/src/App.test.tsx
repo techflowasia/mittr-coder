@@ -98,4 +98,80 @@ describe('App', () => {
 		);
 		expect(screen.getByText('src/app.ts:3-9 (truncated)')).toBeInTheDocument();
 	});
+
+	describe('requests the assistant is waiting on', () => {
+		const waitingState = (pending: Parameters<typeof panelState>[0] extends infer T ? (T extends { pending?: infer P } ? P : never) : never) =>
+			panelState({
+				running: true,
+				transcript: [
+					{ kind: 'message', message: { id: 'u1', role: 'user', content: 'Show .env' } },
+					{ kind: 'tool', id: 'c1', name: 'read_file', summary: 'Read .env', state: 'waiting' },
+				],
+				pending,
+			});
+		const approval = { kind: 'approval' as const, id: 'r1', callId: 'c1', title: 'Read .env', path: '.env', destination: { provider: 'openai-compatible' as const, host: 'gateway.example.com' } };
+
+		it('shows the approval card, turns the message box off, and posts the approval once', async () => {
+			const host = fakeHost();
+			render(<App host={host} />);
+			act(() => fromHost({ type: 'snapshot', state: waitingState(approval) }));
+			expect(screen.getByRole('group', { name: 'Approval needed' })).toBeInTheDocument();
+			expect(screen.getByLabelText('Message')).toBeDisabled();
+			expect(screen.getByRole('button', { name: 'Reject' })).toHaveFocus();
+			await userEvent.click(screen.getByRole('button', { name: 'Approve' }));
+			expect(host.posted).toEqual([{ type: 'ready' }, { type: 'approval_response', id: 'r1', decision: 'approve' }]);
+		});
+
+		it('rejecting posts a reject', async () => {
+			const host = fakeHost();
+			render(<App host={host} />);
+			act(() => fromHost({ type: 'snapshot', state: waitingState(approval) }));
+			await userEvent.click(screen.getByRole('button', { name: 'Reject' }));
+			expect(host.posted.at(-1)).toEqual({ type: 'approval_response', id: 'r1', decision: 'reject' });
+		});
+
+		const question = { kind: 'question' as const, id: 'q1', callId: 'c1', question: 'Which?', options: ['staging'], shortened: false };
+
+		it('a question card posts a picked suggestion as the answer', async () => {
+			const host = fakeHost();
+			render(<App host={host} />);
+			act(() => fromHost({ type: 'snapshot', state: waitingState(question) }));
+			await userEvent.click(screen.getByRole('button', { name: 'staging' }));
+			expect(host.posted.at(-1)).toEqual({ type: 'question_response', id: 'q1', answer: 'staging' });
+		});
+
+		it('a question card posts what the user typed', async () => {
+			const host = fakeHost();
+			render(<App host={host} />);
+			act(() => fromHost({ type: 'snapshot', state: waitingState(question) }));
+			await userEvent.type(screen.getByLabelText('Your answer'), 'qa{Enter}');
+			expect(host.posted.at(-1)).toEqual({ type: 'question_response', id: 'q1', answer: 'qa' });
+		});
+
+		it('declining a question posts the response without an answer', async () => {
+			const host = fakeHost();
+			render(<App host={host} />);
+			act(() => fromHost({ type: 'snapshot', state: waitingState(question) }));
+			await userEvent.click(screen.getByRole('button', { name: "Don't answer" }));
+			expect(host.posted.at(-1)).toEqual({ type: 'question_response', id: 'q1' });
+		});
+
+		it('a snapshot taken while waiting brings the card back, and a later state without it removes the card and re-enables the box', () => {
+			const host = fakeHost();
+			render(<App host={host} />);
+			act(() => fromHost({ type: 'snapshot', state: waitingState(approval) }));
+			expect(screen.getByRole('group', { name: 'Approval needed' })).toBeInTheDocument();
+			act(() => fromHost({ type: 'state', state: panelState({ transcript: [{ kind: 'tool', id: 'c1', name: 'read_file', summary: 'Read .env', state: 'done' }] }) }));
+			expect(screen.queryByRole('group', { name: 'Approval needed' })).not.toBeInTheDocument();
+			expect(screen.getByLabelText('Message')).toBeEnabled();
+		});
+
+		it('Stop is still available while waiting', async () => {
+			const host = fakeHost();
+			render(<App host={host} />);
+			act(() => fromHost({ type: 'snapshot', state: waitingState(approval) }));
+			await userEvent.click(screen.getByRole('button', { name: 'Stop' }));
+			expect(host.posted.at(-1)).toEqual({ type: 'stop' });
+		});
+	});
 });

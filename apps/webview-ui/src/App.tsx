@@ -43,7 +43,14 @@ export function App({ host }: { host: HostApi }) {
 					New chat
 				</button>
 			</header>
-			<MessageList items={state.transcript} running={state.running} />
+			<MessageList
+				items={state.transcript}
+				running={state.running}
+				pending={state.pending}
+				onApprove={(id) => host.post({ type: 'approval_response', id, decision: 'approve' })}
+				onReject={(id) => host.post({ type: 'approval_response', id, decision: 'reject' })}
+				onAnswer={(id, answer) => host.post(answer === undefined ? { type: 'question_response', id } : { type: 'question_response', id, answer })}
+			/>
 			<SetupBanner
 				issue={state.setupIssue}
 				onSetKey={(provider) => host.post({ type: 'fix_setup', action: 'set_key', provider })}
@@ -59,6 +66,7 @@ export function App({ host }: { host: HostApi }) {
 				/>
 				<Composer
 					running={state.running}
+					waiting={state.pending !== undefined}
 					initialDraft={savedDraft(host)}
 					onDraft={(draft) => host.setState({ draft })}
 					onSend={(text) => host.post({ type: 'send', text })}

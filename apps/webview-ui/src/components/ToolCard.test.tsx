@@ -7,9 +7,11 @@ import { Notice, ToolCard } from './ToolCard';
 describe('ToolCard', () => {
 	it.each([
 		['running', 'Running…'],
+		['waiting', 'Waiting for you'],
 		['done', 'Done'],
 		['failed', 'Failed'],
 		['refused', 'Refused'],
+		['declined', 'Declined'],
 		['cancelled', 'Cancelled'],
 	] as const)('shows the summary and says %s in words, not only in color', (state, label) => {
 		render(<ToolCard summary="Read src/app.ts" state={state} />);
@@ -28,8 +30,13 @@ describe('ToolCard', () => {
 		expect(screen.getByText(/excluded because it may contain secrets/)).toBeInTheDocument();
 	});
 
-	it('never shows a detail for a call that is done, running, or cancelled', () => {
-		for (const state of ['done', 'running', 'cancelled'] as const) {
+	it('shows the reason for a call the user declined', () => {
+		render(<ToolCard summary="Read .env" state="declined" detail="The user did not allow this: Read .env." />);
+		expect(screen.getByText('The user did not allow this: Read .env.')).toBeInTheDocument();
+	});
+
+	it('never shows a detail for a call that is done, running, waiting, or cancelled', () => {
+		for (const state of ['done', 'running', 'waiting', 'cancelled'] as const) {
 			const { container, unmount } = render(<ToolCard summary="Read a.ts" state={state} detail="FILE TEXT SHOULD NOT APPEAR" />);
 			expect(container.textContent).not.toContain('FILE TEXT');
 			unmount();
@@ -44,6 +51,32 @@ describe('Notice', () => {
 		expect(notice).toHaveTextContent('Stopped at the step limit.');
 		expect(notice).toHaveClass('notice');
 		expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+	});
+});
+
+describe('MessageList with a pending request', () => {
+	const items: TranscriptItem[] = [
+		{ kind: 'message', message: { id: 'u1', role: 'user', content: 'Show .env' } },
+		{ kind: 'tool', id: 'c1', name: 'read_file', summary: 'Read .env', state: 'waiting' },
+	];
+	const pending = { kind: 'approval' as const, id: 'r1', callId: 'c1', title: 'Read .env', path: '.env' };
+
+	it('shows the request card after the conversation, and the waiting card above it', () => {
+		const { container } = render(<MessageList items={items} running pending={pending} />);
+		const order = Array.from(container.querySelectorAll('.item')).map((el) => (el.classList.contains('pending') ? 'pending' : el.classList.contains('tool') ? 'tool' : 'message'));
+		expect(order).toEqual(['message', 'tool', 'pending']);
+		expect(screen.getByText('Waiting for you')).toBeInTheDocument();
+	});
+
+	it('shows no request card, and the thinking mark while running, when nothing is pending', () => {
+		const { container } = render(<MessageList items={items} running />);
+		expect(container.querySelector('.pending')).toBeNull();
+		expect(container.querySelector('.thinking')).not.toBeNull();
+	});
+
+	it('hides the thinking mark while a request waits', () => {
+		const { container } = render(<MessageList items={items} running pending={pending} />);
+		expect(container.querySelector('.thinking')).toBeNull();
 	});
 });
 

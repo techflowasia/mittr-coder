@@ -27,3 +27,15 @@ describe('tool card styles', () => {
 		expect(block).not.toMatch(/rgba?\(/);
 	});
 });
+
+describe('request card styles', () => {
+	it('style the pending card, the waiting and declined states, and the disabled box with theme variables only', () => {
+		const block = css.slice(css.indexOf('.item.tool.waiting {'), css.indexOf('.thinking {'));
+		expect(block).toContain('.item.pending {');
+		expect(block).toContain('.item.tool.declined {');
+		expect(block).toContain('.composer textarea:disabled');
+		expect(block).toContain('var(--vscode-');
+		expect(block).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+		expect(block).not.toMatch(/rgba?\(/);
+	});
+});
