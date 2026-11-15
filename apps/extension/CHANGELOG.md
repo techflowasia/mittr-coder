@@ -6,20 +6,30 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-11-16
+
+Phase 2 (tools and editing) and the first part of Phase 3 (conversation history). Details of the safety model are in the README.
+
 ### Added
 
-- Conversation history: conversations are saved per workspace in the editor's own storage and listed under a new **History** button (open, delete, delete all). Keys and the content of secret-looking files are never saved, every saved tool result is cut to 4,000 characters, at most 50 conversations are kept, and saving can be turned off with `mittrCoder.history.enabled`.
+- **Tools.** The assistant can look at your project with `read_file`, `list_files` and `search_files` (the first workspace folder; unsaved editor text is read, `.gitignore` is honored, paths outside the workspace are refused). Each use shows as a card in the chat. `mittrCoder.maxSteps` (default 25) limits how many requests it makes for one message while it uses tools.
+- **Approvals.** A file that may contain secrets (`.env*`, keys, certificates) is read only if you approve that exact read; the card names the provider and host the text would go to. Approval cards have Reject first and selected, the message box is off while one waits, the tab title shows a count and a notification appears when the tab is behind. `ask_user` lets the assistant ask you a question with suggested answers.
+- **Edits.** `edit_file` (one exact search/replace) and `write_file` (new files only). Every change is shown as an exact diff and needs your approval each time; a change that cannot apply fails without asking; nothing is written if the file changed after the diff was shown; files open in an editor are changed through the editor so undo works. Secret-looking files and paths outside the workspace cannot be changed.
+- **Commands.** `run_command` (macOS and Linux). Each command is shown in full and needs your approval every time. Commands run in the workspace folder with no input and without your API keys in their environment, are stopped after 60 seconds by default (up to 300) and by Stop (with everything they started), and commands that could hide what they do are refused. The assistant sees the exit code and the end of the output; the card does not show the output.
+- **Auto-approve (off by default).** `mittrCoder.autoApprove.editFile`, `mittrCoder.autoApprove.createFile`, and `mittrCoder.autoApprove.commands` (exact whole-command matches, simple entries only), in your own user settings only. A workspace cannot turn it on, it does nothing in an untrusted workspace, it never covers reading secret-looking files, and it stops after 20 automatic approvals for one message. A bar shows when it is on, with **Ask me every time**, and cards approved this way say "Approved automatically".
+- **History.** Conversations are saved per workspace in the editor's own storage and listed under a new **History** button (open, delete, delete all). Keys and the content of secret-looking files are never saved, every saved tool result is cut to 4,000 characters, at most 50 conversations are kept, and saving can be turned off with `mittrCoder.history.enabled`.
+- Opt-in live tests (`MITTR_LIVE=1`) for tools, approvals, edits, commands, auto-approve, and the exit scenario of Phase 2 (the assistant finds and fixes a bug so a failing test passes).
+
+### Fixed
+
 - New chat while a reply is running now waits for the reply to end before it clears, so the old reply can no longer reappear in the new conversation's history.
-- Opt-in auto-approve, off by default, in your own user settings: `mittrCoder.autoApprove.editFile`, `mittrCoder.autoApprove.createFile`, and `mittrCoder.autoApprove.commands` (exact whole-command matches, simple entries only). A workspace cannot turn it on, it does nothing in an untrusted workspace, it never covers reading secret-looking files, and it stops after 20 automatic approvals for one message. A bar shows when it is on, with **Ask me every time**, and cards approved this way say "Approved automatically".
-- The assistant can run shell commands with `run_command` (macOS and Linux). Each command is shown in full and needs your approval every time; Reject is the default. Commands run in the workspace folder with no input and without your API keys in their environment, are stopped after 60 seconds by default (up to 300), and are stopped, with everything they started, by Stop. Commands that could hide what they do are refused before you are asked. The assistant sees the exit code and the end of the output; the card does not show the output.
-- The assistant can edit files and create new ones with `edit_file` and `write_file`. Each change is shown as an exact diff and needs your approval every time; Reject is the default. A change that cannot apply fails without asking, nothing is written if the file changed after the diff was shown, and files open in an editor are changed through the editor so undo works. Secret-looking files and paths outside the workspace cannot be changed.
-- The assistant asks before reading a secret-looking file (`.env*`, keys, certificates) instead of refusing: an approval card shows the file and where the text would be sent, Reject is the default, and each read needs its own approval.
-- `ask_user`: the assistant can ask you a question in the chat, with suggested answers; you can answer or decline.
-- Tool cards have `waiting` and `declined` states. The message box is off while the assistant waits for you, the tab title shows a count, and a notification appears when the tab is behind.
-- The assistant can use tools. Read-only `read_file`, `list_files` and `search_files` let it look at the workspace; each use shows as a card in the chat. Works with both providers.
-- `mittrCoder.maxSteps` (default 25) limits how many requests the assistant makes for one message while it uses tools.
-- Reads unsaved editor text, honors `.gitignore`, refuses paths outside the workspace and secret-looking files (`.env*`, keys, certificates).
-- Opt-in live test for tool use (`MITTR_LIVE=1`).
+
+### Known limits
+
+- With edits and a command that runs project code (such as `npm test`) both approved in advance, the assistant can edit code and run it with no one looking; only a sandbox would prevent that.
+- A command you approve can read any file you can, and its output goes to the provider.
+- Commands that need credentials from your environment (an ssh agent, a registry token) fail; commands are not available on Windows.
+- Saved conversations can still hold secrets that you or a command printed (within the 4,000-character cut); use **Delete all**, or turn history off.
 
 ## [0.1.1]
 
