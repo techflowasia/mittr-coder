@@ -6,7 +6,7 @@ Keeps a long conversation inside the model's context window by shortening old to
 ## ADDED Requirements
 
 ### Requirement: Estimate before every request
-The system SHALL, before each request to the model in a turn, estimate the size of what it would send (the system prompt, the tool descriptions, and every message, with tool calls and results) at about one token per four plain characters and one token for each character outside the basic Latin range (so that Thai and similar text is not under-counted), and compare it with the context window the user has set. It SHALL do this before every request in a turn, not only the first, because tool results grow the conversation inside a turn.
+The system SHALL, before each request to the model in a turn, estimate the size of what it would send (the system prompt, the tool descriptions, and every message, with tool calls and results) and compare it with the context window the user has set. It SHALL do this before every request in a turn, not only the first, because tool results grow the conversation inside a turn.
 
 #### Scenario: Under the threshold
 - **GIVEN** a context window of 100,000 tokens and a conversation estimated at 60,000
@@ -17,6 +17,17 @@ The system SHALL, before each request to the model in a turn, estimate the size 
 - **GIVEN** a conversation just under the threshold
 - **WHEN** a tool result in the turn pushes it over before the next request
 - **THEN** it is condensed before that request
+
+### Requirement: How the estimate counts
+The system SHALL count about one token for every four plain characters and one token for each character outside the basic Latin range, so that Thai and similar text is not under-counted.
+
+#### Scenario: English text
+- **WHEN** a message holds 4,000 plain characters
+- **THEN** it counts as about 1,000 tokens
+
+#### Scenario: Thai text
+- **WHEN** a message holds 4,000 Thai characters
+- **THEN** it counts as about 4,000 tokens
 
 ### Requirement: The window is the user's to set
 The system SHALL read the context window from the setting `mittrCoder.contextWindow`, a whole number of tokens of at least 4,000, and SHALL use 100,000 when the setting is missing or not such a number. It SHALL NOT assume a window from the model's name.
