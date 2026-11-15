@@ -102,6 +102,20 @@ export interface ApprovalRequest {
 
 export type ApprovalDecision = 'approve' | 'reject';
 
+/** What condensing a conversation did, so the user can be told. Sizes are estimates in tokens. */
+export interface CondenseReport {
+	/** Old tool results replaced by a short note. */
+	trimmedResults: number;
+	/** Earlier messages replaced by a summary. */
+	summarizedMessages: number;
+	tokensBefore: number;
+	tokensAfter: number;
+	/** The context window the estimate was compared with. */
+	window: number;
+	/** A summary was needed and could not be written. */
+	summaryFailed?: boolean;
+}
+
 /** Everything the agent tells a UI. UIs render events; they never own agent state. */
 export type AgentEvent =
 	| { type: 'message_delta'; messageId: string; text: string }
@@ -109,6 +123,7 @@ export type AgentEvent =
 	| { type: 'tool_call'; call: ToolCall; /** Short human-readable description, for example "Read src/app.ts". */ summary: string }
 	| { type: 'tool_result'; result: ToolResult }
 	| { type: 'approval_request'; request: ApprovalRequest }
+	| { type: 'context_condensed'; report: CondenseReport }
 	| { type: 'error'; message: string }
 	| { type: 'done'; reason: 'completed' | 'cancelled' | 'step_limit' | 'error' };
 

@@ -8,6 +8,7 @@ import {
 	type AgentEvent,
 	type ApprovalRequest,
 	type CommandView,
+	type CondenseReport,
 	type DiffView,
 	type HistoryMessage,
 	type PendingRequest,
@@ -283,4 +284,15 @@ test('history messages keep only their known fields', () => {
 	assert.deepStrictEqual(parseWebviewMessage({ type: 'history_show', id: 'x', all: true }), { type: 'history_show' });
 	assert.deepStrictEqual(parseWebviewMessage({ type: 'history_delete_all', confirm: true }), { type: 'history_delete_all' });
 	assert.deepStrictEqual(parseWebviewMessage({ type: 'history_open', id: 'c-1', path: '../x' }), { type: 'history_open', id: 'c-1' });
+});
+
+test('a context_condensed event carries its numbers, survives JSON, and leaves the transcript as it is', () => {
+	const report: CondenseReport = { trimmedResults: 3, summarizedMessages: 8, tokensBefore: 80_000, tokensAfter: 30_000, window: 100_000 };
+	const failed: CondenseReport = { ...report, summarizedMessages: 0, summaryFailed: true };
+	for (const r of [report, failed]) {
+		const event: AgentEvent = { type: 'context_condensed', report: r };
+		assert.deepStrictEqual(JSON.parse(JSON.stringify(event)), event);
+		const transcript: TranscriptItem[] = [{ kind: 'notice', id: 'n', text: 'x' }];
+		assert.deepStrictEqual(applyToolEvent(transcript, event), transcript);
+	}
 });
