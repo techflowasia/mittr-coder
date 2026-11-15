@@ -1,4 +1,4 @@
-import { ChatSession, defaultIdGenerator, type IdGenerator, type ToolRegistry } from '@mittr/core';
+import { ChatSession, createAskUserTool, defaultIdGenerator, type IdGenerator, type ToolRegistry } from '@mittr/core';
 import {
 	applyToolEvent,
 	isProviderId,
@@ -21,6 +21,7 @@ import {
 } from './context';
 import { resolveMaxSteps } from './agent-config';
 import { KeyStore, redactKey } from './keys';
+import { PendingInteractions } from './pending';
 import type { EditorPort, LogPort, PanelPort, SetupActionsPort, SettingsPort } from './ports';
 import { resolveProvider, type ProviderFactoryDeps, type ResolvedProvider } from './provider-factory';
 
@@ -60,10 +61,19 @@ export class ChatController {
 	private setupIssue: SetupIssue | undefined;
 	/** The step limit of the turn in progress, for the notice when it is reached. */
 	private turnMaxSteps = 0;
+	/** The host the provider for the turn in progress sends data to, shown when the user is asked about a file. */
+	private turnEndpoint: string | undefined;
 	private readonly newId: IdGenerator;
+	/** Requests the assistant is waiting on. The only way to answer one is a validated response from the UI. */
+	private readonly interactions: PendingInteractions;
 
 	constructor(private readonly deps: ControllerDeps) {
 		this.newId = deps.newId ?? defaultIdGenerator;
+		this.interactions = new PendingInteractions({
+			newId: this.newId,
+			destination: () => ({ provider: this.provider, ...(this.turnEndpoint ? { host: this.turnEndpoint } : {}) }),
+			onChange: () => this.onPendingChange(),
+		});
 		const configured = deps.settings.get('provider');
 		this.provider = isProviderId(configured) ? configured : 'anthropic';
 		this.model = deps.settings.get('model')?.trim() ?? '';
@@ -90,6 +100,11 @@ export class ChatController {
 				return;
 			case 'stop':
 				this.abort?.abort();
+				this.interactions.cancelAll();
+				return;
+			case 'approval_response':
+			case 'question_response':
+				this.interactions.respond(message);
 				return;
 			case 'new_chat':
 				await this.newChat();
@@ -121,6 +136,7 @@ export class ChatController {
 	dispose(): void {
 		this.disposed = true;
 		this.abort?.abort();
+		this.interactions.cancelAll();
 		this.history = [];
 		this.transcript = [];
 	}
@@ -146,6 +162,7 @@ export class ChatController {
 			return;
 		}
 		this.setupIssue = undefined;
+		this.turnEndpoint = resolved.provider.endpoint;
 
 		const attachments = buildAttachments(offerContext(this.deps.editor.current()), this.toggles);
 		const composed = composeMessage(text, attachments);
@@ -166,7 +183,9 @@ export class ChatController {
 			provider: resolved.provider,
 			model: this.model,
 			system: this.deps.systemPrompt,
-			tools: this.deps.tools,
+			// ask_user needs a way to ask, so it exists only when the host also offers tools.
+			tools: this.deps.tools?.extend(createAskUserTool(this.interactions)),
+			approval: this.interactions,
 			maxSteps: this.turnMaxSteps,
 			events: { emit: (event) => this.onEvent(event, apiKey) },
 			newId: this.newId,
@@ -182,7 +201,9 @@ export class ChatController {
 			this.running = false;
 			this.abort = undefined;
 			// A card must never stay "running" once the turn is over, whatever ended it.
-			this.transcript = this.transcript.map((item) => (item.kind === 'tool' && item.state === 'running' ? { ...item, state: 'cancelled' } : item));
+			this.transcript = this.transcript.map((item) =>
+				item.kind === 'tool' && (item.state === 'running' || item.state === 'waiting') ? { ...item, state: 'cancelled' } : item
+			);
 			if (!this.disposed) {
 				await this.pushState();
 			}
@@ -258,8 +279,31 @@ export class ChatController {
 		return undefined;
 	}
 
+	/** The open request changed: show its call as waiting, tell the host, and push the state. */
+	private onPendingChange(): void {
+		if (this.disposed) {
+			return;
+		}
+		const open = this.interactions.current();
+		this.transcript = this.transcript.map((item) => {
+			if (item.kind !== 'tool') {
+				return item;
+			}
+			if (open && item.id === open.callId && item.state === 'running') {
+				return { ...item, state: 'waiting' };
+			}
+			if (item.state === 'waiting' && (!open || item.id !== open.callId)) {
+				return { ...item, state: 'running' };
+			}
+			return item;
+		});
+		this.deps.panel.waiting?.(this.interactions.count());
+		void this.pushState();
+	}
+
 	private async newChat(): Promise<void> {
 		this.abort?.abort();
+		this.interactions.cancelAll();
 		this.history = [];
 		this.transcript = [];
 		this.setupIssue = undefined;
@@ -298,6 +342,8 @@ export class ChatController {
 		// Await first, then copy everything synchronously, so no delta can land between the copy and the post.
 		const providers = await this.deps.keys.status();
 		const offer = offerContext(this.deps.editor.current());
+		const open = this.interactions.current();
+		const pending = open ? structuredClone(open) : undefined;
 		return {
 			transcript: this.transcript.map((item) =>
 				item.kind === 'message' ? { ...item, message: { ...item.message } } : { ...item }
@@ -310,6 +356,7 @@ export class ChatController {
 			setupIssue: this.setupIssue,
 			chips: buildChips(offer, this.toggles),
 			contextNotice: offer.notice,
+			...(pending ? { pending } : {}),
 		};
 	}
 

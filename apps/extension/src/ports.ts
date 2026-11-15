@@ -4,6 +4,8 @@ import type { HostToWebview, ProviderId } from '@mittr/protocol';
 
 export interface PanelPort {
 	post(message: HostToWebview): void;
+	/** Called with how many requests are waiting for the user, so the host can draw attention to the tab. */
+	waiting?(count: number): void;
 }
 
 export interface SecretsPort {

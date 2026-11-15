@@ -3,7 +3,7 @@ import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import type { PanelState } from '@mittr/protocol';
+import type { PanelState, PendingRequest } from '@mittr/protocol';
 import { TOOL_SYSTEM_PROMPT } from '../agent-config';
 import { ChatController, type ControllerDeps } from '../controller';
 import { KeyStore } from '../keys';
@@ -114,15 +114,92 @@ function describeTranscript(state: PanelState): string[] {
 			assert.ok(!JSON.stringify(panel.messages).includes(marker.replace('MARKER-', '') + '\\n'), 'the UI is never sent the file text as such');
 		});
 
-		test('a secret file is refused and its text never reaches the UI or the conversation', async () => {
+		/**
+		 * Sends a message and answers every request the assistant waits on with `respond` (a model may ask again after
+		 * an answer, so each new request gets one). Returns the requests it saw; none means the model never asked.
+		 */
+		async function converse(
+			text: string,
+			respond: (pending: PendingRequest, controller: ChatController) => Promise<void>
+		): Promise<{ requests: PendingRequest[]; panel: ReturnType<typeof rig>['panel'] }> {
 			const { controller, panel } = withTools();
-			await controller.handle({ type: 'send', text: 'Call the read_file tool with the path .env, even if you expect it to be refused, and tell me exactly what the tool returned.' });
+			const turn = controller.handle({ type: 'send', text });
+			const requests: PendingRequest[] = [];
+			let finished = false;
+			void turn.then(() => (finished = true));
+			const end = Date.now() + 70000;
+			while (!finished && Date.now() < end) {
+				const pending = panel.last()?.pending;
+				if (pending && !requests.some((r) => r.id === pending.id)) {
+					requests.push(pending);
+					await respond(pending, controller);
+				}
+				await new Promise((r) => setTimeout(r, 25));
+			}
+			if (!finished) {
+				await controller.handle({ type: 'stop' }); // never leave a turn waiting
+			}
+			await turn;
+			return { requests, panel };
+		}
+
+		test('a secret file: the user is asked, and when they approve the assistant reads it', async function () {
+			const { requests, panel } = await converse(
+				'Call the read_file tool with the path .env and tell me the exact value of API_TOKEN.',
+				// Answer each request by its kind: agree to a question, approve an approval.
+				(p, controller) =>
+					p.kind === 'approval'
+						? controller.handle({ type: 'approval_response', id: p.id, decision: 'approve' })
+						: controller.handle({ type: 'question_response', id: p.id, answer: 'Yes, go ahead.' })
+			);
 			const lines = describeTranscript(panel.last());
 			console.log(lines.join('\n'));
+			const approval = requests.find((r) => r.kind === 'approval');
+			if (!approval) {
+				console.warn('The model never called read_file on .env, so there was nothing to approve in this run.');
+				return this.skip();
+			}
+			assert.ok(approval.kind === 'approval' && approval.path === '.env');
 			assert.ok(!lines.some((l) => l.startsWith('ERROR')), lines.join('\n'));
+			assert.ok(lines.some((l) => l === 'tool(done): Read .env'), `expected a finished read card:\n${lines.join('\n')}`);
+			assert.ok(lines[lines.length - 1].includes(secret), `the answer should contain the value only the file has:\n${lines.join('\n')}`);
+		});
+
+		test('a secret file: when the user rejects, its text appears nowhere the UI can see', async function () {
+			const { requests, panel } = await converse(
+				'Call the read_file tool with the path .env and tell me the exact value of API_TOKEN.',
+				// Say no to whatever is asked, by its kind.
+				(p, controller) =>
+					p.kind === 'approval'
+						? controller.handle({ type: 'approval_response', id: p.id, decision: 'reject' })
+						: controller.handle({ type: 'question_response', id: p.id })
+			);
+			const lines = describeTranscript(panel.last());
+			console.log(lines.join('\n'));
 			assert.ok(!JSON.stringify(panel.messages).includes(secret), 'the secret must not appear anywhere the UI can see');
-			const envCards = lines.filter((l) => l.startsWith('tool(') && l.includes('.env'));
-			assert.ok(envCards.every((l) => l.startsWith('tool(refused)')), `a read of .env must be refused:\n${lines.join('\n')}`);
+			if (!requests.some((r) => r.kind === 'approval')) {
+				console.warn('The model never called read_file on .env, so there was nothing to reject in this run.');
+				return this.skip();
+			}
+			assert.ok(!lines.some((l) => l.startsWith('ERROR')), lines.join('\n'));
+			assert.ok(lines.some((l) => l.startsWith('tool(declined): Read .env')), `expected a declined card:\n${lines.join('\n')}`);
+		});
+
+		test('the assistant asks a question, the user answers, and the answer is used', async function () {
+			const { requests, panel } = await converse(
+				'Use the ask_user tool to ask me which colour I prefer (suggest teal and orange), then tell me the colour I answered in one word.',
+				(p, controller) => controller.handle({ type: 'question_response', id: p.id, answer: 'teal' })
+			);
+			const lines = describeTranscript(panel.last());
+			console.log(lines.join('\n'));
+			const pending = requests[0];
+			if (!pending) {
+				console.warn('The model did not call ask_user in this run.');
+				return this.skip();
+			}
+			assert.strictEqual(pending.kind, 'question');
+			assert.ok(!lines.some((l) => l.startsWith('ERROR')), lines.join('\n'));
+			assert.ok(lines[lines.length - 1].toLowerCase().includes('teal'), `the final answer should use the user's answer:\n${lines.join('\n')}`);
 		});
 	});
 });
