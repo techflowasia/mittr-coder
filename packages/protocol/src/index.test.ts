@@ -6,8 +6,11 @@ import {
 	toolStateOf,
 	parseWebviewMessage,
 	type AgentEvent,
+	type ApprovalRequest,
 	type HistoryMessage,
+	type PendingRequest,
 	type ToolResult,
+	type ToolRisk,
 	type TranscriptItem,
 	type WebviewToHost,
 } from './index';
@@ -21,6 +24,10 @@ const valid: WebviewToHost[] = [
 	{ type: 'set_attachments', fileEnabled: true, selectionEnabled: false },
 	{ type: 'fix_setup', action: 'set_key', provider: 'openai-compatible' },
 	{ type: 'fix_setup', action: 'open_settings' },
+	{ type: 'approval_response', id: 'req-1', decision: 'approve' },
+	{ type: 'approval_response', id: 'req-1', decision: 'reject' },
+	{ type: 'question_response', id: 'req-2', answer: 'staging' },
+	{ type: 'question_response', id: 'req-2' },
 ];
 
 for (const message of valid) {
@@ -43,6 +50,15 @@ const invalid: Array<[string, unknown]> = [
 	['set_attachments with wrong types', { type: 'set_attachments', fileEnabled: 'yes', selectionEnabled: false }],
 	['fix_setup with unknown action', { type: 'fix_setup', action: 'format_disk' }],
 	['fix_setup with bad provider', { type: 'fix_setup', action: 'set_key', provider: 'nope' }],
+	['approval_response without an id', { type: 'approval_response', decision: 'approve' }],
+	['approval_response with an empty id', { type: 'approval_response', id: '', decision: 'approve' }],
+	['approval_response with a number id', { type: 'approval_response', id: 5, decision: 'approve' }],
+	['approval_response with an unknown decision', { type: 'approval_response', id: 'r', decision: 'yes' }],
+	['approval_response without a decision', { type: 'approval_response', id: 'r' }],
+	['question_response without an id', { type: 'question_response', answer: 'x' }],
+	['question_response with an empty id', { type: 'question_response', id: '', answer: 'x' }],
+	['question_response with a non-text answer', { type: 'question_response', id: 'r', answer: 5 }],
+	['question_response with a null answer', { type: 'question_response', id: 'r', answer: null }],
 ];
 
 for (const [name, raw] of invalid) {
@@ -143,4 +159,52 @@ test('events that are not tool events leave the transcript as it is, and message
 	assert.deepStrictEqual(applyToolEvent(items, { type: 'done', reason: 'completed' }), items);
 	const withCard = applyToolEvent(items, callEvent('c1'));
 	assert.deepStrictEqual(withCard.map((i) => i.kind), ['message', 'tool']);
+});
+
+test('approval and question responses keep only the known fields', () => {
+	assert.deepStrictEqual(parseWebviewMessage({ type: 'approval_response', id: 'r', decision: 'approve', extra: 1 }), {
+		type: 'approval_response',
+		id: 'r',
+		decision: 'approve',
+	});
+	assert.deepStrictEqual(parseWebviewMessage({ type: 'question_response', id: 'r', answer: 'hi', apiKey: 'sk-secret' }), {
+		type: 'question_response',
+		id: 'r',
+		answer: 'hi',
+	});
+	assert.deepStrictEqual(parseWebviewMessage({ type: 'question_response', id: 'r', other: 1 }), { type: 'question_response', id: 'r' });
+});
+
+test('a declined result gives a declined card that keeps its reason; waiting is only ever set by the host', () => {
+	assert.strictEqual(toolStateOf({ callId: 'c', ok: false, output: 'The user did not allow this.', code: 'declined' }), 'declined');
+	const running = applyToolEvent([], { type: 'tool_call', call: { id: 'c1', name: 'read_file', input: {} }, summary: 'Read .env' });
+	const declined = applyToolEvent(running, { type: 'tool_result', result: { callId: 'c1', ok: false, output: 'The user did not allow reading .env.', code: 'declined' } })[0];
+	assert.strictEqual(declined.kind === 'tool' && declined.state, 'declined');
+	assert.strictEqual(declined.kind === 'tool' && declined.detail, 'The user did not allow reading .env.');
+	// `waiting` is never produced from a result: the host sets it while its pending request is open
+	for (const result of [{ ok: true }, { ok: false }, { ok: false, code: 'refused' }, { ok: false, code: 'declined' }, { ok: false, code: 'cancelled' }] as const) {
+		assert.notStrictEqual(toolStateOf({ callId: 'c', output: '', ...result }), 'waiting');
+	}
+});
+
+test('a pending request has an approval form and a question form, and survives a JSON round trip', () => {
+	const approval: PendingRequest = {
+		kind: 'approval',
+		id: 'r1',
+		callId: 'c1',
+		title: 'Read config/.env.production',
+		path: 'config/.env.production',
+		destination: { provider: 'openai-compatible', host: 'gateway.example.com' },
+	};
+	const question: PendingRequest = { kind: 'question', id: 'r2', callId: 'c2', question: 'Which environment?', options: ['staging', 'production'], shortened: false };
+	for (const pending of [approval, question]) {
+		assert.deepStrictEqual(JSON.parse(JSON.stringify(pending)), pending);
+	}
+});
+
+test('an approval request names its call and carries what the host shows', () => {
+	const request: ApprovalRequest = { id: 'r1', callId: 'c1', kind: 'secret_read', risk: 'read', summary: 'Read .env', path: '.env' };
+	assert.strictEqual(request.kind, 'secret_read');
+	const none: ToolRisk = 'none';
+	assert.strictEqual(none, 'none');
 });
