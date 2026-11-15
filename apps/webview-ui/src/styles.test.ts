@@ -42,6 +42,17 @@ describe('diff styles', () => {
 	});
 });
 
+describe('history styles', () => {
+	it('style the list with theme variables only', () => {
+		const block = css.slice(css.indexOf('.topbar-actions {'), css.indexOf('.item.pending .command {'));
+		expect(block).toContain('.history-items {');
+		expect(block).toContain('.history-error {');
+		expect(block).toContain('var(--vscode-');
+		expect(block).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+		expect(block).not.toMatch(/rgba?\(/);
+	});
+});
+
 describe('auto-approve styles', () => {
 	it('style the bar and the mark with theme variables only, and tell paused from on by more than colour (the words change)', () => {
 		const block = css.slice(css.indexOf('.auto-approve {'), css.indexOf('.item.pending .command {'));

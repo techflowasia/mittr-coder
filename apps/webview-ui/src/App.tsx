@@ -3,6 +3,7 @@ import type { HostToWebview } from '@mittr/protocol';
 import { Chips } from './components/Chips';
 import { AutoApproveBar } from './components/AutoApproveBar';
 import { Composer } from './components/Composer';
+import { HistoryList } from './components/HistoryList';
 import { MessageList } from './components/MessageList';
 import { ModelControls } from './components/ModelControls';
 import { SetupBanner } from './components/SetupBanner';
@@ -40,10 +41,25 @@ export function App({ host }: { host: HostApi }) {
 		<div className="app">
 			<header className="topbar">
 				<h1>Mittr Code</h1>
-				<button type="button" onClick={() => host.post({ type: 'new_chat' })}>
-					New chat
-				</button>
+				<div className="topbar-actions">
+					<button type="button" aria-pressed={state.history !== undefined} onClick={() => host.post({ type: state.history ? 'history_hide' : 'history_show' })}>
+						History
+					</button>
+					<button type="button" onClick={() => host.post({ type: 'new_chat' })}>
+						New chat
+					</button>
+				</div>
 			</header>
+			{state.history ? (
+				<HistoryList
+					view={state.history}
+					running={state.running}
+					onBack={() => host.post({ type: 'history_hide' })}
+					onOpen={(id) => host.post({ type: 'history_open', id })}
+					onDelete={(id) => host.post({ type: 'history_delete', id })}
+					onDeleteAll={() => host.post({ type: 'history_delete_all' })}
+				/>
+			) : (
 			<MessageList
 				items={state.transcript}
 				running={state.running}
@@ -52,6 +68,7 @@ export function App({ host }: { host: HostApi }) {
 				onReject={(id) => host.post({ type: 'approval_response', id, decision: 'reject' })}
 				onAnswer={(id, answer) => host.post(answer === undefined ? { type: 'question_response', id } : { type: 'question_response', id, answer })}
 			/>
+			)}
 			<SetupBanner
 				issue={state.setupIssue}
 				onSetKey={(provider) => host.post({ type: 'fix_setup', action: 'set_key', provider })}

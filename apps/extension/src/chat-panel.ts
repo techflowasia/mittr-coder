@@ -1,9 +1,12 @@
+import * as path from 'path';
 import * as vscode from 'vscode';
 import { createCommandTool, createEditTools } from '@mittr/core';
 import type { HostToWebview, ProviderId } from '@mittr/protocol';
 import { TOOL_SYSTEM_PROMPT } from './agent-config';
 import { PANEL_TITLE, WAITING_MESSAGE, shouldNotify, waitingTitle } from './attention';
 import { ChatController } from './controller';
+import { ConversationStore } from './history-store';
+import { NodeFiles } from './node-history-files';
 import { KeyStore, runSetKeyFlow } from './keys';
 import { EditorBuffers, EditorTracker, autoApproveSettings, keyPrompt, settingsAdapter, setupActions } from './vscode-adapters';
 import { buildWebviewHtml } from './webview-html';
@@ -68,6 +71,9 @@ export class ChatPanel {
 			keys,
 			settings: settingsAdapter(),
 			autoApprove: { settings: autoApproveSettings, trusted: () => vscode.workspace.isTrusted },
+			// Conversations are saved in the editor's own storage for this workspace, never in the folder itself, and only
+			// where that storage is a real folder on disk.
+			history: historyDeps(context, workspaceRoot),
 			editor,
 			setup: setupActions(async (provider?: ProviderId) => {
 				await runSetKeyFlow(keys, keyPrompt, provider);
@@ -135,4 +141,20 @@ export class ChatPanel {
 		}
 		ChatPanel.current = undefined;
 	}
+}
+
+/**
+ * Where conversations are saved, and when. A store exists only when the editor has a file storage folder for this
+ * workspace; saving also needs the setting on, a folder open, and a trusted workspace, each asked when it matters.
+ */
+function historyDeps(context: vscode.ExtensionContext, workspaceRoot: () => string | undefined): NonNullable<ConstructorParameters<typeof ChatController>[0]['history']> | undefined {
+	const storage = context.storageUri;
+	if (!storage || storage.scheme !== 'file') {
+		return undefined;
+	}
+	return {
+		store: new ConversationStore(new NodeFiles(path.join(storage.fsPath, 'conversations'))),
+		enabled: () => vscode.workspace.getConfiguration('mittrCoder').get<boolean>('history.enabled') !== false,
+		trusted: () => vscode.workspace.isTrusted && workspaceRoot() !== undefined,
+	};
 }

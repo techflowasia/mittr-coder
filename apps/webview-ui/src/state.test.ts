@@ -114,6 +114,16 @@ describe('reduce', () => {
 		expect(s?.autoApprove).toBeUndefined();
 	});
 
+	it('history follows the host: a snapshot brings the list, events leave it alone, and a state without it closes it', () => {
+		const history = { entries: [{ id: 'c1', title: 't', updatedAt: 1, messages: 2 }], enabled: true };
+		let s = reduce(undefined, { type: 'snapshot', state: panelState({ history }) });
+		expect(s?.history).toEqual(history);
+		s = reduce(s, { type: 'event', event: { type: 'message_delta', messageId: 'a1', text: 'Hi' } });
+		expect(s?.history).toEqual(history);
+		s = reduce(s, { type: 'state', state: panelState({}) });
+		expect(s?.history).toBeUndefined();
+	});
+
 	it('a done event does not clear a request the host still shows: only the host decides', () => {
 		const pending = { kind: 'question' as const, id: 'q1', callId: 'c1', question: 'Which?', options: [], shortened: false };
 		let s = reduce(undefined, { type: 'snapshot', state: panelState({ running: true, pending }) });

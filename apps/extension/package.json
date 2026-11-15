@@ -70,6 +70,11 @@
           "default": "",
           "description": "Base URL of an OpenAI-compatible server, including any /v1 suffix (for example http://localhost:11434/v1 for Ollama). Must be HTTPS (HTTP only for localhost)."
         },
+        "mittrCoder.history.enabled": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Save your conversations for each workspace in the editor's own storage (outside your project, never in the repository), so you can open them again from **History**. API keys are never saved, the content of secret-looking files is not saved, and every saved tool result is cut to 4,000 characters. Nothing is saved when no folder is open or the workspace is not trusted. Turning this off stops saving and hides the list; it deletes nothing (use **Delete all** in History for that)."
+        },
         "mittrCoder.autoApprove.editFile": {
           "type": "boolean",
           "default": false,
