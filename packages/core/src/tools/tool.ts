@@ -1,4 +1,4 @@
-import type { ApprovalKind, ChangeKind, DiffView, ToolCall, ToolResultCode, ToolRisk } from '@mittr/protocol';
+import type { ApprovalKind, ChangeKind, CommandView, DiffView, ToolCall, ToolResultCode, ToolRisk } from '@mittr/protocol';
 import type { ToolDefinition } from '../provider';
 
 /** What a tool is given when it runs. */
@@ -28,6 +28,8 @@ export interface ApprovalNeed {
 	/** For a change to a file: whether it edits or creates, and the exact change, made from the real file. */
 	change?: ChangeKind;
 	diff?: DiffView;
+	/** For a command: what runs and its time limit. */
+	command?: Omit<CommandView, 'folder'>;
 }
 
 /** What a check made just before asking the user came to: the call goes on to the question, or it ends here. */
@@ -45,6 +47,8 @@ export interface ToolOutput {
 	text: string;
 	/** Lets a UI tell a refusal or a cancellation from an ordinary failure. */
 	code?: ToolResultCode;
+	/** A short reason for a card, when `text` holds data (a command's output) that a card must not show. */
+	reason?: string;
 }
 
 /** A call whose input passed validation, bound to what it will do. */

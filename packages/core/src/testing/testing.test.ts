@@ -2,7 +2,7 @@ import * as assert from 'node:assert';
 import { test } from 'node:test';
 import type { LLMChunk } from '../provider';
 import { FileSystemError } from '../errors';
-import { CollectingEventSink, FakeApproval, FakeFileSystem, FakeProvider, FakeQuestions, mockFetch } from './index';
+import { CollectingEventSink, FakeApproval, FakeFileSystem, FakeProvider, FakeQuestions, FakeTerminal, mockFetch } from './index';
 
 async function collect(iter: AsyncIterable<LLMChunk>): Promise<LLMChunk[]> {
 	const out: LLMChunk[] = [];
@@ -196,4 +196,30 @@ test('FakeFileSystem can change a file while a write is starting, to model the u
 	fs.beforeWrite = () => fs.set('a.txt', 'changed by someone');
 	await assert.rejects(fs.write('a.txt', 'two', 'one'), (e: FileSystemError) => e.code === 'changed');
 	assert.strictEqual(fs.text('a.txt'), 'changed by someone');
+});
+
+test('FakeTerminal finishes with a scripted result, records every run with its options, and fills in the usual fields', async () => {
+	const terminal = new FakeTerminal([{ output: 'hi', exitCode: 2 }, {}]);
+	const signal = new AbortController().signal;
+	assert.deepStrictEqual(await terminal.run('echo hi', { timeoutMs: 5000, signal }), { exitCode: 2, output: 'hi', omitted: 0, timedOut: false, cancelled: false });
+	assert.deepStrictEqual(await terminal.run('true', { timeoutMs: 1, signal }), { exitCode: 0, output: '', omitted: 0, timedOut: false, cancelled: false });
+	assert.deepStrictEqual(terminal.runs.map((r) => [r.command, r.options.timeoutMs]), [['echo hi', 5000], ['true', 1]]);
+	await assert.rejects(terminal.run('more', { timeoutMs: 1, signal }), /no scripted step for run 3/);
+});
+
+test('FakeTerminal can wait for the stop, never end, or fail to start', async () => {
+	const controller = new AbortController();
+	const terminal = new FakeTerminal(['wait-for-stop', 'never', { startError: 'no such shell' }]);
+	const waiting = terminal.run('sleep 99', { timeoutMs: 1000, signal: controller.signal });
+	let done = false;
+	void waiting.then(() => (done = true));
+	await new Promise((r) => setTimeout(r, 20));
+	assert.strictEqual(done, false);
+	controller.abort();
+	assert.deepStrictEqual(await waiting, { exitCode: null, output: '', omitted: 0, timedOut: false, cancelled: true });
+	let ended = false;
+	void terminal.run('x', { timeoutMs: 1, signal: new AbortController().signal }).then(() => (ended = true));
+	await new Promise((r) => setTimeout(r, 20));
+	assert.strictEqual(ended, false);
+	await assert.rejects(terminal.run('y', { timeoutMs: 1, signal: new AbortController().signal }), (e: Error) => e.name === 'TerminalError' && e.message === 'no such shell');
 });

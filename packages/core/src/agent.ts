@@ -87,6 +87,7 @@ async function runWithApproval(
 		...(shown.path ? { path: shown.path } : {}),
 		...(shown.change ? { change: shown.change } : {}),
 		...(shown.diff ? { diff: shown.diff } : {}),
+		...(shown.command ? { command: shown.command } : {}),
 	};
 	// The wait races the cancel, so a host that never answers cannot hold the turn.
 	let onAbort: (() => void) | undefined;
@@ -223,7 +224,13 @@ export async function runChatTurn(options: RunChatTurnOptions): Promise<ChatTurn
 			record({ id: newId(), role: 'tool', callId: call.id, ok: output.ok, content: output.text });
 			events.emit({
 				type: 'tool_result',
-				result: { callId: call.id, ok: output.ok, output: output.text, ...(output.code ? { code: output.code } : {}) },
+				result: {
+					callId: call.id,
+					ok: output.ok,
+					output: output.text,
+					...(output.code ? { code: output.code } : {}),
+					...(output.reason ? { reason: output.reason } : {}),
+				},
 			});
 		}
 

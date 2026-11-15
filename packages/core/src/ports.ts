@@ -61,17 +61,31 @@ export interface FileSystemPort {
 }
 
 export interface RunOptions {
+	/** Working directory. The host decides what the default is (the workspace root). */
 	cwd?: string;
-	timeoutMs?: number;
+	/** The command is stopped, with everything it started, after this long. */
+	timeoutMs: number;
+	/** The command is stopped, with everything it started, when this aborts. */
+	signal: AbortSignal;
 }
 
 export interface RunResult {
-	exitCode: number;
+	/** `null` when the command was ended by a signal (a timeout, a stop, or something else killing it). */
+	exitCode: number | null;
+	/** Standard output and standard error together, in the order they arrived. */
 	output: string;
+	/** Characters of the start of the output the host dropped to save memory. */
+	omitted: number;
+	timedOut: boolean;
+	cancelled: boolean;
 }
 
+/**
+ * Runs one shell command on the user's computer, with no input. The host decides the environment the command
+ * sees. Throws `TerminalError` when the command cannot be started.
+ */
 export interface TerminalPort {
-	run(command: string, options?: RunOptions): Promise<RunResult>;
+	run(command: string, options: RunOptions): Promise<RunResult>;
 }
 
 export interface ApprovalPort {
