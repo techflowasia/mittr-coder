@@ -72,7 +72,7 @@ The system SHALL accept an answer to a pending request only as a well-formed res
 - **THEN** no pending request is answered and no call is approved
 
 ### Requirement: The user sees what they are approving
-The system SHALL show, for a request to read a secret-looking file, the full path of the file, the provider and the host name the text would be sent to, and what the user can choose. For a request to change a file, it SHALL show the path, whether the file is edited or created, and the exact change. For a request to run a command, it SHALL show the exact command, the folder it runs in, the time limit, and the provider and host its output would be sent to. The shown details SHALL come from the host's own knowledge of the call, not from text the assistant wrote, and SHALL NOT include the assistant's stated reason.
+The system SHALL show the user what the request is about, from the host's own knowledge of the call and never from text the assistant wrote. For reading a secret-looking file: the path and the provider and host the text would go to. For changing a file: the path, edit or create, and the exact change. For running a command: the exact command, its folder, its time limit, and the provider and host its output would go to. The assistant's stated reason SHALL NOT be shown.
 
 #### Scenario: Secret file request
 - **GIVEN** the assistant asks to read "config/.env.production" and the provider is reached at "gateway.example.com"
