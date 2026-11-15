@@ -1,6 +1,6 @@
 # Phase 1, Change 1: Chat Agent Core
 
-Status: **implemented** in `packages/core` (all tasks done, not yet archived). Branch: `feature/phase-1-chat`.
+Status: **done and archived** (`openspec/changes/archive/2026-11-13-add-chat-agent-core`); its specs are synced to `openspec/specs/`. Phase 1 is complete; Phase 2 is summarized in [phase-2-tools-and-editing.md](phase-2-tools-and-editing.md).
 
 The source of truth is the OpenSpec change [`openspec/changes/add-chat-agent-core/`](../openspec/changes/add-chat-agent-core/). This page is a readable walkthrough of it. If the two ever disagree, the OpenSpec artifacts win; update this page.
 

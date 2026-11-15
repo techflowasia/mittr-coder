@@ -10,7 +10,7 @@ Stack: TypeScript, VS Code Extension API, React + Vite (webview), Hono (local se
 1. **Core is host-agnostic.** `core` never imports `vscode`. Everything it needs from the outside world (files, terminal, approval UI) comes through interfaces. This is what lets the same agent run in VS Code, a CLI, or a web app.
 2. **Ports and adapters.** `core` defines ports (`FileSystemPort`, `TerminalPort`, `ApprovalPort`, `EventSink`). Each host implements them.
 3. **One event stream.** The agent emits typed events (message delta, tool call, approval request, error, done). UIs only render events and send commands. No UI holds agent state.
-4. **Human in the loop by default.** Every write or command goes through `ApprovalPort`. Auto-approve is an explicit, per-tool setting.
+4. **Human in the loop by default.** Every write or command goes through `ApprovalPort`. Auto-approve is an explicit, opt-in setting in the user's own settings (never in a workspace), off by default.
 5. **Provider-neutral.** Agent code talks to a `LLMProvider` interface, never to a vendor SDK.
 6. **MVP first.** Phase 1 uses a hand-written agent loop. Mastra is introduced only when multi-agent and workflows need it, behind the same `AgentRuntime` interface.
 
@@ -19,10 +19,10 @@ Stack: TypeScript, VS Code Extension API, React + Vite (webview), Hono (local se
 ```
 mittr-coder/
 ├─ packages/
-│  ├─ core/            # agent loop, providers, tools, context, session (no vscode import)
-│  ├─ protocol/        # shared message/event types + zod schemas (used by core, ui, server)
-│  ├─ server/          # Hono app exposing core over HTTP/SSE (CLI + web + extension share it)
-│  └─ cli/             # later: terminal host
+│  ├─ core/            # agent loop, providers, tools, session (no vscode import); context builder planned
+│  ├─ protocol/        # shared message/event types and hand-written validators (used by core, ui; server later)
+│  ├─ server/          # not built yet (Phase 5): Hono app exposing core over HTTP/SSE
+│  └─ cli/             # not built yet (Phase 5): terminal host
 ├─ apps/
 │  ├─ extension/       # VS Code host: adapters, commands, webview provider
 │  └─ webview-ui/      # React + Vite chat UI, runs inside the webview
@@ -48,8 +48,8 @@ cli ────────┘
 | `agent/` | `AgentRuntime` interface and the loop: build prompt → call LLM → run tool calls → feed results back → repeat until done, cancelled, or step limit hit |
 | `providers/` | `LLMProvider` interface plus adapters (Anthropic, OpenAI-compatible, Ollama). Normalizes streaming, tool-call format, usage, errors |
 | `tools/` | Tool registry. Each tool: name, description, JSON input schema, `risk` level, and `prepare(input)`, which validates the model's input by hand and returns a summary plus a `run` function. Also the path policy, glob and `.gitignore` matchers, the secret-file rule, and the read tools |
-| `context/` | Builds the prompt context: open files, selection, diagnostics, `@file` mentions, workspace tree, token budgeting |
-| `session/` | Conversation history, persistence interface, summarization when over budget |
+| `context/` | **Planned (Phase 3):** builds the prompt context: diagnostics, `@file` mentions, workspace tree, token budgeting. Today the extension host builds the editor-context chips (active file, selection) |
+| `session/` | `ChatSession`: conversation history in memory and the call into the loop. **Planned (Phase 3):** persistence and summarization when over budget |
 | `ports/` | Host interfaces (below) |
 
 Ports:
@@ -180,10 +180,12 @@ Introduce through `AgentRuntime` so the host does not change:
 ## 7. Testing strategy
 
 - `core`: unit tests with a fake `LLMProvider` (scripted chunks) and in-memory ports. This covers the loop, tool errors, cancellation, and approval rejection with no network.
-- Tools: tests against a temp directory, including edit mismatch and path-escape cases.
+- Tools: tests with an in-memory file system and fake approval and terminal ports (edit mismatch, path escapes, secret-looking names, hidden characters in commands); the Node file system and terminal adapters are tested against a temp directory and real child processes (timeouts, Stop, environment, output limits).
 - Providers: recorded-response tests for stream and tool-call normalization.
 - Extension: `@vscode/test-cli` integration tests (already set up) for activation, commands, and adapters.
 - UI: component tests with Vitest + Testing Library.
+- Live: opt-in tests against real providers (`MITTR_LIVE=1`, `MITTR_PROVIDER`) that run the Phase 2 exit scenario and the approval paths; the API keys come from the environment and never from files in the repo.
+- Manual: each change's last task is a check in a real VS Code window, with what could not be seen recorded in that change's `tasks.md`.
 
 ## 8. Phases
 
@@ -191,12 +193,12 @@ Introduce through `AgentRuntime` so the host does not change:
 |---|---|---|
 | **0 — Foundation** | pnpm workspace, `protocol`, `core` skeleton, move extension to `apps/extension` | Existing tests still pass; `core` builds without `vscode` |
 | **1 — MVP chat** | Webview chat with streaming, one provider (Anthropic) and an OpenAI-compatible one, API key via SecretStorage, selection/active-file context | You can chat about the open file in VS Code. **Status:** done. Core and chat UI implemented and manually checked in the Extension Development Host; specs synced to `openspec/specs/` |
-| **2 — Tools & editing** | Tool registry, read/search tools, `edit_file`/`write_file` with diff + approval, `run_command` with approval, step limit, cancel | The agent completes "fix this failing test" with approved edits. **Status:** done. Tool-call plumbing for both providers, the agent loop with step limit and cancellation, the read tools; the approval flow, asking before reading a secret-looking file, and `ask_user`; `edit_file` and `write_file` with diffs; `run_command` for macOS and Linux; opt-in auto-approve settings. A live test with each provider runs the exit scenario (a failing test the assistant finds, fixes with approved edits, and confirms by running it) |
+| **2 — Tools & editing** | Tool registry, read/search tools, `edit_file`/`write_file` with diff + approval, `run_command` with approval, step limit, cancel | The agent completes "fix this failing test" with approved edits. **Status:** done, five changes merged and archived; specs synced to `openspec/specs/`. Tool-call plumbing for both providers, the agent loop with step limit and cancellation, the read tools; the approval flow, asking before reading a secret-looking file, and `ask_user`; `edit_file` and `write_file` with diffs; `run_command` for macOS and Linux; opt-in auto-approve settings. A live test with each provider runs the exit scenario (a failing test the assistant finds, fixes with approved edits, and confirms by running it). Summary, safeguards, known limits: [phase-2-tools-and-editing.md](phase-2-tools-and-editing.md) |
 | **3 — Agentic** | Modes (Code/Architect/Debug), context condensing, history persistence, `@file` mentions, diagnostics tool | Multi-step tasks run reliably across a long session |
 | **4 — Multi-agent & MCP** | Sub-agents, Mastra runtime, MCP client, checkpoints/rollback | Orchestrator delegates to sub-agents; MCP tools usable |
 | **5 — Other hosts** | Hono server, CLI, web UI | Same `core` runs outside VS Code |
 
-Phases 1–2 are the MVP: a working single-agent assistant with approved edits.
+Phases 1–2 are the MVP, and they are complete: a single-agent assistant that reads the project, edits files, and runs commands with the user's approval (see [phase-2-tools-and-editing.md](phase-2-tools-and-editing.md)). Phase 3 is next.
 
 ## 9. Open decisions
 
