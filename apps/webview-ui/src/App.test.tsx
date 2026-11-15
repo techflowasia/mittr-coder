@@ -99,6 +99,67 @@ describe('App', () => {
 		expect(screen.getByText('src/app.ts:3-9 (truncated)')).toBeInTheDocument();
 	});
 
+	describe('history', () => {
+		const entries = [{ id: 'c1', title: 'Fix the failing test', updatedAt: 1_000_000, messages: 4 }];
+
+		it('the History button asks the host to show the list, and again to hide it', async () => {
+			const host = fakeHost();
+			render(<App host={host} />);
+			act(() => fromHost({ type: 'snapshot', state: panelState({}) }));
+			await userEvent.click(screen.getByRole('button', { name: 'History' }));
+			expect(host.posted.at(-1)).toEqual({ type: 'history_show' });
+			act(() => fromHost({ type: 'state', state: panelState({ history: { entries, enabled: true } }) }));
+			expect(screen.getByRole('region', { name: 'Saved conversations' })).toBeInTheDocument();
+			expect(screen.getByRole('button', { name: 'History' })).toHaveAttribute('aria-pressed', 'true');
+			await userEvent.click(screen.getByRole('button', { name: 'History' }));
+			expect(host.posted.at(-1)).toEqual({ type: 'history_hide' });
+			act(() => fromHost({ type: 'state', state: panelState({}) }));
+			expect(screen.queryByRole('region', { name: 'Saved conversations' })).not.toBeInTheDocument();
+		});
+
+		it('the list replaces the conversation while it is open, and the conversation is back when the host closes it', () => {
+			const host = fakeHost();
+			render(<App host={host} />);
+			const transcript = [{ kind: 'message' as const, message: { id: 'u1', role: 'user' as const, content: 'my question' } }];
+			act(() => fromHost({ type: 'snapshot', state: panelState({ transcript, history: { entries, enabled: true } }) }));
+			expect(screen.queryByText('my question')).not.toBeInTheDocument();
+			act(() => fromHost({ type: 'state', state: panelState({ transcript }) }));
+			expect(screen.getByText('my question')).toBeInTheDocument();
+		});
+
+		it('open, delete, delete all, and Back post the messages the host expects', async () => {
+			const host = fakeHost();
+			render(<App host={host} />);
+			act(() => fromHost({ type: 'snapshot', state: panelState({ history: { entries, enabled: true } }) }));
+			await userEvent.click(screen.getByRole('button', { name: 'Open: Fix the failing test' }));
+			expect(host.posted.at(-1)).toEqual({ type: 'history_open', id: 'c1' });
+			await userEvent.click(screen.getByRole('button', { name: 'Delete: Fix the failing test' }));
+			expect(host.posted.at(-1)).toEqual({ type: 'history_delete', id: 'c1' });
+			await userEvent.click(screen.getByRole('button', { name: 'Delete all' }));
+			expect(host.posted.at(-1)).toEqual({ type: 'history_delete', id: 'c1' });
+			await userEvent.click(screen.getByRole('button', { name: 'Yes, delete all' }));
+			expect(host.posted.at(-1)).toEqual({ type: 'history_delete_all' });
+			await userEvent.click(screen.getByRole('button', { name: 'Back' }));
+			expect(host.posted.at(-1)).toEqual({ type: 'history_hide' });
+		});
+
+		it('the same list is shown again after a snapshot, as when the tab is hidden and shown', () => {
+			const host = fakeHost();
+			render(<App host={host} />);
+			act(() => fromHost({ type: 'snapshot', state: panelState({ history: { entries, enabled: true } }) }));
+			act(() => fromHost({ type: 'snapshot', state: panelState({ history: { entries, enabled: true } }) }));
+			expect(screen.getAllByRole('region', { name: 'Saved conversations' })).toHaveLength(1);
+			expect(screen.getByText('Fix the failing test')).toBeInTheDocument();
+		});
+
+		it('while a reply runs the list cannot open or delete', () => {
+			const host = fakeHost();
+			render(<App host={host} />);
+			act(() => fromHost({ type: 'snapshot', state: panelState({ running: true, history: { entries, enabled: true } }) }));
+			expect(screen.getByRole('button', { name: 'Open: Fix the failing test' })).toBeDisabled();
+		});
+	});
+
 	describe('auto-approve', () => {
 		it('shows the bar when the host says something is on, posts the pause once per press, and follows the host back', async () => {
 			const host = fakeHost();
