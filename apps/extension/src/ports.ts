@@ -56,4 +56,10 @@ export interface LogPort {
 /** Text currently open in an editor, by workspace-relative path (`/` separators). Unsaved changes included. */
 export interface BufferPort {
 	get(relativePath: string): string | undefined;
+	/**
+	 * Changes an open document so that its text becomes `text`, as one undoable edit made through the editor,
+	 * but only if its text is still `expect`. A document that had no unsaved changes is saved afterwards; one
+	 * that had keeps them, unsaved. `not_open` means no editor holds the file (any more).
+	 */
+	replace(relativePath: string, expect: string, text: string): Promise<'done' | 'changed' | 'not_open'>;
 }

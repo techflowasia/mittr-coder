@@ -205,6 +205,45 @@ button:disabled {
 	overflow-wrap: anywhere;
 }
 
+.item.pending .diff {
+	margin: 6px 0;
+	max-height: 320px;
+	overflow: auto;
+	border: 1px solid var(--vscode-widget-border, var(--vscode-panel-border, transparent));
+	border-radius: 3px;
+	background: var(--vscode-editor-background);
+	font-family: var(--vscode-editor-font-family);
+	font-size: var(--vscode-editor-font-size, 1em);
+}
+
+.item.pending .diff-line {
+	display: flex;
+	white-space: pre;
+	padding: 0 6px;
+}
+
+.item.pending .diff-line .mark {
+	flex: none;
+	width: 1.5em;
+	user-select: none;
+}
+
+.item.pending .diff-line .diff-text {
+	flex: 1 1 auto;
+}
+
+.item.pending .diff-line.add {
+	background: var(--vscode-diffEditor-insertedLineBackground, var(--vscode-diffEditor-insertedTextBackground));
+}
+
+.item.pending .diff-line.remove {
+	background: var(--vscode-diffEditor-removedLineBackground, var(--vscode-diffEditor-removedTextBackground));
+}
+
+.item.pending .diff-line.gap {
+	color: var(--vscode-descriptionForeground);
+}
+
 .item.pending .actions {
 	display: flex;
 	flex-wrap: wrap;

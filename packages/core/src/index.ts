@@ -10,6 +10,7 @@ export * from './sse';
 export * from './url';
 export * from './config';
 export * from './tools';
+export * from './diff';
 
 export * from './providers/anthropic';
 export * from './providers/openai-compatible';

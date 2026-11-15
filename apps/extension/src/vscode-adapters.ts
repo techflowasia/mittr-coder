@@ -1,5 +1,6 @@
 import * as path from 'path';
 import * as vscode from 'vscode';
+import { FileSystemError } from '@mittr/core';
 import type { ProviderId } from '@mittr/protocol';
 import type {
 	BufferPort,
@@ -122,6 +123,40 @@ export class EditorBuffers implements BufferPort {
 	constructor(private readonly rootFsPath: string | undefined) {}
 
 	get(relativePath: string): string | undefined {
+		return this.find(relativePath)?.getText();
+	}
+
+	async replace(relativePath: string, expect: string, text: string): Promise<'done' | 'changed' | 'not_open'> {
+		const document = this.find(relativePath);
+		if (!document) {
+			return 'not_open';
+		}
+		const current = document.getText();
+		if (current !== expect) {
+			return 'changed';
+		}
+		// Only the part that differs is replaced, so the cursor, folds, and the rest of the undo history stay put.
+		let start = 0;
+		while (start < current.length && start < text.length && current[start] === text[start]) {
+			start++;
+		}
+		let end = 0;
+		while (end < current.length - start && end < text.length - start && current[current.length - 1 - end] === text[text.length - 1 - end]) {
+			end++;
+		}
+		const wasDirty = document.isDirty;
+		const edit = new vscode.WorkspaceEdit();
+		edit.replace(document.uri, new vscode.Range(document.positionAt(start), document.positionAt(current.length - end)), text.slice(start, text.length - end));
+		if (!(await vscode.workspace.applyEdit(edit))) {
+			throw new FileSystemError('failed', `The editor did not accept the change to ${relativePath}.`);
+		}
+		if (!wasDirty) {
+			await document.save();
+		}
+		return 'done';
+	}
+
+	private find(relativePath: string): vscode.TextDocument | undefined {
 		if (!this.rootFsPath) {
 			return undefined;
 		}
@@ -131,7 +166,7 @@ export class EditorBuffers implements BufferPort {
 				continue;
 			}
 			if (this.normalize(path.resolve(document.uri.fsPath)) === wanted) {
-				return document.getText();
+				return document;
 			}
 		}
 		return undefined;

@@ -15,7 +15,7 @@ export const LIST_MAX_ENTRIES = 500;
 export const SEARCH_MAX_HITS = 50;
 export const SEARCH_MAX_LINE_CHARS = 200;
 
-function describeFsError(error: unknown, path: string): string {
+export function describeFsError(error: unknown, path: string): string {
 	if (error instanceof FileSystemError) {
 		switch (error.code) {
 			case 'not_found':

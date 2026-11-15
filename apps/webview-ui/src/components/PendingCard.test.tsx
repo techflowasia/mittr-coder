@@ -93,6 +93,93 @@ describe('PendingCard: approval', () => {
 	});
 });
 
+const change: Extract<PendingRequest, { kind: 'approval' }> = {
+	kind: 'approval',
+	id: 'c1',
+	callId: 'call',
+	title: 'Edit src/app.ts',
+	path: 'src/app.ts',
+	change: 'edit',
+	diff: {
+		lines: [
+			{ kind: 'gap', text: '' },
+			{ kind: 'context', text: 'one' },
+			{ kind: 'remove', text: 'const a = 1;' },
+			{ kind: 'add', text: 'const a = 2;' },
+			{ kind: 'context', text: 'three' },
+		],
+		added: 1,
+		removed: 1,
+		omitted: 0,
+	},
+};
+
+describe('PendingCard: a change to a file', () => {
+	it('shows the path, that it is an edit, the marked lines, the counts, and Approve and Reject with Reject focused', () => {
+		setup(change);
+		expect(screen.getByRole('group', { name: 'Approval needed' })).toBeInTheDocument();
+		expect(screen.getByText('The assistant asks to change a file')).toBeInTheDocument();
+		expect(screen.getByText('Edit src/app.ts')).toBeInTheDocument();
+		expect(screen.getByText('File: src/app.ts')).toBeInTheDocument();
+		expect(screen.getByText('1 added, 1 removed')).toBeInTheDocument();
+		const lines = [...screen.getByRole('group', { name: 'The change' }).querySelectorAll('.diff-line')];
+		expect(lines.map((l) => l.textContent)).toEqual(['\u22EF', ' one', '-const a = 1;', '+const a = 2;', ' three']);
+		expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Reject', 'Approve']);
+		expect(screen.getByRole('button', { name: 'Reject' })).toHaveFocus();
+		expect(screen.getByText('If you approve, this change is written to the file.')).toBeInTheDocument();
+		expect(screen.queryByText(/sent to/)).not.toBeInTheDocument();
+	});
+
+	it('tells added and removed lines apart by a mark, not by colour alone', () => {
+		const { container } = setup(change);
+		const marks = (kind: string) => [...container.querySelectorAll(`.diff-line.${kind} .mark`)].map((m) => m.textContent);
+		expect(marks('add')).toEqual(['+']);
+		expect(marks('remove')).toEqual(['-']);
+		expect(marks('context')).toEqual([' ', ' ']);
+		expect(container.querySelector('.diff-line.add')?.getAttribute('title')).toBe('added');
+	});
+
+	it('says that a new file is new, and shows its lines as additions', () => {
+		setup({ ...change, title: 'Create src/new.ts', path: 'src/new.ts', change: 'create', diff: { lines: [{ kind: 'add', text: 'export {};' }], added: 1, removed: 0, omitted: 0 } });
+		expect(screen.getByText('This is a new file.')).toBeInTheDocument();
+		expect(screen.getByText('1 added, 0 removed')).toBeInTheDocument();
+	});
+
+	it('says how many lines of a cut change are not shown', () => {
+		const { unmount } = setup({ ...change, diff: { ...change.diff!, omitted: 7 } });
+		expect(screen.getByText('7 more lines of the change are not shown.')).toBeInTheDocument();
+		unmount();
+		setup({ ...change, diff: { ...change.diff!, omitted: 1 } });
+		expect(screen.getByText('1 more line of the change is not shown.')).toBeInTheDocument();
+	});
+
+	it('flags a line that was cut', () => {
+		setup({ ...change, diff: { lines: [{ kind: 'add', text: 'x'.repeat(10), shortened: true }], added: 1, removed: 0, omitted: 0 } });
+		expect(screen.getByText(/xxxxxxxxxx.*\(line cut\)/)).toBeInTheDocument();
+	});
+
+	it('shows text that looks like markup as plain text and creates no elements from it', () => {
+		const html = '<img src=x onerror="alert(1)"> **bold** [link](http://example.com) <b>hi</b>';
+		const { container } = setup({ ...change, diff: { lines: [{ kind: 'add', text: html }], added: 1, removed: 0, omitted: 0 } });
+		expect(screen.getByText(html, { exact: false })).toBeInTheDocument();
+		expect(container.querySelector('img, b, a')).toBeNull();
+		expect(container.querySelector('.diff')?.textContent).toContain('**bold**');
+	});
+
+	it('Enter on the focused Reject rejects, and Approve posts once', async () => {
+		const first = setup(change);
+		await userEvent.keyboard('{Enter}');
+		expect(first.onReject).toHaveBeenCalledWith('c1');
+		expect(first.onApprove).not.toHaveBeenCalled();
+		first.unmount();
+		const second = setup(change);
+		const approve = screen.getByRole('button', { name: 'Approve' });
+		await userEvent.click(approve);
+		await userEvent.click(approve);
+		expect(second.onApprove).toHaveBeenCalledTimes(1);
+	});
+});
+
 describe('PendingCard: question', () => {
 	it('shows the question, the suggestions, an answer box, send, decline, and the note about the model', () => {
 		setup(question);

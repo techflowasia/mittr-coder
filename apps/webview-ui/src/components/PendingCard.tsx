@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Destination, PendingRequest } from '@mittr/protocol';
+import type { Destination, DiffLine, DiffView, PendingRequest } from '@mittr/protocol';
 
 const PROVIDER_LABEL: Record<Destination['provider'], string> = {
 	anthropic: 'Anthropic',
@@ -12,6 +12,41 @@ export interface PendingCardProps {
 	onReject: (id: string) => void;
 	/** `answer` is undefined when the user declines to answer. */
 	onAnswer: (id: string, answer?: string) => void;
+}
+
+const MARK: Record<DiffLine['kind'], string> = { context: ' ', add: '+', remove: '-', gap: '\u22EF' };
+const KIND_LABEL: Record<DiffLine['kind'], string> = { context: 'unchanged', add: 'added', remove: 'removed', gap: 'lines not shown' };
+
+/**
+ * The change as the host worked it out, as plain text: every line starts with a mark character, so added and
+ * removed lines are told apart without colour. Nothing here is parsed as markup.
+ */
+function Diff({ diff }: { diff: DiffView }) {
+	return (
+		<div className="diff-wrap">
+			<div className="pending-detail">
+				{diff.added} added, {diff.removed} removed
+			</div>
+			<div className="diff" role="group" aria-label="The change">
+				{diff.lines.map((line, i) => (
+					<div key={i} className={`diff-line ${line.kind}`} title={KIND_LABEL[line.kind]}>
+						<span className="mark" aria-hidden="true">
+							{MARK[line.kind]}
+						</span>
+						<span className="diff-text">
+							{line.kind === 'gap' ? '' : line.text}
+							{line.shortened ? ' \u2026 (line cut)' : ''}
+						</span>
+					</div>
+				))}
+			</div>
+			{diff.omitted > 0 && (
+				<div className="pending-detail">
+					{diff.omitted} more {diff.omitted === 1 ? 'line' : 'lines'} of the change {diff.omitted === 1 ? 'is' : 'are'} not shown.
+				</div>
+			)}
+		</div>
+	);
 }
 
 function destinationText(destination: Destination | undefined): string | undefined {
@@ -38,6 +73,7 @@ function ApprovalCard({ pending, onApprove, onReject }: PendingCardProps & { pen
 		rejectRef.current?.focus();
 	}, [pending.id]);
 	const destination = destinationText(pending.destination);
+	const changing = pending.change !== undefined;
 	const answer = (approve: boolean) => {
 		if (sent) {
 			return;
@@ -47,10 +83,14 @@ function ApprovalCard({ pending, onApprove, onReject }: PendingCardProps & { pen
 	};
 	return (
 		<div className="item pending approval" role="group" aria-label="Approval needed">
-			<div className="pending-heading">The assistant asks your permission</div>
+			<div className="pending-heading">{changing ? 'The assistant asks to change a file' : 'The assistant asks your permission'}</div>
 			<div className="pending-title">{pending.title}</div>
 			{pending.path && <div className="pending-detail">File: {pending.path}</div>}
-			{destination ? (
+			{pending.change === 'create' && <div className="pending-detail">This is a new file.</div>}
+			{pending.diff && <Diff diff={pending.diff} />}
+			{changing ? (
+				<div className="pending-detail">If you approve, this change is written to the file.</div>
+			) : destination ? (
 				<div className="pending-detail">If you approve, the text of the file is sent to {destination}.</div>
 			) : (
 				<div className="pending-detail">If you approve, the text of the file is sent to the model.</div>

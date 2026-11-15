@@ -6,7 +6,6 @@ import {
 	matchesGlob,
 	type DirEntry,
 	type FileContent,
-	type FileEdit,
 	type FileSystemPort,
 	type SearchHit,
 	type SearchQuery,
@@ -45,7 +44,7 @@ export function noWorkspaceFileSystem(): FileSystemPort {
 	const fail = async (): Promise<never> => {
 		throw new FileSystemError('no_workspace', 'No workspace is open.');
 	};
-	return { read: fail, list: fail, search: fail, applyEdit: fail };
+	return { read: fail, list: fail, search: fail, write: fail };
 }
 
 /**
@@ -188,8 +187,84 @@ export class NodeFileSystem implements FileSystemPort {
 		return { hits, moreExist, ...(incomplete ? { incomplete: true } : {}) };
 	}
 
-	async applyEdit(_edit: FileEdit): Promise<void> {
-		throw new FileSystemError('failed', 'Editing files is not supported yet.');
+	async write(relative: string, text: string, expect: string | null): Promise<void> {
+		const realRoot = await this.getRealRoot();
+		const lexical = path.resolve(realRoot, ...relative.split('/').filter((s) => s !== ''));
+		if (!isInside(realRoot, lexical)) {
+			throw new FileSystemError('outside_workspace', `${relative} is outside the workspace.`);
+		}
+		const changed = new FileSystemError('changed', `${relative} is not as it was when the change was made.`);
+		try {
+			if (expect === null) {
+				await this.createNew(realRoot, lexical, relative, text, changed);
+				return;
+			}
+			const real = await this.resolve(relative);
+			const bytes = await fsp.readFile(real);
+			const current = bytes.toString('utf8');
+			// Text that does not survive a round trip through UTF-8 would be damaged by writing it back.
+			if (!Buffer.from(current, 'utf8').equals(bytes) || looksBinary(bytes)) {
+				throw new FileSystemError('failed', `${relative} is not valid UTF-8 text, so it is not changed.`);
+			}
+			if (current !== expect) {
+				throw changed;
+			}
+			await fsp.writeFile(real, text, 'utf8');
+		} catch (error) {
+			if (error instanceof FileSystemError) {
+				throw error;
+			}
+			throw new FileSystemError('failed', `Could not write ${relative}.`);
+		}
+	}
+
+	/** Creates a file that must not exist yet, and the folders above it, never leaving the workspace. */
+	private async createNew(realRoot: string, lexical: string, relative: string, text: string, changed: FileSystemError): Promise<void> {
+		// A link counts as existing, even one that points nowhere, so it is never written through.
+		try {
+			await fsp.lstat(lexical);
+			throw changed;
+		} catch (error) {
+			if (error === changed) {
+				throw error;
+			}
+			if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+				throw new FileSystemError('failed', `Could not check ${relative}.`);
+			}
+		}
+		// The nearest folder that exists decides where the new folders would really go.
+		let parent = path.dirname(lexical);
+		for (;;) {
+			try {
+				const real = await fsp.realpath(parent);
+				if (!isInside(realRoot, real)) {
+					throw new FileSystemError('outside_workspace', `${relative} is outside the workspace.`);
+				}
+				if (!(await fsp.stat(real)).isDirectory()) {
+					throw new FileSystemError('failed', `${path.relative(realRoot, parent).split(path.sep).join('/')} is a file, not a folder.`);
+				}
+				break;
+			} catch (error) {
+				if (error instanceof FileSystemError) {
+					throw error;
+				}
+				const code = (error as NodeJS.ErrnoException).code;
+				const next = path.dirname(parent);
+				if ((code !== 'ENOENT' && code !== 'ENOTDIR') || next === parent) {
+					throw new FileSystemError('failed', `Could not write ${relative}.`);
+				}
+				parent = next;
+			}
+		}
+		await fsp.mkdir(path.dirname(lexical), { recursive: true });
+		try {
+			await fsp.writeFile(lexical, text, { encoding: 'utf8', flag: 'wx' });
+		} catch (error) {
+			if ((error as NodeJS.ErrnoException).code === 'EEXIST') {
+				throw changed;
+			}
+			throw error;
+		}
 	}
 
 	private async getRealRoot(): Promise<string> {

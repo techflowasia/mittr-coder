@@ -27,7 +27,7 @@ export class ConfigurationError extends Error {
 	}
 }
 
-export type FileSystemErrorCode = 'not_found' | 'not_a_directory' | 'is_a_directory' | 'outside_workspace' | 'no_workspace' | 'failed';
+export type FileSystemErrorCode = 'not_found' | 'not_a_directory' | 'is_a_directory' | 'outside_workspace' | 'no_workspace' | 'changed' | 'failed';
 
 /** A file-system failure a host adapter reports to the tools. Messages are safe to show to the model. */
 export class FileSystemError extends Error {

@@ -1,5 +1,5 @@
 import { FileSystemError } from '../errors';
-import type { DirEntry, FileContent, FileEdit, FileSystemPort, SearchHit, SearchQuery, SearchResult } from '../ports';
+import type { DirEntry, FileContent, FileSystemPort, SearchHit, SearchQuery, SearchResult } from '../ports';
 import { matchesGlob } from '../tools/glob';
 import { IgnoreRules } from '../tools/ignore';
 
@@ -14,7 +14,9 @@ export interface FakeFileSystemOptions {
 
 /** In-memory FileSystemPort for tests. Records every call so tests can assert what was (not) touched. */
 export class FakeFileSystem implements FileSystemPort {
-	readonly calls: Array<{ method: 'read' | 'list' | 'search' | 'applyEdit'; path: string }> = [];
+	readonly calls: Array<{ method: 'read' | 'list' | 'search' | 'write'; path: string }> = [];
+	/** Called at the start of every `write`, so a test can change the file "while the user is deciding". */
+	beforeWrite?: (path: string) => void;
 	private readonly files: Map<string, string>;
 	private readonly binary: Set<string>;
 	private readonly ignore = new IgnoreRules();
@@ -90,9 +92,24 @@ export class FakeFileSystem implements FileSystemPort {
 		return { hits, moreExist: false };
 	}
 
-	async applyEdit(edit: FileEdit): Promise<void> {
-		this.calls.push({ method: 'applyEdit', path: edit.path });
-		throw new FileSystemError('failed', 'FakeFileSystem does not apply edits.');
+	async write(path: string, text: string, expect: string | null): Promise<void> {
+		this.calls.push({ method: 'write', path });
+		this.beforeWrite?.(path);
+		const current = this.files.get(path);
+		if (expect === null ? current !== undefined || this.isDirectory(path) : current !== expect) {
+			throw new FileSystemError('changed', `${path} is not as it was when the change was made.`);
+		}
+		this.files.set(path, text);
+	}
+
+	/** The text of a file now, for assertions. */
+	text(path: string): string | undefined {
+		return this.files.get(path);
+	}
+
+	/** Changes a file behind the tools' back, as the user or another program would. */
+	set(path: string, text: string): void {
+		this.files.set(path, text);
 	}
 
 	private isDirectory(path: string): boolean {

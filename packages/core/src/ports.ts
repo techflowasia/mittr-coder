@@ -8,13 +8,6 @@ export interface SearchHit {
 	text: string;
 }
 
-export interface FileEdit {
-	path: string;
-	/** Exact text to find. The edit must fail if it does not match exactly once. */
-	search: string;
-	replace: string;
-}
-
 export interface FileContent {
 	text: string;
 	/** The file looks binary; `text` is then not meaningful. */
@@ -58,8 +51,13 @@ export interface FileSystemPort {
 	/** Lists one folder, leaving out ignored entries. `''` is the workspace root. */
 	list(dir: string): Promise<DirEntry[]>;
 	search(query: SearchQuery): Promise<SearchResult>;
-	/** Not used until the edit tools arrive. */
-	applyEdit(edit: FileEdit): Promise<void>;
+	/**
+	 * Writes `text` as the whole content of a file, but only if the file still has the text the caller's change
+	 * was made from: `expect` is that exact text, or `null` when the file must not exist yet (a new file, whose
+	 * missing folders are created). When the file is not as expected nothing is written and a `FileSystemError`
+	 * with code `changed` is thrown.
+	 */
+	write(path: string, text: string, expect: string | null): Promise<void>;
 }
 
 export interface RunOptions {

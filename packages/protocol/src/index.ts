@@ -48,7 +48,27 @@ export interface ToolResult {
 }
 
 /** What a request for the user's approval is about. */
-export type ApprovalKind = 'secret_read';
+export type ApprovalKind = 'secret_read' | 'edit_file' | 'create_file';
+
+/** Whether a change request edits an existing file or creates a new one. */
+export type ChangeKind = 'edit' | 'create';
+
+/** One line of a diff. `gap` marks lines left out between two parts of a change. */
+export interface DiffLine {
+	kind: 'context' | 'add' | 'remove' | 'gap';
+	text: string;
+	/** The line was longer than the display limit and `text` is only its beginning. */
+	shortened?: boolean;
+}
+
+/** A change as the host works it out from the real file. Never built from text the assistant wrote. */
+export interface DiffView {
+	lines: DiffLine[];
+	added: number;
+	removed: number;
+	/** Lines of the change that are not in `lines` because the diff was cut for length. */
+	omitted: number;
+}
 
 export interface ApprovalRequest {
 	id: string;
@@ -60,6 +80,9 @@ export interface ApprovalRequest {
 	summary: string;
 	/** The file the request is about, relative to the workspace. */
 	path?: string;
+	/** For a request to change a file: whether it is edited or created, and the exact change. */
+	change?: ChangeKind;
+	diff?: DiffView;
 }
 
 export type ApprovalDecision = 'approve' | 'reject';
@@ -147,7 +170,16 @@ export interface Destination {
 
 /** A request that is waiting for the user, shown as a card. Built by the host, never by the assistant. */
 export type PendingRequest =
-	| { kind: 'approval'; id: string; callId: string; title: string; path?: string; destination?: Destination }
+	| {
+			kind: 'approval';
+			id: string;
+			callId: string;
+			title: string;
+			path?: string;
+			destination?: Destination;
+			change?: ChangeKind;
+			diff?: DiffView;
+	  }
 	| { kind: 'question'; id: string; callId: string; question: string; options: string[]; shortened: boolean };
 
 export interface PanelState {
