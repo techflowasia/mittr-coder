@@ -1,9 +1,9 @@
-import type { ChatMessage, HistoryMessage, ToolCall } from '@mittr/protocol';
+import type { ApprovalDecision, ApprovalRequest, ChatMessage, HistoryMessage, ToolCall } from '@mittr/protocol';
 import { cloneHistory } from './history';
 import { defaultIdGenerator, type IdGenerator } from './ids';
-import type { EventSink } from './ports';
+import type { ApprovalPort, EventSink } from './ports';
 import type { LLMProvider } from './provider';
-import { prepareCall, ToolRegistry } from './tools/tool';
+import { prepareCall, ToolRegistry, type PreparedCall, type ToolOutput } from './tools/tool';
 
 /** Requests to the provider allowed for one user message before the turn is stopped. */
 export const DEFAULT_MAX_STEPS = 25;
@@ -27,6 +27,11 @@ export interface RunChatTurnOptions {
 	tools?: ToolRegistry;
 	/** See `normalizeMaxSteps`. */
 	maxSteps?: number;
+	/**
+	 * How to ask the user. Without it a call that needs approval is refused and never runs, so a host that
+	 * cannot ask can never run something the user has not agreed to.
+	 */
+	approval?: ApprovalPort;
 }
 
 export interface ChatTurnResult {
@@ -43,6 +48,64 @@ export interface ChatTurnResult {
 }
 
 const CANCELLED_TEXT = 'Cancelled.';
+const cancelledOutput = (): ToolOutput => ({ ok: false, text: CANCELLED_TEXT, code: 'cancelled' });
+
+/**
+ * Runs one prepared call, asking the user first when it needs approval. Nothing runs before the answer; a
+ * rejection, a failure to ask, a missing way to ask, and a cancel all end the call without running it.
+ */
+async function runWithApproval(
+	prepared: PreparedCall,
+	call: ToolCall,
+	approval: ApprovalPort | undefined,
+	newId: IdGenerator,
+	signal: AbortSignal
+): Promise<ToolOutput> {
+	const need = prepared.approval;
+	if (!need) {
+		return prepared.run({ signal });
+	}
+	if (!approval) {
+		return { ok: false, code: 'refused', text: need.refusal };
+	}
+	const request: ApprovalRequest = {
+		id: newId(),
+		callId: call.id,
+		kind: need.kind,
+		risk: prepared.risk ?? 'read',
+		summary: need.summary,
+		...(need.path ? { path: need.path } : {}),
+	};
+	// The wait races the cancel, so a host that never answers cannot hold the turn.
+	let onAbort: (() => void) | undefined;
+	const aborted = new Promise<'aborted'>((resolve) => {
+		onAbort = () => resolve('aborted');
+		signal.addEventListener('abort', onAbort, { once: true });
+	});
+	let decision: ApprovalDecision | 'aborted';
+	try {
+		const pending = approval.request(request, signal);
+		pending.catch(() => undefined);
+		decision = await Promise.race([pending, aborted]);
+	} catch (error) {
+		if (signal.aborted) {
+			return cancelledOutput();
+		}
+		const message = error instanceof Error ? error.message : String(error);
+		return { ok: false, text: `Could not ask the user, so ${need.summary} was not done: ${message}` };
+	} finally {
+		if (onAbort) {
+			signal.removeEventListener('abort', onAbort);
+		}
+	}
+	if (decision === 'aborted' || signal.aborted) {
+		return cancelledOutput();
+	}
+	if (decision === 'reject') {
+		return { ok: false, code: 'declined', text: `The user did not allow this: ${need.summary}.` };
+	}
+	return prepared.run({ signal, approved: true });
+}
 
 /**
  * Runs one turn: streams the provider's reply to `events`, and while the assistant asks for tools runs them one
@@ -144,7 +207,7 @@ export async function runChatTurn(options: RunChatTurnOptions): Promise<ChatTurn
 		for (const call of calls) {
 			const prepared = prepareCall(registry, call);
 			events.emit({ type: 'tool_call', call, summary: prepared.summary });
-			const output = signal.aborted ? { ok: false, text: CANCELLED_TEXT, code: 'cancelled' as const } : await prepared.run({ signal });
+			const output = signal.aborted ? cancelledOutput() : await runWithApproval(prepared, call, options.approval, newId, signal);
 			record({ id: newId(), role: 'tool', callId: call.id, ok: output.ok, content: output.text });
 			events.emit({
 				type: 'tool_result',

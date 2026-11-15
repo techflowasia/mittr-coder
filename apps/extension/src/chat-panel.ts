@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import type { HostToWebview, ProviderId } from '@mittr/protocol';
 import { TOOL_SYSTEM_PROMPT } from './agent-config';
+import { PANEL_TITLE, WAITING_MESSAGE, shouldNotify, waitingTitle } from './attention';
 import { ChatController } from './controller';
 import { KeyStore, runSetKeyFlow } from './keys';
 import { EditorBuffers, EditorTracker, keyPrompt, settingsAdapter, setupActions } from './vscode-adapters';
@@ -12,7 +13,7 @@ export const SET_API_KEY_COMMAND = 'mittr-coder.setApiKey';
 export const CLEAR_API_KEY_COMMAND = 'mittr-coder.clearApiKey';
 
 const VIEW_TYPE = 'mittrCoder.chat';
-const TITLE = 'Mittr Code';
+const TITLE = PANEL_TITLE;
 
 /** The single Mittr Code editor tab. Opening again reveals it instead of creating another. */
 export class ChatPanel {
@@ -20,6 +21,8 @@ export class ChatPanel {
 
 	private readonly disposables: vscode.Disposable[] = [];
 	private refreshTimer: ReturnType<typeof setTimeout> | undefined;
+	/** How many requests the assistant was last waiting on, to tell when waiting starts. */
+	private waitingCount = 0;
 
 	static open(context: vscode.ExtensionContext, keys: KeyStore): void {
 		if (ChatPanel.current) {
@@ -59,7 +62,7 @@ export class ChatPanel {
 			(root) => new EditorBuffers(root)
 		);
 		this.controller = new ChatController({
-			panel: { post },
+			panel: { post, waiting: (count: number) => this.onWaiting(count) },
 			keys,
 			settings: settingsAdapter(),
 			editor,
@@ -93,6 +96,20 @@ export class ChatPanel {
 			}),
 			panel.onDidDispose(() => this.dispose())
 		);
+	}
+
+	/** The assistant is waiting for the user (or no longer is): show it in the tab title and, if needed, a notification. */
+	private onWaiting(count: number): void {
+		const previous = this.waitingCount;
+		this.waitingCount = count;
+		this.panel.title = waitingTitle(count);
+		if (shouldNotify(previous, count, this.panel.active)) {
+			void Promise.resolve(vscode.window.showInformationMessage(WAITING_MESSAGE, 'Show')).then((choice) => {
+				if (choice === 'Show') {
+					this.panel.reveal();
+				}
+			});
+		}
 	}
 
 	private scheduleRefresh(): void {

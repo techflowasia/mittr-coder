@@ -2,9 +2,11 @@ import type { ToolCardState } from '@mittr/protocol';
 
 const STATE_LABEL: Record<ToolCardState, string> = {
 	running: 'Running…',
+	waiting: 'Waiting for you',
 	done: 'Done',
 	failed: 'Failed',
 	refused: 'Refused',
+	declined: 'Declined',
 	cancelled: 'Cancelled',
 };
 
@@ -23,7 +25,7 @@ export function ToolCard({ summary, state, detail }: Props) {
 				<span className="tool-summary">{summary}</span>
 				<span className="tool-state">{STATE_LABEL[state]}</span>
 			</div>
-			{detail && (state === 'failed' || state === 'refused') && <div className="tool-detail">{detail}</div>}
+			{detail && (state === 'failed' || state === 'refused' || state === 'declined') && <div className="tool-detail">{detail}</div>}
 		</div>
 	);
 }

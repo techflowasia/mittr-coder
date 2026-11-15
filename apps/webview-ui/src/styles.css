@@ -149,6 +149,18 @@ button:disabled {
 	border-left-color: var(--vscode-errorForeground);
 }
 
+.item.tool.waiting {
+	border-left-color: var(--vscode-editorWarning-foreground, var(--vscode-focusBorder));
+}
+
+.item.tool.waiting .tool-state {
+	color: var(--vscode-editorWarning-foreground, var(--vscode-focusBorder));
+}
+
+.item.tool.declined {
+	border-left-color: var(--vscode-descriptionForeground);
+}
+
 .item.tool.failed .tool-state,
 .item.tool.refused .tool-state {
 	color: var(--vscode-errorForeground);
@@ -165,6 +177,64 @@ button:disabled {
 	border-left: 3px solid var(--vscode-textLink-foreground);
 	padding-left: 10px;
 	font-style: italic;
+}
+
+.item.pending {
+	margin-bottom: 12px;
+	padding: 10px 12px;
+	border: 1px solid var(--vscode-focusBorder);
+	border-radius: 4px;
+	background: var(--vscode-editorWidget-background, var(--vscode-textCodeBlock-background));
+}
+
+.item.pending .pending-heading {
+	font-weight: 600;
+	color: var(--vscode-descriptionForeground);
+	margin-bottom: 6px;
+}
+
+.item.pending .pending-title {
+	font-family: var(--vscode-editor-font-family);
+	margin-bottom: 6px;
+	overflow-wrap: anywhere;
+}
+
+.item.pending .pending-detail {
+	color: var(--vscode-descriptionForeground);
+	margin: 4px 0;
+	overflow-wrap: anywhere;
+}
+
+.item.pending .actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-top: 8px;
+}
+
+.item.pending .approve {
+	background: var(--vscode-button-background);
+	color: var(--vscode-button-foreground);
+}
+
+.item.pending .answer-row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-top: 8px;
+}
+
+.item.pending .answer-row input {
+	flex: 1 1 200px;
+	background: var(--vscode-input-background);
+	color: var(--vscode-input-foreground);
+	border: 1px solid var(--vscode-input-border, transparent);
+	padding: 4px 6px;
+	font-family: var(--vscode-font-family);
+}
+
+.composer textarea:disabled {
+	opacity: 0.5;
 }
 
 .thinking {

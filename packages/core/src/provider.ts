@@ -24,5 +24,7 @@ export type LLMChunk =
 /** Provider-neutral LLM interface. Agent code never touches a vendor SDK. */
 export interface LLMProvider {
 	readonly id: string;
+	/** Host (and a non-default port) requests are sent to, so a host application can tell the user where text goes. */
+	readonly endpoint?: string;
 	stream(request: ChatRequest, signal: AbortSignal): AsyncIterable<LLMChunk>;
 }

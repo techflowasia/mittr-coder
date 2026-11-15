@@ -11,8 +11,13 @@ import type {
 
 export class FakePanel implements PanelPort {
 	readonly messages: HostToWebview[] = [];
+	/** Every count the controller reported as waiting for the user, in order. */
+	readonly waitingCounts: number[] = [];
 	post(message: HostToWebview): void {
 		this.messages.push(JSON.parse(JSON.stringify(message)));
+	}
+	waiting(count: number): void {
+		this.waitingCounts.push(count);
 	}
 	states(): PanelState[] {
 		return this.messages.flatMap((m) => (m.type === 'state' || m.type === 'snapshot' ? [m.state] : []));

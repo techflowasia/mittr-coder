@@ -106,17 +106,33 @@ export function createReadFileTool(fs: FileSystemPort): Tool {
 				ok: true,
 				invocation: {
 					summary: `Read ${path}${range(startLine, endLine)}`,
-					run: async () => readFile(fs, parsed.value),
+					// A secret-looking name is read only when the user approves this very call.
+					...(isSecretFileName(path)
+						? {
+								approval: {
+									kind: 'secret_read' as const,
+									summary: `Read ${path}`,
+									path,
+									refusal: secretRefusal(path),
+								},
+							}
+						: {}),
+					run: async (context) => readFile(fs, parsed.value, context.approved === true),
 				},
 			};
 		},
 	};
 }
 
-async function readFile(fs: FileSystemPort, { path, startLine, endLine }: ReadFileInput): Promise<ToolOutput> {
-	// Refused before the host is asked for anything, so neither saved nor unsaved text is ever read.
-	if (isSecretFileName(path)) {
-		return { ok: false, code: 'refused', text: `${path} is excluded because it may contain secrets, so it cannot be read.` };
+function secretRefusal(path: string): string {
+	return `${path} is excluded because it may contain secrets, so it cannot be read.`;
+}
+
+async function readFile(fs: FileSystemPort, { path, startLine, endLine }: ReadFileInput, approved: boolean): Promise<ToolOutput> {
+	// Without the user's approval the host is not asked for anything, so neither saved nor unsaved text is ever read.
+	// The loop only runs a secret-looking read after approval; this check also holds for a caller that skips the loop.
+	if (isSecretFileName(path) && !approved) {
+		return { ok: false, code: 'refused', text: secretRefusal(path) };
 	}
 	let content;
 	try {

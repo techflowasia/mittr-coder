@@ -100,17 +100,6 @@ suite('ChatController tool activity', () => {
 		assert.deepStrictEqual([card.state, card.detail], ['failed', 'Not found: nope.ts']);
 	});
 
-	test('a secret file is refused: the card says so, and neither the UI nor the file system saw the text', async () => {
-		const { controller, panel, files } = rig([[{ toolCall: { name: 'read_file', input: { path: '.env' } } }], [{ text: 'I cannot read that.' }]]);
-		await controller.handle({ type: 'send', text: 'Show .env' });
-		const card = panel.last().transcript.find((i) => i.kind === 'tool');
-		assert.ok(card && card.kind === 'tool');
-		assert.strictEqual(card.state, 'refused');
-		assert.match(card.detail ?? '', /excluded because it may contain secrets/);
-		assert.ok(!JSON.stringify(panel.messages).includes('hunter2'));
-		assert.deepStrictEqual(files.calls.filter((c) => c.method === 'read'), []);
-	});
-
 	test('what a tool returned is never sent to the UI, not on the card and not in any event', async () => {
 		const { controller, panel } = rig([[{ toolCall: { name: 'read_file', input: { path: 'src/app.ts' } } }], [{ text: 'It exports answer.' }]]);
 		await controller.handle({ type: 'send', text: 'Read it' });
@@ -207,7 +196,7 @@ suite('ChatController tool activity', () => {
 		const withTools = rig([{ text: 'hi' }]);
 		await withTools.controller.handle({ type: 'send', text: 'Hi' });
 		const request = withTools.providers[0].requests[0];
-		assert.deepStrictEqual(request.tools?.map((t) => t.name), ['read_file', 'list_files', 'search_files']);
+		assert.deepStrictEqual(request.tools?.map((t) => t.name), ['read_file', 'list_files', 'search_files', 'ask_user']);
 		assert.strictEqual(request.system, TOOL_SYSTEM_PROMPT);
 
 		const plain = rig([{ text: 'hi' }], { tools: undefined, systemPrompt: undefined });

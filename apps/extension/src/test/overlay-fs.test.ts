@@ -8,10 +8,11 @@ import {
 	ToolRegistry,
 	createReadTools,
 	prepareCall,
+	runChatTurn,
 	type FileContent,
 	type FileSystemPort,
 } from '@mittr/core';
-import { FakeFileSystem } from '@mittr/core/testing';
+import { CollectingEventSink, FakeApproval, FakeFileSystem, FakeProvider } from '@mittr/core/testing';
 import { NodeFileSystem } from '../node-fs';
 import { OverlayFileSystem } from '../overlay-fs';
 import type { BufferPort } from '../ports';
@@ -93,6 +94,44 @@ suite('OverlayFileSystem', () => {
 		} finally {
 			fs.rmSync(base, { recursive: true, force: true });
 		}
+	});
+});
+
+suite('Secret-looking files open in an editor', () => {
+	const SAVED = 'KEY=saved-secret';
+	const UNSAVED = 'KEY=unsaved-secret';
+
+	async function readEnv(decision: 'approve' | 'reject') {
+		const disk = new FakeFileSystem({ files: { '.env': SAVED } });
+		const buffers = new FakeBuffers({ '.env': UNSAVED });
+		const provider = new FakeProvider([[{ toolCall: { name: 'read_file', input: { path: '.env' } } }], [{ text: 'done' }]]);
+		const approval = new FakeApproval([decision]);
+		await runChatTurn({
+			provider,
+			model: 'm',
+			messages: [{ id: 'u', role: 'user', content: 'Show .env' }],
+			events: new CollectingEventSink(),
+			signal: new AbortController().signal,
+			tools: new ToolRegistry(createReadTools(new OverlayFileSystem(disk, buffers))),
+			approval,
+		});
+		return { provider, buffers, approval, disk };
+	}
+
+	test('with the user\'s approval the assistant gets the text as it is in the editor, not the saved text', async () => {
+		const { provider, approval } = await readEnv('approve');
+		assert.strictEqual(approval.requests.length, 1);
+		const sent = JSON.stringify(provider.requests[1].messages);
+		assert.ok(sent.includes(UNSAVED));
+		assert.ok(!sent.includes(SAVED));
+	});
+
+	test('when the user rejects, neither the saved nor the unsaved text is returned, and no editor was asked', async () => {
+		const { provider, buffers, disk } = await readEnv('reject');
+		const sent = JSON.stringify(provider.requests[1].messages);
+		assert.ok(!sent.includes(UNSAVED) && !sent.includes(SAVED));
+		assert.deepStrictEqual(buffers.asked, []);
+		assert.deepStrictEqual(disk.calls, []);
 	});
 });
 

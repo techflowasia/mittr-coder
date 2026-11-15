@@ -4,6 +4,7 @@ import type { FetchFn } from '../fetch';
 import type { HistoryMessage } from '@mittr/protocol';
 import type { ChatRequest, LLMChunk, LLMProvider } from '../provider';
 import { bodyChunks, parseSse } from '../sse';
+import { hostOf } from '../url';
 import { categoryForVendorErrorType, errorFromResponse, safeJson, toProviderError } from './http';
 
 export const ANTHROPIC_DEFAULT_BASE_URL = 'https://api.anthropic.com';
@@ -111,6 +112,7 @@ export function createAnthropicProvider(options: AnthropicProviderOptions): LLMP
 
 	return {
 		id: 'anthropic',
+		endpoint: hostOf(baseUrl),
 		async *stream(request: ChatRequest, signal: AbortSignal): AsyncIterable<LLMChunk> {
 			try {
 				const body: Record<string, unknown> = {

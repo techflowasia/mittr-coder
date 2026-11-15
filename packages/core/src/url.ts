@@ -31,3 +31,15 @@ export function redactSecret(text: string, secret: string | undefined): string {
 	}
 	return text.split(secret).join('[redacted]');
 }
+
+/**
+ * The host of a base URL, plus the port when it is not the scheme's default: where requests actually go.
+ * Leaves out the scheme, any credentials, the path, and the query. Undefined when the URL cannot be read.
+ */
+export function hostOf(baseUrl: string): string | undefined {
+	try {
+		return new URL(baseUrl.trim()).host || undefined;
+	} catch {
+		return undefined;
+	}
+}

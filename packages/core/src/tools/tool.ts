@@ -1,8 +1,30 @@
-import type { ToolCall, ToolResultCode, ToolRisk } from '@mittr/protocol';
+import type { ApprovalKind, ToolCall, ToolResultCode, ToolRisk } from '@mittr/protocol';
 import type { ToolDefinition } from '../provider';
 
+/** What a tool is given when it runs. */
 export interface ToolContext {
 	signal: AbortSignal;
+	/** The id of the call being run, so a host can tie a request to the call's card. */
+	callId: string;
+	/** True only when the user approved this exact call. A tool that needs approval refuses to act without it. */
+	approved?: boolean;
+}
+
+/** What the loop passes to `PreparedCall.run`; the call id is filled in from the call itself. */
+export interface CallRunOptions {
+	signal: AbortSignal;
+	approved?: boolean;
+}
+
+/** A call that must not run until the user says yes. Decided per call, from its input. */
+export interface ApprovalNeed {
+	kind: ApprovalKind;
+	/** Short description of what would happen, shown to the user. Written by the tool, not the assistant. */
+	summary: string;
+	/** The file the request is about, relative to the workspace. */
+	path?: string;
+	/** What the assistant is told when there is nobody to ask. */
+	refusal: string;
 }
 
 /** What a tool run produced. `text` goes back to the model. */
@@ -17,6 +39,8 @@ export interface ToolOutput {
 export interface Invocation {
 	/** Short human-readable description for the UI, for example "Read src/app.ts". */
 	summary: string;
+	/** Present when this call needs the user's approval before it runs. */
+	approval?: ApprovalNeed;
 	run(context: ToolContext): Promise<ToolOutput>;
 }
 
@@ -53,6 +77,11 @@ export class ToolRegistry {
 		return this.byName.get(name);
 	}
 
+	/** A new registry with one more tool. This registry is left as it is. */
+	extend(tool: Tool): ToolRegistry {
+		return new ToolRegistry([...this.byName.values(), tool]);
+	}
+
 	names(): string[] {
 		return [...this.byName.keys()];
 	}
@@ -82,8 +111,12 @@ export function capResult(text: string, max = MAX_TOOL_RESULT_CHARS): string {
 
 export interface PreparedCall {
 	summary: string;
+	/** How far the tool reaches; undefined for a call that never reached a tool. */
+	risk?: ToolRisk;
+	/** Present when the user must approve this call before `run` is used with `approved: true`. */
+	approval?: ApprovalNeed;
 	/** Never throws: failures, unknown tools, invalid input, and cancellation all come back as outputs. */
-	run(context: ToolContext): Promise<ToolOutput>;
+	run(options: CallRunOptions): Promise<ToolOutput>;
 }
 
 /**
@@ -105,7 +138,10 @@ export function prepareCall(registry: ToolRegistry, call: ToolCall): PreparedCal
 	const { invocation } = prepared;
 	return {
 		summary: invocation.summary,
-		async run(context) {
+		risk: tool.risk,
+		...(invocation.approval ? { approval: invocation.approval } : {}),
+		async run(options) {
+			const context: ToolContext = { signal: options.signal, callId: call.id, approved: options.approved };
 			if (context.signal.aborted) {
 				return cancelled();
 			}

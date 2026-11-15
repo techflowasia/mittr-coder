@@ -29,7 +29,7 @@ export function isToolResultMessage(message: HistoryMessage): message is ToolRes
 	return message.role === 'tool';
 }
 
-export type ToolRisk = 'read' | 'write' | 'exec';
+export type ToolRisk = 'none' | 'read' | 'write' | 'exec';
 
 export interface ToolCall {
 	id: string;
@@ -38,7 +38,7 @@ export interface ToolCall {
 }
 
 /** Why a failed call failed in a way the UI shows differently. No code means an ordinary failure. */
-export type ToolResultCode = 'refused' | 'cancelled';
+export type ToolResultCode = 'refused' | 'declined' | 'cancelled';
 
 export interface ToolResult {
 	callId: string;
@@ -47,12 +47,19 @@ export interface ToolResult {
 	code?: ToolResultCode;
 }
 
+/** What a request for the user's approval is about. */
+export type ApprovalKind = 'secret_read';
+
 export interface ApprovalRequest {
 	id: string;
+	/** The tool call that is waiting. */
+	callId: string;
+	kind: ApprovalKind;
 	risk: ToolRisk;
-	/** Human-readable summary, e.g. the exact command or a diff description. */
+	/** Short description of what would happen, written by the host or the tool, never by the assistant. */
 	summary: string;
-	call: ToolCall;
+	/** The file the request is about, relative to the workspace. */
+	path?: string;
 }
 
 export type ApprovalDecision = 'approve' | 'reject';
@@ -113,7 +120,7 @@ export interface ProviderStatus {
 	keyPresent: boolean;
 }
 
-export type ToolCardState = 'running' | 'done' | 'failed' | 'refused' | 'cancelled';
+export type ToolCardState = 'running' | 'waiting' | 'done' | 'failed' | 'refused' | 'declined' | 'cancelled';
 
 /** A transcript entry. Messages, tool cards, neutral notices, and errors the host wants shown inline. */
 export type TranscriptItem =
@@ -131,6 +138,18 @@ export type TranscriptItem =
 	| { kind: 'notice'; id: string; text: string }
 	| { kind: 'error'; id: string; text: string };
 
+/** Where a file's text would be sent if the user approves. */
+export interface Destination {
+	provider: ProviderId;
+	/** Host name (plus a non-default port) of the address the provider is reached at, when known. */
+	host?: string;
+}
+
+/** A request that is waiting for the user, shown as a card. Built by the host, never by the assistant. */
+export type PendingRequest =
+	| { kind: 'approval'; id: string; callId: string; title: string; path?: string; destination?: Destination }
+	| { kind: 'question'; id: string; callId: string; question: string; options: string[]; shortened: boolean };
+
 export interface PanelState {
 	transcript: TranscriptItem[];
 	running: boolean;
@@ -142,6 +161,8 @@ export interface PanelState {
 	chips: ContextChip[];
 	/** Why no chip is offered for the active editor, when that is because of an exclusion. */
 	contextNotice?: string;
+	/** The request the assistant is waiting on, if any. */
+	pending?: PendingRequest;
 }
 
 /** Longest failure or refusal reason kept on a tool card. */
@@ -155,12 +176,15 @@ export function toolStateOf(result: ToolResult): ToolCardState {
 	if (result.code === 'refused') {
 		return 'refused';
 	}
+	if (result.code === 'declined') {
+		return 'declined';
+	}
 	return result.code === 'cancelled' ? 'cancelled' : 'failed';
 }
 
 /**
  * Applies a tool event to a transcript and returns the new transcript (the input is not changed). A call adds
- * a running card; its result sets the card's state and, for a failure or refusal only, the reason. What a tool
+ * a running card; its result sets the card's state and, for a failure, refusal or decline only, the reason. What a tool
  * returned successfully is never kept. Other events leave the transcript as it is. The host and the UI both use
  * this, so a card means the same thing on either side.
  */
@@ -173,7 +197,7 @@ export function applyToolEvent(transcript: readonly TranscriptItem[], event: Age
 	}
 	if (event.type === 'tool_result') {
 		const state = toolStateOf(event.result);
-		const reason = state === 'failed' || state === 'refused' ? event.result.output.slice(0, TOOL_DETAIL_LIMIT) : undefined;
+		const reason = state === 'failed' || state === 'refused' || state === 'declined' ? event.result.output.slice(0, TOOL_DETAIL_LIMIT) : undefined;
 		return transcript.map((item) => {
 			if (item.kind !== 'tool' || item.id !== event.result.callId) {
 				return item;
@@ -193,7 +217,10 @@ export type WebviewToHost =
 	| { type: 'new_chat' }
 	| { type: 'set_model'; provider: ProviderId; model: string }
 	| { type: 'set_attachments'; fileEnabled: boolean; selectionEnabled: boolean }
-	| { type: 'fix_setup'; action: 'set_key' | 'open_settings'; provider?: ProviderId };
+	| { type: 'fix_setup'; action: 'set_key' | 'open_settings'; provider?: ProviderId }
+	| { type: 'approval_response'; id: string; decision: ApprovalDecision }
+	/** No `answer` means the user declined to answer. */
+	| { type: 'question_response'; id: string; answer?: string };
 
 /** Host → UI. */
 export type HostToWebview =
@@ -237,6 +264,18 @@ export function parseWebviewMessage(raw: unknown): WebviewToHost | undefined {
 				return undefined;
 			}
 			return { type: 'fix_setup', action: raw.action, provider: raw.provider };
+		case 'approval_response':
+			return typeof raw.id === 'string' && raw.id !== '' && (raw.decision === 'approve' || raw.decision === 'reject')
+				? { type: 'approval_response', id: raw.id, decision: raw.decision }
+				: undefined;
+		case 'question_response':
+			if (typeof raw.id !== 'string' || raw.id === '') {
+				return undefined;
+			}
+			if (raw.answer === undefined) {
+				return { type: 'question_response', id: raw.id };
+			}
+			return typeof raw.answer === 'string' ? { type: 'question_response', id: raw.id, answer: raw.answer } : undefined;
 		default:
 			return undefined;
 	}

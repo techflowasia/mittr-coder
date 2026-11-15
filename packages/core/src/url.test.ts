@@ -1,7 +1,7 @@
 import * as assert from 'node:assert';
 import { test } from 'node:test';
 import { ConfigurationError } from './errors';
-import { redactSecret, validateBaseUrl } from './url';
+import { hostOf, redactSecret, validateBaseUrl } from './url';
 
 test('https URLs are accepted, trimmed, and lose a trailing slash', () => {
 	assert.strictEqual(validateBaseUrl('  https://api.example.com/v1/  '), 'https://api.example.com/v1');
@@ -43,4 +43,20 @@ test('redactSecret replaces every occurrence of the key', () => {
 test('redactSecret leaves text alone when there is no secret', () => {
 	assert.strictEqual(redactSecret('hello', undefined), 'hello');
 	assert.strictEqual(redactSecret('hello', ''), 'hello');
+});
+
+
+test('hostOf gives the host and a non-default port, and nothing else', () => {
+	assert.strictEqual(hostOf('https://api.anthropic.com'), 'api.anthropic.com');
+	assert.strictEqual(hostOf('https://gw.example.com/v1/'), 'gw.example.com');
+	assert.strictEqual(hostOf('https://gw.example.com:443/v1'), 'gw.example.com', 'the default port is left out');
+	assert.strictEqual(hostOf('http://127.0.0.1:11434/v1'), '127.0.0.1:11434');
+	assert.strictEqual(hostOf('https://u:p@gw.example.com/x?y=1#z'), 'gw.example.com');
+	assert.strictEqual(hostOf('  https://spaced.example.com  '), 'spaced.example.com');
+});
+
+test('hostOf is undefined for text that is not a URL', () => {
+	for (const bad of ['', 'not a url', '/just/a/path']) {
+		assert.strictEqual(hostOf(bad), undefined, bad);
+	}
 });
