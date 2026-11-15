@@ -28,6 +28,20 @@ describe('tool card styles', () => {
 	});
 });
 
+describe('diff styles', () => {
+	it('style the change in the approval card with theme variables only, with a size limit so a long diff scrolls', () => {
+		const block = css.slice(css.indexOf('.item.pending .diff {'), css.indexOf('.item.pending .actions {'));
+		expect(block).toContain('.item.pending .diff-line.add {');
+		expect(block).toContain('.item.pending .diff-line.remove {');
+		expect(block).toContain('max-height');
+		expect(block).toContain('overflow: auto');
+		expect(block).toContain('var(--vscode-diffEditor-insertedLineBackground');
+		expect(block).toContain('var(--vscode-diffEditor-removedLineBackground');
+		expect(block).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+		expect(block).not.toMatch(/rgba?\(/);
+	});
+});
+
 describe('request card styles', () => {
 	it('style the pending card, the waiting and declined states, and the disabled box with theme variables only', () => {
 		const block = css.slice(css.indexOf('.item.tool.waiting {'), css.indexOf('.thinking {'));

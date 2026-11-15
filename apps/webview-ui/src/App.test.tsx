@@ -130,6 +130,31 @@ describe('App', () => {
 			expect(host.posted.at(-1)).toEqual({ type: 'approval_response', id: 'r1', decision: 'reject' });
 		});
 
+		const change = {
+			kind: 'approval' as const,
+			id: 'c1',
+			callId: 'c1',
+			title: 'Edit src/app.ts',
+			path: 'src/app.ts',
+			change: 'edit' as const,
+			diff: { lines: [{ kind: 'remove' as const, text: 'a' }, { kind: 'add' as const, text: 'b' }], added: 1, removed: 1, omitted: 0 },
+		};
+
+		it('a snapshot taken while a change waits brings back the same diff, and the answer is posted once', async () => {
+			const host = fakeHost();
+			render(<App host={host} />);
+			act(() => fromHost({ type: 'snapshot', state: waitingState(change) }));
+			expect(screen.getByRole('group', { name: 'The change' })).toBeInTheDocument();
+			expect(screen.getByLabelText('Message')).toBeDisabled();
+			// The same state arrives again, as when the tab is hidden and shown: the same card, still answerable.
+			act(() => fromHost({ type: 'snapshot', state: waitingState(change) }));
+			expect(screen.getAllByRole('group', { name: 'The change' })).toHaveLength(1);
+			await userEvent.click(screen.getByRole('button', { name: 'Approve' }));
+			expect(host.posted.filter((m) => (m as { type: string }).type === 'approval_response')).toEqual([{ type: 'approval_response', id: 'c1', decision: 'approve' }]);
+			act(() => fromHost({ type: 'state', state: panelState({}) }));
+			expect(screen.queryByRole('group', { name: 'The change' })).not.toBeInTheDocument();
+		});
+
 		const question = { kind: 'question' as const, id: 'q1', callId: 'c1', question: 'Which?', options: ['staging'], shortened: false };
 
 		it('a question card posts a picked suggestion as the answer', async () => {
