@@ -6,7 +6,7 @@ Defines how a tool call that needs the user's say-so waits for it: when the assi
 ## Requirements
 
 ### Requirement: A call can need the user's approval
-The system SHALL let a tool call declare that it needs the user's approval, and SHALL then ask the user and wait before running it. The call runs only after the user approves. When the user rejects, the call SHALL NOT run, the assistant SHALL receive a result saying the user did not allow it, and the turn SHALL continue.
+The system SHALL let a tool call declare that it needs the user's approval, and SHALL then ask the user and wait before running it. A call MAY first be checked against the real state of the workspace; when the check fails, the call SHALL end with that failure and the user SHALL NOT be asked. The call runs only after the user approves. When the user rejects, the call SHALL NOT run, the assistant SHALL receive a result saying the user did not allow it, and the turn SHALL continue.
 
 #### Scenario: User approves
 - **GIVEN** a call that needs approval
@@ -21,6 +21,15 @@ The system SHALL let a tool call declare that it needs the user's approval, and 
 #### Scenario: Calls that need nothing are not held back
 - **WHEN** the assistant asks for a tool call that does not need approval
 - **THEN** it runs at once with no request to the user
+
+#### Scenario: A check that fails ends the call without asking
+- **GIVEN** a call whose check fails, such as an edit whose text is not in the file
+- **WHEN** the assistant makes the call
+- **THEN** the user is not asked, nothing runs, and the assistant receives the failure
+
+#### Scenario: The check works from the real state
+- **WHEN** a call is checked
+- **THEN** the check uses the workspace as it is at that moment, so the request shows what would actually happen
 
 ### Requirement: Nothing runs when nobody can be asked
 The system SHALL NOT run a call that needs approval when the host has no way to ask the user, and SHALL tell the assistant the call was refused and why.
@@ -63,7 +72,7 @@ The system SHALL accept an answer to a pending request only as a well-formed res
 - **THEN** no pending request is answered and no call is approved
 
 ### Requirement: The user sees what they are approving
-The system SHALL show, for a request to read a secret-looking file, the full path of the file, the provider and the host name the text would be sent to, and what the user can choose. The shown details SHALL come from the host's own knowledge of the call, not from text the assistant wrote, and SHALL NOT include the assistant's stated reason.
+The system SHALL show, for a request to read a secret-looking file, the full path of the file, the provider and the host name the text would be sent to, and what the user can choose. For a request to change a file, it SHALL show the path, whether the file is edited or created, and the exact change. The shown details SHALL come from the host's own knowledge of the call, not from text the assistant wrote, and SHALL NOT include the assistant's stated reason.
 
 #### Scenario: Secret file request
 - **GIVEN** the assistant asks to read "config/.env.production" and the provider is reached at "gateway.example.com"
@@ -74,6 +83,15 @@ The system SHALL show, for a request to read a secret-looking file, the full pat
 - **GIVEN** the assistant writes "I need this to fix a bug" in its message
 - **WHEN** the request is shown
 - **THEN** that sentence is not part of the request details
+
+#### Scenario: Change request
+- **WHEN** the assistant asks to edit "src/app.ts"
+- **THEN** the request shows the path, that it is an edit, the lines removed and added, and the choices to approve or reject
+
+#### Scenario: The diff is the host's
+- **GIVEN** the assistant says in its message that it will only rename one variable
+- **WHEN** the call actually replaces a whole function
+- **THEN** the request shows the whole function being replaced
 
 ### Requirement: An approval covers one call only
 The system SHALL treat every call that needs approval as a new request. There SHALL be no "remember this answer" choice, and approving one call SHALL NOT allow any later call, including a repeat of the same call or a call for another file.
