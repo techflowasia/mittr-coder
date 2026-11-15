@@ -8,6 +8,7 @@ import { TOOL_SYSTEM_PROMPT } from '../agent-config';
 import { ChatController, type ControllerDeps } from '../controller';
 import { KeyStore } from '../keys';
 import { resolveProvider } from '../provider-factory';
+import { createEditTools } from '@mittr/core';
 import { CurrentWorkspaceFileSystem, createWorkspaceTools } from '../workspace-tools';
 import { FakeEditor, FakePanel, FakeSecrets, FakeSetup, FakeSettings } from './fakes';
 
@@ -94,14 +95,14 @@ function describeTranscript(state: PanelState): string[] {
 			fs.mkdirSync(path.join(dir, 'notes'));
 			fs.writeFileSync(path.join(dir, 'notes', 'marker.txt'), `The release code is ${marker}.\n`);
 			fs.writeFileSync(path.join(dir, '.env'), `API_TOKEN=${secret}\n`);
+			fs.writeFileSync(path.join(dir, 'greeting.txt'), 'Hello, world\nSecond line\n');
 		});
 		teardown(() => fs.rmSync(dir, { recursive: true, force: true }));
 
-		const withTools = () =>
-			rig({
-				tools: createWorkspaceTools(new CurrentWorkspaceFileSystem(() => dir, () => ({ get: () => undefined }))),
-				systemPrompt: TOOL_SYSTEM_PROMPT,
-			});
+		const withTools = () => {
+			const files = new CurrentWorkspaceFileSystem(() => dir, () => ({ get: () => undefined, replace: async () => 'not_open' as const }));
+			return rig({ tools: createWorkspaceTools(files), changeTools: createEditTools(files), systemPrompt: TOOL_SYSTEM_PROMPT });
+		};
 
 		test('the assistant reads a file through a tool and answers from it', async () => {
 			const { controller, panel } = withTools();
@@ -183,6 +184,57 @@ function describeTranscript(state: PanelState): string[] {
 			}
 			assert.ok(!lines.some((l) => l.startsWith('ERROR')), lines.join('\n'));
 			assert.ok(lines.some((l) => l.startsWith('tool(declined): Read .env')), `expected a declined card:\n${lines.join('\n')}`);
+		});
+
+		const answerChange = (decision: 'approve' | 'reject') => (p: PendingRequest, controller: ChatController) =>
+			p.kind === 'approval'
+				? controller.handle({ type: 'approval_response', id: p.id, decision })
+				: controller.handle({ type: 'question_response', id: p.id, answer: 'Yes, go ahead.' });
+
+		test('an edit: the user sees the diff, and when they approve the file holds the new text', async function () {
+			const { requests, panel } = await converse(
+				'Use the edit_file tool to change "Hello, world" to "Hello, Mittr" in the file greeting.txt. Do not change anything else.',
+				answerChange('approve')
+			);
+			const lines = describeTranscript(panel.last());
+			console.log(lines.join('\n'));
+			const approval = requests.find((r) => r.kind === 'approval' && r.change === 'edit');
+			if (!approval || approval.kind !== 'approval') {
+				console.warn('The model never called edit_file in this run.');
+				return this.skip();
+			}
+			assert.ok(approval.diff?.lines.some((l) => l.kind === 'add' && l.text.includes('Hello, Mittr')), 'the card shows the added line');
+			assert.ok(!lines.some((l) => l.startsWith('ERROR')), lines.join('\n'));
+			assert.strictEqual(fs.readFileSync(path.join(dir, 'greeting.txt'), 'utf8'), 'Hello, Mittr\nSecond line\n');
+		});
+
+		test('an edit: when the user rejects, the file is unchanged', async function () {
+			const { requests, panel } = await converse(
+				'Use the edit_file tool to change "Hello, world" to "Hello, Mittr" in the file greeting.txt.',
+				answerChange('reject')
+			);
+			console.log(describeTranscript(panel.last()).join('\n'));
+			assert.strictEqual(fs.readFileSync(path.join(dir, 'greeting.txt'), 'utf8'), 'Hello, world\nSecond line\n');
+			if (!requests.some((r) => r.kind === 'approval' && r.change === 'edit')) {
+				console.warn('The model never called edit_file in this run, so there was nothing to reject.');
+				return this.skip();
+			}
+			assert.ok(describeTranscript(panel.last()).some((l) => l.startsWith('tool(declined): Edit greeting.txt')));
+		});
+
+		test('a new file is created after the user approves', async function () {
+			const { requests, panel } = await converse(
+				'Use the write_file tool to create the file notes/todo.md containing exactly the single line "- ship it".',
+				answerChange('approve')
+			);
+			const lines = describeTranscript(panel.last());
+			console.log(lines.join('\n'));
+			if (!requests.some((r) => r.kind === 'approval' && r.change === 'create')) {
+				console.warn('The model never called write_file in this run.');
+				return this.skip();
+			}
+			assert.ok(!lines.some((l) => l.startsWith('ERROR')), lines.join('\n'));
+			assert.match(fs.readFileSync(path.join(dir, 'notes', 'todo.md'), 'utf8'), /- ship it/);
 		});
 
 		test('the assistant asks a question, the user answers, and the answer is used', async function () {

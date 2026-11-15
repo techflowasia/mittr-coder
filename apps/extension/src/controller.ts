@@ -1,4 +1,4 @@
-import { ChatSession, createAskUserTool, defaultIdGenerator, type IdGenerator, type ToolRegistry } from '@mittr/core';
+import { ChatSession, createAskUserTool, defaultIdGenerator, type IdGenerator, type Tool, type ToolRegistry } from '@mittr/core';
 import {
 	applyToolEvent,
 	isProviderId,
@@ -38,6 +38,11 @@ export interface ControllerDeps {
 	providerDeps?: Pick<ProviderFactoryDeps, 'fetch' | 'env'>;
 	/** Tools the assistant may use. Without them every turn is a plain text reply. */
 	tools?: ToolRegistry;
+	/**
+	 * Tools that change the workspace. Every call needs the user's approval, and this controller is the host that
+	 * asks, so they are offered only together with `tools`; a host without them offers no way to change anything.
+	 */
+	changeTools?: Tool[];
 	/** System prompt for turns, supplied by the host because the core adds none of its own. */
 	systemPrompt?: string;
 }
@@ -184,7 +189,7 @@ export class ChatController {
 			model: this.model,
 			system: this.deps.systemPrompt,
 			// ask_user needs a way to ask, so it exists only when the host also offers tools.
-			tools: this.deps.tools?.extend(createAskUserTool(this.interactions)),
+			tools: this.offeredTools(),
 			approval: this.interactions,
 			maxSteps: this.turnMaxSteps,
 			events: { emit: (event) => this.onEvent(event, apiKey) },
@@ -208,6 +213,14 @@ export class ChatController {
 				await this.pushState();
 			}
 		}
+	}
+
+	private offeredTools(): ToolRegistry | undefined {
+		let tools = this.deps.tools?.extend(createAskUserTool(this.interactions));
+		for (const tool of this.deps.changeTools ?? []) {
+			tools = tools?.extend(tool);
+		}
+		return tools;
 	}
 
 	private onEvent(event: AgentEvent, apiKey: string | undefined): void {

@@ -6,7 +6,7 @@ import { prepareCall } from '@mittr/core';
 import type { BufferPort } from '../ports';
 import { CurrentWorkspaceFileSystem, createWorkspaceTools } from '../workspace-tools';
 
-const noBuffers = (): BufferPort => ({ get: () => undefined });
+const noBuffers = (): BufferPort => ({ get: () => undefined, replace: async () => 'not_open' });
 const run = (files: CurrentWorkspaceFileSystem, name: string, input: unknown) =>
 	prepareCall(createWorkspaceTools(files), { id: 'c', name, input }).run({ signal: new AbortController().signal });
 
@@ -33,7 +33,7 @@ suite('Workspace tools wiring', () => {
 
 	test('with a folder the tools work on it, and open editors win over the disk', async () => {
 		fs.writeFileSync(path.join(base, 'a.ts'), 'on disk');
-		const files = new CurrentWorkspaceFileSystem(() => base, () => ({ get: (p) => (p === 'a.ts' ? 'in the editor' : undefined) }));
+		const files = new CurrentWorkspaceFileSystem(() => base, () => ({ get: (p) => (p === 'a.ts' ? 'in the editor' : undefined), replace: async () => 'not_open' }));
 		assert.strictEqual((await run(files, 'read_file', { path: 'a.ts' })).text, 'a.ts: lines 1-1 of 1\nin the editor');
 		assert.strictEqual((await run(files, 'list_files', {})).text, 'Contents of the workspace root (1 entry):\na.ts');
 	});

@@ -1,8 +1,8 @@
-import type { DirEntry, FileContent, FileEdit, FileSystemPort, SearchQuery, SearchResult } from '@mittr/core';
+import { FileSystemError, type DirEntry, type FileContent, type FileSystemPort, type SearchQuery, type SearchResult } from '@mittr/core';
 import type { BufferPort } from './ports';
 
 /**
- * Serves `read` from an open editor when there is one, so the assistant sees the text the user sees,
+ * Serves `read` from an open editor (and sends a change to an open file through that editor) when there is one, so the assistant sees the text the user sees,
  * unsaved changes included; everything else goes to the real file system. The real file system is always
  * asked first, only to check the path (a link that leaves the workspace, a missing file, a folder), so an
  * editor holding text from outside the workspace can never get around the workspace boundary.
@@ -36,7 +36,23 @@ export class OverlayFileSystem implements FileSystemPort {
 		return this.base.search(query);
 	}
 
-	applyEdit(edit: FileEdit): Promise<void> {
-		return this.base.applyEdit(edit);
+	/**
+	 * A change to a file that an editor holds goes through the editor, so the user can undo it and keeps any
+	 * unsaved text; the text the user was shown is the editor's, and that is what `expect` is compared with.
+	 * A file no editor holds, and every new file, goes to the real file system.
+	 */
+	async write(path: string, text: string, expect: string | null): Promise<void> {
+		if (expect === null || this.buffers.get(path) === undefined) {
+			return this.base.write(path, text, expect);
+		}
+		// The real file system checks the path first, so an editor can never be used to write outside the workspace.
+		await this.base.read(path, { maxBytes: 1 });
+		const outcome = await this.buffers.replace(path, expect, text);
+		if (outcome === 'changed') {
+			throw new FileSystemError('changed', `${path} is not as it was when the change was made.`);
+		}
+		if (outcome === 'not_open') {
+			return this.base.write(path, text, expect);
+		}
 	}
 }

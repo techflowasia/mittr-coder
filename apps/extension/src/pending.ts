@@ -42,7 +42,8 @@ export class PendingInteractions implements ApprovalPort, QuestionPort {
 	}
 
 	request(request: ApprovalRequest, signal: AbortSignal): Promise<ApprovalDecision> {
-		const destination = this.options.destination();
+		// Where text would be sent matters for a read; a change to a file sends nothing but counts to the model.
+		const destination = request.change ? undefined : this.options.destination();
 		const view: PendingRequest = {
 			kind: 'approval',
 			id: request.id,
@@ -50,6 +51,8 @@ export class PendingInteractions implements ApprovalPort, QuestionPort {
 			title: request.summary,
 			...(request.path ? { path: request.path } : {}),
 			...(destination ? { destination } : {}),
+			...(request.change ? { change: request.change } : {}),
+			...(request.diff ? { diff: request.diff } : {}),
 		};
 		return this.enqueue<ApprovalDecision>(view, signal, 'reject', (response) =>
 			response?.type === 'approval_response' ? response.decision : 'reject'

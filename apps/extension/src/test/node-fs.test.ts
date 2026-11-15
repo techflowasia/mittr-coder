@@ -216,8 +216,80 @@ suite('NodeFileSystem', () => {
 		});
 	});
 
-	test('applying an edit is not supported yet', async () => {
-		await assert.rejects(nfs.applyEdit({ path: 'a', search: 'x', replace: 'y' }), (e: FileSystemError) => e.code === 'failed');
+	suite('write', () => {
+		const code = (c: string) => (e: FileSystemError) => e instanceof FileSystemError && e.code === c;
+		const disk = (relative: string) => fs.readFileSync(path.join(ws.root, ...relative.split('/')), 'utf8');
+
+		test('replaces the text of an existing file when it is still as expected', async () => {
+			ws.write('a.txt', 'one');
+			await nfs.write('a.txt', 'two', 'one');
+			assert.strictEqual(disk('a.txt'), 'two');
+		});
+
+		test('refuses when the file is not as expected and leaves it alone', async () => {
+			ws.write('a.txt', 'edited by the user');
+			await assert.rejects(nfs.write('a.txt', 'two', 'one'), code('changed'));
+			assert.strictEqual(disk('a.txt'), 'edited by the user');
+		});
+
+		test('a missing file for an edit reports not found', async () => {
+			await assert.rejects(nfs.write('nope.txt', 'x', 'was'), code('not_found'));
+		});
+
+		test('keeps the exact text, including Windows line endings and a byte order mark', async () => {
+			ws.write('crlf.txt', '\uFEFFa\r\nb\r\n');
+			await nfs.write('crlf.txt', '\uFEFFa\r\nX\r\n', '\uFEFFa\r\nb\r\n');
+			assert.strictEqual(disk('crlf.txt'), '\uFEFFa\r\nX\r\n');
+		});
+
+		test('refuses a file that is not valid UTF-8 rather than damaging it', async () => {
+			const bytes = Buffer.from([0x61, 0xff, 0xfe, 0x62]);
+			ws.write('latin.txt', bytes);
+			await assert.rejects(nfs.write('latin.txt', 'x', bytes.toString('utf8')), code('failed'));
+			assert.deepStrictEqual(fs.readFileSync(path.join(ws.root, 'latin.txt')), bytes);
+		});
+
+		test('creates a new file and the folders above it', async () => {
+			await nfs.write('src/util/new.ts', 'export {};', null);
+			assert.strictEqual(disk('src/util/new.ts'), 'export {};');
+		});
+
+		test('never replaces an existing file when creating', async () => {
+			ws.write('a.txt', 'keep');
+			await assert.rejects(nfs.write('a.txt', 'x', null), code('changed'));
+			assert.strictEqual(disk('a.txt'), 'keep');
+			ws.write('dir/b.txt', 'b');
+			await assert.rejects(nfs.write('dir', 'x', null), code('changed'));
+		});
+
+		test('does not create a file below a file', async () => {
+			ws.write('a.txt', 'file');
+			await assert.rejects(nfs.write('a.txt/inner.txt', 'x', null), code('failed'));
+			assert.strictEqual(disk('a.txt'), 'file');
+		});
+
+		test('refuses a path that leaves the workspace', async () => {
+			await assert.rejects(nfs.write('../outside/x.txt', 'x', null), code('outside_workspace'));
+			assert.strictEqual(fs.existsSync(path.join(ws.outside, 'x.txt')), false);
+		});
+
+		test('does not write through a link that leaves the workspace, to a file or a folder', async function () {
+			if (!ws.link('escape.txt', path.join(ws.outside, 'secret.txt')) || !ws.link('escape-dir', ws.outside)) {
+				this.skip();
+			}
+			await assert.rejects(nfs.write('escape.txt', 'x', 'TOP SECRET OUTSIDE'), code('outside_workspace'));
+			await assert.rejects(nfs.write('escape-dir/new.txt', 'x', null), code('outside_workspace'));
+			assert.strictEqual(fs.readFileSync(path.join(ws.outside, 'secret.txt'), 'utf8'), 'TOP SECRET OUTSIDE');
+			assert.strictEqual(fs.existsSync(path.join(ws.outside, 'new.txt')), false);
+		});
+
+		test('treats a link that points nowhere as an existing file and does not write through it', async function () {
+			if (!ws.link('dangling.txt', path.join(ws.outside, 'not-there.txt'))) {
+				this.skip();
+			}
+			await assert.rejects(nfs.write('dangling.txt', 'x', null), code('changed'));
+			assert.strictEqual(fs.existsSync(path.join(ws.outside, 'not-there.txt')), false);
+		});
 	});
 
 	test('a workspace root that does not exist reports that no workspace is open', async () => {
@@ -227,7 +299,7 @@ suite('NodeFileSystem', () => {
 
 	test('with no folder open every call says so', async () => {
 		const none = noWorkspaceFileSystem();
-		for (const run of [() => none.read('a', { maxBytes: 1 }), () => none.list(''), () => none.search({ query: 'x', limit: 1, exclude: noSecrets }), () => none.applyEdit({ path: 'a', search: '', replace: '' })]) {
+		for (const run of [() => none.read('a', { maxBytes: 1 }), () => none.list(''), () => none.search({ query: 'x', limit: 1, exclude: noSecrets }), () => none.write('a', '', null)]) {
 			await assert.rejects(run(), (e: FileSystemError) => e.code === 'no_workspace');
 		}
 	});

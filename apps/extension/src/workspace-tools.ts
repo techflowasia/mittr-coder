@@ -3,7 +3,6 @@ import {
 	createReadTools,
 	type DirEntry,
 	type FileContent,
-	type FileEdit,
 	type FileSystemPort,
 	type SearchQuery,
 	type SearchResult,
@@ -37,8 +36,8 @@ export class CurrentWorkspaceFileSystem implements FileSystemPort {
 		return this.port().search(query);
 	}
 
-	applyEdit(edit: FileEdit): Promise<void> {
-		return this.port().applyEdit(edit);
+	write(path: string, text: string, expect: string | null): Promise<void> {
+		return this.port().write(path, text, expect);
 	}
 
 	private port(): FileSystemPort {
@@ -53,7 +52,7 @@ export class CurrentWorkspaceFileSystem implements FileSystemPort {
 	}
 }
 
-/** The tools the assistant gets in this version: the three read-only workspace tools. */
+/** The read-only workspace tools. The tools that change files are `createEditTools`, offered by the controller. */
 export function createWorkspaceTools(files: FileSystemPort): ToolRegistry {
 	return new ToolRegistry(createReadTools(files));
 }

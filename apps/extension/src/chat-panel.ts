@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { createEditTools } from '@mittr/core';
 import type { HostToWebview, ProviderId } from '@mittr/protocol';
 import { TOOL_SYSTEM_PROMPT } from './agent-config';
 import { PANEL_TITLE, WAITING_MESSAGE, shouldNotify, waitingTitle } from './attention';
@@ -70,6 +71,7 @@ export class ChatPanel {
 				await runSetKeyFlow(keys, keyPrompt, provider);
 			}),
 			tools: createWorkspaceTools(files),
+			changeTools: createEditTools(files),
 			systemPrompt: TOOL_SYSTEM_PROMPT,
 		});
 

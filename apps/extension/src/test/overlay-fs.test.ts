@@ -20,10 +20,22 @@ import { EditorBuffers } from '../vscode-adapters';
 
 class FakeBuffers implements BufferPort {
 	readonly asked: string[] = [];
+	readonly replaced: Array<{ path: string; expect: string; text: string }> = [];
 	constructor(private readonly open: Record<string, string>) {}
 	get(relativePath: string): string | undefined {
 		this.asked.push(relativePath);
 		return this.open[relativePath];
+	}
+	async replace(relativePath: string, expect: string, text: string): Promise<'done' | 'changed' | 'not_open'> {
+		this.replaced.push({ path: relativePath, expect, text });
+		if (this.open[relativePath] === undefined) {
+			return 'not_open';
+		}
+		if (this.open[relativePath] !== expect) {
+			return 'changed';
+		}
+		this.open[relativePath] = text;
+		return 'done';
 	}
 }
 
@@ -69,13 +81,56 @@ suite('OverlayFileSystem', () => {
 		assert.deepStrictEqual(disk.calls, []);
 	});
 
-	test('list, search and edits go straight to the real file system', async () => {
+	test('list and search go straight to the real file system', async () => {
 		const disk = new FakeFileSystem({ files: { 'a.ts': 'needle' } });
 		const overlay = new OverlayFileSystem(disk, new FakeBuffers({ 'a.ts': 'unsaved only text' }));
 		assert.deepStrictEqual((await overlay.list('')).map((e) => e.name), ['a.ts']);
 		const found = await overlay.search({ query: 'needle', limit: 5, exclude: () => false });
 		assert.deepStrictEqual(found.hits.map((h) => h.path), ['a.ts'], 'searching reads the disk');
-		await assert.rejects(overlay.applyEdit({ path: 'a.ts', search: '', replace: '' }));
+	});
+
+	test('a change to a file an editor holds goes through the editor, not to the disk', async () => {
+		const disk = new FakeFileSystem({ files: { 'a.ts': 'saved' } });
+		const buffers = new FakeBuffers({ 'a.ts': 'unsaved text' });
+		const overlay = new OverlayFileSystem(disk, buffers);
+		await overlay.write('a.ts', 'unsaved text, edited', 'unsaved text');
+		assert.deepStrictEqual(buffers.replaced, [{ path: 'a.ts', expect: 'unsaved text', text: 'unsaved text, edited' }]);
+		assert.strictEqual(disk.text('a.ts'), 'saved', 'the disk is not written behind the editor');
+		assert.deepStrictEqual(disk.calls.filter((c) => c.method === 'write'), []);
+	});
+
+	test('a change is refused when the editor text is not what the user was shown', async () => {
+		const disk = new FakeFileSystem({ files: { 'a.ts': 'saved' } });
+		const overlay = new OverlayFileSystem(disk, new FakeBuffers({ 'a.ts': 'the user typed more' }));
+		await assert.rejects(overlay.write('a.ts', 'x', 'saved'), (e: FileSystemError) => e.code === 'changed');
+		assert.strictEqual(disk.text('a.ts'), 'saved');
+	});
+
+	test('a file no editor holds is written to the disk, and so is every new file', async () => {
+		const disk = new FakeFileSystem({ files: { 'a.ts': 'one' } });
+		const buffers = new FakeBuffers({});
+		const overlay = new OverlayFileSystem(disk, buffers);
+		await overlay.write('a.ts', 'two', 'one');
+		await overlay.write('new.ts', 'new', null);
+		assert.deepStrictEqual([disk.text('a.ts'), disk.text('new.ts')], ['two', 'new']);
+		assert.deepStrictEqual(buffers.replaced, []);
+	});
+
+	test('an editor closed in the middle falls back to the disk, which must still match', async () => {
+		const disk = new FakeFileSystem({ files: { 'a.ts': 'on disk' } });
+		const buffers = new FakeBuffers({ 'a.ts': 'in editor' });
+		buffers.replace = async () => 'not_open';
+		const overlay = new OverlayFileSystem(disk, buffers);
+		await assert.rejects(overlay.write('a.ts', 'x', 'in editor'), (e: FileSystemError) => e.code === 'changed');
+		assert.strictEqual(disk.text('a.ts'), 'on disk');
+	});
+
+	test('an editor cannot be used to change a file outside the workspace', async () => {
+		const disk = new FakeFileSystem({ files: {} });
+		const buffers = new FakeBuffers({ 'escape.txt': 'outside text' });
+		const overlay = new OverlayFileSystem(disk, buffers);
+		await assert.rejects(overlay.write('escape.txt', 'x', 'outside text'), (e: FileSystemError) => e.code === 'not_found');
+		assert.deepStrictEqual(buffers.replaced, []);
 	});
 
 	test('an editor holding text from behind a link that leaves the workspace cannot get around the boundary', async function () {
@@ -160,6 +215,62 @@ suite('EditorBuffers (open documents)', () => {
 		assert.ok(document.isDirty);
 		assert.strictEqual(buffers.get('sub/a.ts'), 'UNSAVED saved text');
 		assert.strictEqual(fs.readFileSync(file, 'utf8'), 'saved text', 'the disk still has the saved text');
+	});
+
+	suite('replace', () => {
+		const open = async (name: string, text: string) => {
+			const file = path.join(dir, name);
+			fs.writeFileSync(file, text);
+			return vscode.workspace.openTextDocument(vscode.Uri.file(file));
+		};
+
+		test('changes an open, saved document through the editor and saves it', async () => {
+			const document = await open('a.ts', 'one\ntwo\nthree');
+			const buffers = new EditorBuffers(dir);
+			assert.strictEqual(await buffers.replace('a.ts', 'one\ntwo\nthree', 'one\nTWO\nthree'), 'done');
+			assert.strictEqual(document.getText(), 'one\nTWO\nthree');
+			assert.strictEqual(document.isDirty, false);
+			assert.strictEqual(fs.readFileSync(path.join(dir, 'a.ts'), 'utf8'), 'one\nTWO\nthree');
+		});
+
+		test('keeps unsaved text unsaved, and the edit is one undo step', async () => {
+			const document = await open('b.ts', 'saved');
+			const typed = new vscode.WorkspaceEdit();
+			typed.insert(document.uri, new vscode.Position(0, 0), 'UNSAVED ');
+			await vscode.workspace.applyEdit(typed);
+			const buffers = new EditorBuffers(dir);
+			assert.strictEqual(await buffers.replace('b.ts', 'UNSAVED saved', 'UNSAVED changed'), 'done');
+			assert.strictEqual(document.getText(), 'UNSAVED changed');
+			assert.ok(document.isDirty, 'still unsaved');
+			assert.strictEqual(fs.readFileSync(path.join(dir, 'b.ts'), 'utf8'), 'saved', 'the disk was not touched');
+			await vscode.window.showTextDocument(document);
+			await vscode.commands.executeCommand('undo');
+			assert.strictEqual(document.getText(), 'UNSAVED saved', 'one undo restores the text before the change');
+		});
+
+		test('refuses when the document text is not what was expected', async () => {
+			const document = await open('c.ts', 'now');
+			const buffers = new EditorBuffers(dir);
+			assert.strictEqual(await buffers.replace('c.ts', 'then', 'x'), 'changed');
+			assert.strictEqual(document.getText(), 'now');
+		});
+
+		test('says not_open for a file no editor holds', async () => {
+			fs.writeFileSync(path.join(dir, 'd.ts'), 'x');
+			assert.strictEqual(await new EditorBuffers(dir).replace('d.ts', 'x', 'y'), 'not_open');
+			assert.strictEqual(fs.readFileSync(path.join(dir, 'd.ts'), 'utf8'), 'x');
+		});
+
+		test('changes only the part that differs and handles text that grows, shrinks, or empties', async () => {
+			const document = await open('e.ts', 'a b c');
+			const buffers = new EditorBuffers(dir);
+			assert.strictEqual(await buffers.replace('e.ts', 'a b c', 'a bbbb c'), 'done');
+			assert.strictEqual(document.getText(), 'a bbbb c');
+			assert.strictEqual(await buffers.replace('e.ts', 'a bbbb c', 'a c'), 'done');
+			assert.strictEqual(document.getText(), 'a c');
+			assert.strictEqual(await buffers.replace('e.ts', 'a c', ''), 'done');
+			assert.strictEqual(document.getText(), '');
+		});
 	});
 
 	test('knows nothing without a workspace root and ignores paths that are not open', () => {

@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/).
 
 ### Added
 
+- The assistant can edit files and create new ones with `edit_file` and `write_file`. Each change is shown as an exact diff and needs your approval every time; Reject is the default. A change that cannot apply fails without asking, nothing is written if the file changed after the diff was shown, and files open in an editor are changed through the editor so undo works. Secret-looking files and paths outside the workspace cannot be changed.
 - The assistant asks before reading a secret-looking file (`.env*`, keys, certificates) instead of refusing: an approval card shows the file and where the text would be sent, Reject is the default, and each read needs its own approval.
 - `ask_user`: the assistant can ask you a question in the chat, with suggested answers; you can answer or decline.
 - Tool cards have `waiting` and `declined` states. The message box is off while the assistant waits for you, the tab title shows a count, and a notification appears when the tab is behind.
