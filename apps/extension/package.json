@@ -70,6 +70,26 @@
           "default": "",
           "description": "Base URL of an OpenAI-compatible server, including any /v1 suffix (for example http://localhost:11434/v1 for Ollama). Must be HTTPS (HTTP only for localhost)."
         },
+        "mittrCoder.autoApprove.editFile": {
+          "type": "boolean",
+          "default": false,
+          "scope": "application",
+          "markdownDescription": "Let the assistant edit existing files **without asking you first**. Off by default. Each edit is still checked as usual (secret-looking files and files outside the workspace cannot be changed) and its card says \"Approved automatically\", but you do not see the change before it happens. Only your own (user) settings count, never a workspace; it does nothing in a workspace you have not trusted; at most 20 automatic approvals per message. Warning: if you also approve a command that runs project code (such as `npm test`), the assistant can edit code and run it with no one looking."
+        },
+        "mittrCoder.autoApprove.createFile": {
+          "type": "boolean",
+          "default": false,
+          "scope": "application",
+          "markdownDescription": "Let the assistant create new files **without asking you first**. Off by default. It never replaces an existing file, and secret-looking names and paths outside the workspace are refused as usual. Only your own (user) settings count, never a workspace; it does nothing in a workspace you have not trusted; at most 20 automatic approvals per message."
+        },
+        "mittrCoder.autoApprove.commands": {
+          "type": "array",
+          "items": { "type": "string" },
+          "default": [],
+          "scope": "application",
+          "maxItems": 50,
+          "markdownDescription": "Commands that run **without asking you first**, matched against the whole command text exactly. Empty by default. An entry must be one line of letters, digits, spaces and `_ . / : = @ % + , -` only (for example `npm test` or `git status --short`); any other entry is ignored, and a longer command that merely starts with an entry still asks. Only your own (user) settings count, never a workspace; it does nothing in a workspace you have not trusted; at most 20 automatic approvals per message. Warning: a listed command runs whatever your project holds, including code the assistant has just edited."
+        },
         "mittrCoder.maxSteps": {
           "type": "integer",
           "default": 25,
