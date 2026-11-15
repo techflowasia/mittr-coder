@@ -5,7 +5,7 @@ import { TOOL_SYSTEM_PROMPT } from './agent-config';
 import { PANEL_TITLE, WAITING_MESSAGE, shouldNotify, waitingTitle } from './attention';
 import { ChatController } from './controller';
 import { KeyStore, runSetKeyFlow } from './keys';
-import { EditorBuffers, EditorTracker, keyPrompt, settingsAdapter, setupActions } from './vscode-adapters';
+import { EditorBuffers, EditorTracker, autoApproveSettings, keyPrompt, settingsAdapter, setupActions } from './vscode-adapters';
 import { buildWebviewHtml } from './webview-html';
 import { CurrentWorkspaceFileSystem, CurrentWorkspaceTerminal, commandsSupported, createWorkspaceTools } from './workspace-tools';
 
@@ -67,6 +67,7 @@ export class ChatPanel {
 			panel: { post, waiting: (count: number) => this.onWaiting(count) },
 			keys,
 			settings: settingsAdapter(),
+			autoApprove: { settings: autoApproveSettings, trusted: () => vscode.workspace.isTrusted },
 			editor,
 			setup: setupActions(async (provider?: ProviderId) => {
 				await runSetKeyFlow(keys, keyPrompt, provider);
@@ -93,6 +94,7 @@ export class ChatPanel {
 			vscode.window.onDidChangeActiveTextEditor(() => this.scheduleRefresh()),
 			vscode.window.onDidChangeTextEditorSelection(() => this.scheduleRefresh()),
 			context.secrets.onDidChange(() => this.scheduleRefresh()),
+			vscode.workspace.onDidGrantWorkspaceTrust(() => this.scheduleRefresh()),
 			vscode.workspace.onDidChangeConfiguration((e) => {
 				if (e.affectsConfiguration('mittrCoder')) {
 					this.scheduleRefresh();

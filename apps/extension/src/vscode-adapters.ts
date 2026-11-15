@@ -2,6 +2,7 @@ import * as path from 'path';
 import * as vscode from 'vscode';
 import { FileSystemError } from '@mittr/core';
 import type { ProviderId } from '@mittr/protocol';
+import { readAutoApproveSettings, type AutoApproveSettings } from './auto-approve';
 import type {
 	BufferPort,
 	EditorPort,
@@ -21,6 +22,16 @@ export function secretsAdapter(secrets: vscode.SecretStorage): SecretsPort {
 }
 
 /** Reads `mittrCoder.<key>` and treats an empty string as unset. */
+/**
+ * The auto-approve settings from the user's own level only, read at the moment they are asked for. A value in a
+ * workspace or a folder is never used (the settings are also declared with application scope, so the editor
+ * does not take them there at all).
+ */
+export function autoApproveSettings(): AutoApproveSettings {
+	const config = vscode.workspace.getConfiguration('mittrCoder');
+	return readAutoApproveSettings((key) => config.inspect(key));
+}
+
 export function settingsAdapter(): SettingsPort {
 	return {
 		get: (key) => {

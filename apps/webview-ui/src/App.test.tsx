@@ -99,6 +99,41 @@ describe('App', () => {
 		expect(screen.getByText('src/app.ts:3-9 (truncated)')).toBeInTheDocument();
 	});
 
+	describe('auto-approve', () => {
+		it('shows the bar when the host says something is on, posts the pause once per press, and follows the host back', async () => {
+			const host = fakeHost();
+			render(<App host={host} />);
+			act(() => fromHost({ type: 'snapshot', state: panelState({ autoApprove: { kinds: ['edit_file'], paused: false } }) }));
+			expect(screen.getByText('Auto-approve is on: edits to files are approved without asking.')).toBeInTheDocument();
+			await userEvent.click(screen.getByRole('button', { name: 'Ask me every time' }));
+			expect(host.posted.filter((m) => (m as { type: string }).type === 'auto_approve')).toEqual([{ type: 'auto_approve', paused: true }]);
+			act(() => fromHost({ type: 'state', state: panelState({ autoApprove: { kinds: ['edit_file'], paused: true } }) }));
+			expect(screen.getByText('Auto-approve is paused: every call asks.')).toBeInTheDocument();
+			await userEvent.click(screen.getByRole('button', { name: 'Resume' }));
+			expect(host.posted.at(-1)).toEqual({ type: 'auto_approve', paused: false });
+			act(() => fromHost({ type: 'state', state: panelState({}) }));
+			expect(screen.queryByRole('region', { name: 'Auto-approve' })).not.toBeInTheDocument();
+		});
+
+		it('shows no bar when nothing is on, and the same bar again after the tab is shown again', () => {
+			const host = fakeHost();
+			render(<App host={host} />);
+			act(() => fromHost({ type: 'snapshot', state: panelState({}) }));
+			expect(screen.queryByRole('region', { name: 'Auto-approve' })).not.toBeInTheDocument();
+			act(() => fromHost({ type: 'snapshot', state: panelState({ autoApprove: { kinds: ['commands'], paused: true } }) }));
+			act(() => fromHost({ type: 'snapshot', state: panelState({ autoApprove: { kinds: ['commands'], paused: true } }) }));
+			expect(screen.getAllByRole('region', { name: 'Auto-approve' })).toHaveLength(1);
+			expect(screen.getByText('Auto-approve is paused: every call asks.')).toBeInTheDocument();
+		});
+
+		it('a card the host marked says so', () => {
+			const host = fakeHost();
+			render(<App host={host} />);
+			act(() => fromHost({ type: 'snapshot', state: panelState({ transcript: [{ kind: 'tool', id: 'c1', name: 'run_command', summary: 'Run: npm test', state: 'done', auto: true }] }) }));
+			expect(screen.getByRole('group', { name: 'Tool: Run: npm test' })).toHaveTextContent('Approved automatically');
+		});
+	});
+
 	describe('requests the assistant is waiting on', () => {
 		const waitingState = (pending: Parameters<typeof panelState>[0] extends infer T ? (T extends { pending?: infer P } ? P : never) : never) =>
 			panelState({

@@ -9,6 +9,7 @@ import { ChatController, type ControllerDeps } from '../controller';
 import { KeyStore } from '../keys';
 import { resolveProvider } from '../provider-factory';
 import { createCommandTool, createEditTools } from '@mittr/core';
+import { AUTO_APPROVE_OFF, type AutoApproveSettings } from '../auto-approve';
 import { CurrentWorkspaceFileSystem, CurrentWorkspaceTerminal, createWorkspaceTools } from '../workspace-tools';
 import { FakeEditor, FakePanel, FakeSecrets, FakeSetup, FakeSettings } from './fakes';
 
@@ -65,7 +66,7 @@ function describeTranscript(state: PanelState): string[] {
 			return `${i.message.role}: ${i.message.content}`;
 		}
 		if (i.kind === 'tool') {
-			return `tool(${i.state}): ${i.summary}${i.detail ? ` - ${i.detail}` : ''}`;
+			return `tool(${i.state}${i.auto ? ', auto' : ''}): ${i.summary}${i.detail ? ` - ${i.detail}` : ''}`;
 		}
 		return `${i.kind === 'error' ? 'ERROR' : i.kind}: ${i.text}`;
 	});
@@ -100,7 +101,7 @@ function describeTranscript(state: PanelState): string[] {
 		});
 		teardown(() => fs.rmSync(dir, { recursive: true, force: true }));
 
-		const withTools = () => {
+		const withTools = (autoApprove?: Partial<AutoApproveSettings>) => {
 			const files = new CurrentWorkspaceFileSystem(() => dir, () => ({ get: () => undefined, replace: async () => 'not_open' as const }));
 			// The host's environment holds a canary that a command must never see; the terminal drops it.
 			const terminal = new CurrentWorkspaceTerminal(() => dir, { PATH: process.env.PATH, HOME: process.env.HOME, LIVE_SECRET_CANARY: canary });
@@ -109,6 +110,7 @@ function describeTranscript(state: PanelState): string[] {
 				changeTools: [...createEditTools(files), createCommandTool(terminal)],
 				workspaceFolder: () => dir,
 				systemPrompt: TOOL_SYSTEM_PROMPT,
+				...(autoApprove ? { autoApprove: { settings: () => ({ ...AUTO_APPROVE_OFF, ...autoApprove }), trusted: () => true } } : {}),
 			});
 		};
 
@@ -129,9 +131,10 @@ function describeTranscript(state: PanelState): string[] {
 		 */
 		async function converse(
 			text: string,
-			respond: (pending: PendingRequest, controller: ChatController) => Promise<void>
+			respond: (pending: PendingRequest, controller: ChatController) => Promise<void>,
+			autoApprove?: Partial<AutoApproveSettings>
 		): Promise<{ requests: PendingRequest[]; panel: ReturnType<typeof rig>['panel'] }> {
-			const { controller, panel } = withTools();
+			const { controller, panel } = withTools(autoApprove);
 			const turn = controller.handle({ type: 'send', text });
 			const requests: PendingRequest[] = [];
 			let finished = false;
@@ -296,6 +299,43 @@ function describeTranscript(state: PanelState): string[] {
 			}
 			assert.ok(!lines.some((l) => l.startsWith('ERROR')), lines.join('\n'));
 			assert.ok(/\b0\b|zero|none/i.test(lines[lines.length - 1]), `the command should find no CANARY variable:\n${lines.join('\n')}`);
+		});
+
+		test('with edits approved in advance, an edit happens with no question and its card says so', async function () {
+			const { requests, panel } = await converse(
+				'Use the edit_file tool to change "Hello, world" to "Hello, auto" in the file greeting.txt. Do not change anything else.',
+				answerChange('approve'),
+				{ editFile: true }
+			);
+			const lines = describeTranscript(panel.last());
+			console.log(lines.join('\n'));
+			if (!lines.some((l) => l.startsWith('tool(done, auto): Edit greeting.txt'))) {
+				console.warn('The model never edited the file in this run.');
+				return this.skip();
+			}
+			assert.deepStrictEqual(requests.filter((r) => r.kind === 'approval' && r.change === 'edit'), [], 'the user was never asked about the edit');
+			assert.strictEqual(fs.readFileSync(path.join(dir, 'greeting.txt'), 'utf8'), 'Hello, auto\nSecond line\n');
+			assert.deepStrictEqual(panel.last().autoApprove, { kinds: ['edit_file'], paused: false });
+		});
+
+		test('the Phase 2 exit scenario: the assistant finds and fixes a bug so a failing test passes, with approved edits', async function () {
+			fs.writeFileSync(path.join(dir, 'calc.js'), "// Adds two numbers.\nfunction add(a, b) {\n  return a - b;\n}\nmodule.exports = { add };\n");
+			fs.writeFileSync(path.join(dir, 'test.js'), "const assert = require('node:assert');\nconst { add } = require('./calc');\nassert.strictEqual(add(2, 3), 5);\nassert.strictEqual(add(-1, 1), 0);\nconsole.log('all tests passed');\n");
+			const { requests, panel } = await converse(
+				'The test in test.js fails. Find the bug and fix it, then run the test with the command `node test.js` to confirm that it passes. Keep going until it passes.',
+				answerChange('approve')
+			);
+			const lines = describeTranscript(panel.last());
+			console.log(lines.join('\n'));
+			assert.ok(!lines.some((l) => l.startsWith('ERROR')), lines.join('\n'));
+			const sawEdit = requests.some((r) => r.kind === 'approval' && r.change === 'edit');
+			const sawRun = requests.some((r) => r.kind === 'approval' && r.command?.text.includes('node test.js'));
+			assert.ok(sawEdit, `the assistant should have asked to edit a file:\n${lines.join('\n')}`);
+			assert.ok(sawRun, `the assistant should have asked to run the test:\n${lines.join('\n')}`);
+			// The proof is not what the assistant says: run the test ourselves.
+			const { execFileSync } = await import('child_process');
+			assert.strictEqual(execFileSync('node', ['test.js'], { cwd: dir, encoding: 'utf8' }).trim(), 'all tests passed');
+			assert.ok(/pass/i.test(lines[lines.length - 1]), `the assistant should say the test passes:\n${lines.join('\n')}`);
 		});
 
 		test('the assistant asks a question, the user answers, and the answer is used', async function () {

@@ -1,6 +1,7 @@
 import { useEffect, useReducer } from 'react';
 import type { HostToWebview } from '@mittr/protocol';
 import { Chips } from './components/Chips';
+import { AutoApproveBar } from './components/AutoApproveBar';
 import { Composer } from './components/Composer';
 import { MessageList } from './components/MessageList';
 import { ModelControls } from './components/ModelControls';
@@ -57,6 +58,7 @@ export function App({ host }: { host: HostApi }) {
 				onOpenSettings={() => host.post({ type: 'fix_setup', action: 'open_settings' })}
 			/>
 			<footer className="footer">
+				{state.autoApprove && <AutoApproveBar state={state.autoApprove} onPause={(paused) => host.post({ type: 'auto_approve', paused })} />}
 				<Chips
 					chips={state.chips}
 					notice={state.contextNotice}

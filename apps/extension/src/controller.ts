@@ -1,4 +1,5 @@
-import { ChatSession, createAskUserTool, defaultIdGenerator, type IdGenerator, type Tool, type ToolRegistry } from '@mittr/core';
+import { ChatSession, createAskUserTool, defaultIdGenerator, type ApprovalPort, type IdGenerator, type Tool, type ToolRegistry } from '@mittr/core';
+import { AUTO_APPROVE_MESSAGE_LIMIT, AUTO_APPROVE_OFF, AutoApprovePolicy, AutoApprovingPort, type AutoApproveSettings } from './auto-approve';
 import {
 	applyToolEvent,
 	isProviderId,
@@ -43,6 +44,11 @@ export interface ControllerDeps {
 	 * asks, so they are offered only together with `tools`; a host without them offers no way to change anything.
 	 */
 	changeTools?: Tool[];
+	/**
+	 * The user's own auto-approve settings and whether the workspace is trusted. Without them nothing is ever
+	 * approved in advance. Both are read on every request, so a change takes effect at once.
+	 */
+	autoApprove?: { settings: () => AutoApproveSettings; trusted: () => boolean };
 	/** The folder commands run in, shown on the approval card. The host knows it; the assistant does not. */
 	workspaceFolder?: () => string | undefined;
 	/** System prompt for turns, supplied by the host because the core adds none of its own. */
@@ -73,6 +79,10 @@ export class ChatController {
 	private readonly newId: IdGenerator;
 	/** Requests the assistant is waiting on. The only way to answer one is a validated response from the UI. */
 	private readonly interactions: PendingInteractions;
+	/** Decides whether the user's own settings approve a request in advance. */
+	private readonly policy: AutoApprovePolicy;
+	/** What the loop asks: answers for the requests the policy approves, the queue of cards for the rest. */
+	private readonly approvalPort: ApprovalPort;
 
 	constructor(private readonly deps: ControllerDeps) {
 		this.newId = deps.newId ?? defaultIdGenerator;
@@ -82,6 +92,25 @@ export class ChatController {
 			folder: () => this.deps.workspaceFolder?.(),
 			onChange: () => this.onPendingChange(),
 		});
+		this.policy = new AutoApprovePolicy({
+			settings: deps.autoApprove?.settings ?? (() => AUTO_APPROVE_OFF),
+			trusted: deps.autoApprove?.trusted ?? (() => false),
+		});
+		const auto = new AutoApprovingPort(this.interactions, this.policy, (request) => this.onAutoApproved(request));
+		this.approvalPort = {
+			request: (request, signal) => {
+				const answer = auto.request(request, signal);
+				if (this.policy.takeCapNotice()) {
+					this.transcript.push({
+						kind: 'notice',
+						id: this.newId(),
+						text: `Auto-approve paused for this message after ${AUTO_APPROVE_MESSAGE_LIMIT} automatic approvals. The next change asks you.`,
+					});
+					void this.pushState();
+				}
+				return answer;
+			},
+		};
 		const configured = deps.settings.get('provider');
 		this.provider = isProviderId(configured) ? configured : 'anthropic';
 		this.model = deps.settings.get('model')?.trim() ?? '';
@@ -127,6 +156,11 @@ export class ChatController {
 			case 'fix_setup':
 				await this.fixSetup(message);
 				return;
+			case 'auto_approve':
+				// Pausing only ever makes the tab ask more; resuming returns to what the user's settings say.
+				this.policy.paused = message.paused;
+				await this.pushState();
+				return;
 		}
 	}
 
@@ -171,6 +205,7 @@ export class ChatController {
 		}
 		this.setupIssue = undefined;
 		this.turnEndpoint = resolved.provider.endpoint;
+		this.policy.startMessage();
 
 		const attachments = buildAttachments(offerContext(this.deps.editor.current()), this.toggles);
 		const composed = composeMessage(text, attachments);
@@ -193,7 +228,7 @@ export class ChatController {
 			system: this.deps.systemPrompt,
 			// ask_user needs a way to ask, so it exists only when the host also offers tools.
 			tools: this.offeredTools(),
-			approval: this.interactions,
+			approval: this.approvalPort,
 			maxSteps: this.turnMaxSteps,
 			events: { emit: (event) => this.onEvent(event, apiKey) },
 			newId: this.newId,
@@ -299,6 +334,15 @@ export class ChatController {
 	}
 
 	/** The open request changed: show its call as waiting, tell the host, and push the state. */
+	/** A call was approved by the user's own settings: its card says so. */
+	private onAutoApproved(request: { callId: string }): void {
+		if (this.disposed) {
+			return;
+		}
+		this.transcript = this.transcript.map((item) => (item.kind === 'tool' && item.id === request.callId ? { ...item, auto: true as const } : item));
+		void this.pushState();
+	}
+
 	private onPendingChange(): void {
 		if (this.disposed) {
 			return;
@@ -363,6 +407,7 @@ export class ChatController {
 		const offer = offerContext(this.deps.editor.current());
 		const open = this.interactions.current();
 		const pending = open ? structuredClone(open) : undefined;
+		const kinds = this.policy.kinds();
 		return {
 			transcript: this.transcript.map((item) =>
 				item.kind === 'message' ? { ...item, message: { ...item.message } } : { ...item }
@@ -376,6 +421,7 @@ export class ChatController {
 			chips: buildChips(offer, this.toggles),
 			contextNotice: offer.notice,
 			...(pending ? { pending } : {}),
+			...(kinds.length > 0 ? { autoApprove: { kinds, paused: this.policy.paused } } : {}),
 		};
 	}
 

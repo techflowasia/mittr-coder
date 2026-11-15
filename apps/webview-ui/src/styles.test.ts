@@ -42,6 +42,17 @@ describe('diff styles', () => {
 	});
 });
 
+describe('auto-approve styles', () => {
+	it('style the bar and the mark with theme variables only, and tell paused from on by more than colour (the words change)', () => {
+		const block = css.slice(css.indexOf('.auto-approve {'), css.indexOf('.item.pending .command {'));
+		expect(block).toContain('.auto-approve.paused {');
+		expect(block).toContain('.item.tool .tool-auto {');
+		expect(block).toContain('var(--vscode-');
+		expect(block).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+		expect(block).not.toMatch(/rgba?\(/);
+	});
+});
+
 describe('command styles', () => {
 	it('style the command block with theme variables only, in a scrolling block that keeps spacing', () => {
 		const block = css.slice(css.indexOf('.item.pending .command {'), css.indexOf('.item.pending .diff {'));

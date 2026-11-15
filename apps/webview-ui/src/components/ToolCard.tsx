@@ -15,15 +15,20 @@ interface Props {
 	state: ToolCardState;
 	/** Only for a failed or refused call. The UI never has what a tool returned. */
 	detail?: string;
+	/** The user's own auto-approve settings approved this call, so no request was shown. */
+	auto?: boolean;
 }
 
 /** A read-only card for one tool the assistant used: what it did, and how it ended. */
-export function ToolCard({ summary, state, detail }: Props) {
+export function ToolCard({ summary, state, detail, auto }: Props) {
 	return (
 		<div className={`item tool ${state}`} role="group" aria-label={`Tool: ${summary}`}>
 			<div className="tool-line">
 				<span className="tool-summary">{summary}</span>
-				<span className="tool-state">{STATE_LABEL[state]}</span>
+				<span className="tool-state">
+					{auto && <span className="tool-auto">Approved automatically · </span>}
+					{STATE_LABEL[state]}
+				</span>
 			</div>
 			{detail && (state === 'failed' || state === 'refused' || state === 'declined') && <div className="tool-detail">{detail}</div>}
 		</div>

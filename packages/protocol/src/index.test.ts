@@ -30,6 +30,8 @@ const valid: WebviewToHost[] = [
 	{ type: 'approval_response', id: 'req-1', decision: 'reject' },
 	{ type: 'question_response', id: 'req-2', answer: 'staging' },
 	{ type: 'question_response', id: 'req-2' },
+	{ type: 'auto_approve', paused: true },
+	{ type: 'auto_approve', paused: false },
 ];
 
 for (const message of valid) {
@@ -61,6 +63,10 @@ const invalid: Array<[string, unknown]> = [
 	['question_response with an empty id', { type: 'question_response', id: '', answer: 'x' }],
 	['question_response with a non-text answer', { type: 'question_response', id: 'r', answer: 5 }],
 	['question_response with a null answer', { type: 'question_response', id: 'r', answer: null }],
+	['auto_approve without paused', { type: 'auto_approve' }],
+	['auto_approve with a text paused', { type: 'auto_approve', paused: 'true' }],
+	['auto_approve with a number paused', { type: 'auto_approve', paused: 1 }],
+	['auto_approve with a null paused', { type: 'auto_approve', paused: null }],
 ];
 
 for (const [name, raw] of invalid) {
@@ -248,4 +254,17 @@ test('a failed card shows the reason a tool gave for cards, not its output, and 
 	assert.strictEqual(without[0].kind === 'tool' && without[0].detail, 'Not found: a.ts');
 	const success = applyToolEvent(start, { type: 'tool_result', result: { callId: 'c1', ok: true, output: 'data', reason: 'ignored' } });
 	assert.strictEqual(success[0].kind === 'tool' && 'detail' in success[0], false, 'a success never keeps a detail');
+});
+
+test('auto_approve keeps only paused', () => {
+	assert.deepStrictEqual(parseWebviewMessage({ type: 'auto_approve', paused: true, kinds: ['run_command'], enable: 'all' }), { type: 'auto_approve', paused: true });
+});
+
+test('a tool card keeps its automatic-approval mark through the whole life of the call', () => {
+	const start = applyToolEvent([], { type: 'tool_call', call: { id: 'c1', name: 'edit_file', input: {} }, summary: 'Edit a.ts' });
+	const marked = start.map((i) => (i.kind === 'tool' ? { ...i, auto: true as const } : i));
+	const done = applyToolEvent(marked, { type: 'tool_result', result: { callId: 'c1', ok: true, output: 'Edited a.ts' } });
+	assert.deepStrictEqual(done[0], { kind: 'tool', id: 'c1', name: 'edit_file', summary: 'Edit a.ts', state: 'done', auto: true });
+	const failed = applyToolEvent(marked, { type: 'tool_result', result: { callId: 'c1', ok: false, output: 'not found' } });
+	assert.deepStrictEqual(failed[0], { kind: 'tool', id: 'c1', name: 'edit_file', summary: 'Edit a.ts', state: 'failed', auto: true, detail: 'not found' });
 });
