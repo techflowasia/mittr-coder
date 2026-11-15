@@ -2,9 +2,41 @@ import * as assert from 'assert';
 import * as vscode from 'vscode';
 import { createAskUserTool, createCommandTool, createEditTools, createReadTools } from '@mittr/core';
 import { FakeTerminal, FakeFileSystem, FakeQuestions } from '@mittr/core/testing';
-import { resolveMaxSteps, TOOL_SYSTEM_PROMPT } from '../agent-config';
+import { DEFAULT_CONTEXT_WINDOW, MIN_CONTEXT_WINDOW, resolveContextWindow, resolveMaxSteps, TOOL_SYSTEM_PROMPT } from '../agent-config';
 import { settingsAdapter } from '../vscode-adapters';
 import { FakeSettings } from './fakes';
+
+suite('Context window setting', () => {
+	test('the window defaults to 100,000 tokens when the setting is missing', () => {
+		assert.strictEqual(DEFAULT_CONTEXT_WINDOW, 100_000);
+		assert.strictEqual(resolveContextWindow(new FakeSettings({})), 100_000);
+	});
+
+	test('a whole number of at least 4,000 is used as it is', () => {
+		assert.strictEqual(MIN_CONTEXT_WINDOW, 4_000);
+		for (const value of [4_000, 32_000, 200_000, 1_000_000]) {
+			assert.strictEqual(resolveContextWindow(new FakeSettings({ contextWindow: value })), value);
+		}
+	});
+
+	test('anything else is 100,000: too small, fractions, negative, not a number, and text', () => {
+		for (const value of [100, 3_999, 0, -5, 12.5, NaN, Infinity]) {
+			assert.strictEqual(resolveContextWindow(new FakeSettings({ contextWindow: value })), 100_000, String(value));
+		}
+		assert.strictEqual(resolveContextWindow(new FakeSettings({ contextWindow: 'big' })), 100_000);
+		assert.strictEqual(resolveContextWindow(new FakeSettings({ contextWindow: '32000' })), 100_000, 'text that looks like a number is still text');
+	});
+
+	test('the manifest contributes mittrCoder.contextWindow with default 100000 and a minimum of 4000, and the adapter reads the default', () => {
+		const extension = vscode.extensions.all.find((e) => e.packageJSON?.name === 'mittr-coder');
+		const property = extension?.packageJSON.contributes.configuration.properties['mittrCoder.contextWindow'];
+		assert.deepStrictEqual([property.type, property.default, property.minimum], ['integer', 100000, 4000]);
+		assert.match(property.markdownDescription, /75%/);
+		assert.match(property.markdownDescription, /one extra request/);
+		assert.match(property.markdownDescription, /You are told every time/);
+		assert.strictEqual(resolveContextWindow(settingsAdapter()), 100_000);
+	});
+});
 
 suite('Agent configuration', () => {
 	test('the step limit defaults to 25 when the setting is missing', () => {

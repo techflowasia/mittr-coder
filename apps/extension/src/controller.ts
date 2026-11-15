@@ -21,7 +21,8 @@ import {
 	toSentAttachments,
 	type Toggles,
 } from './context';
-import { resolveMaxSteps } from './agent-config';
+import { resolveContextWindow, resolveMaxSteps } from './agent-config';
+import { describeCondense } from './condense-notice';
 import { KeyStore, redactKey } from './keys';
 import { PendingInteractions } from './pending';
 import type { EditorPort, LogPort, PanelPort, SetupActionsPort, SettingsPort } from './ports';
@@ -280,6 +281,7 @@ export class ChatController {
 			tools: this.offeredTools(),
 			approval: this.approvalPort,
 			maxSteps: this.turnMaxSteps,
+			contextWindow: resolveContextWindow(this.deps.settings),
 			events: { emit: (event) => this.onEvent(event, apiKey) },
 			newId: this.newId,
 			initialMessages: this.history,
@@ -361,6 +363,11 @@ export class ChatController {
 				} else if (event.result.reason !== undefined) {
 					forwarded = { type: 'tool_result', result: { ...event.result, output: event.result.reason } };
 				}
+				break;
+			case 'context_condensed':
+				// Never silent: the user is told what was removed from what the model sees. The chat itself is untouched.
+				this.transcript.push({ kind: 'notice', id: this.newId(), text: describeCondense(event.report) });
+				void this.pushState();
 				break;
 			case 'done':
 				if (event.reason === 'step_limit') {

@@ -95,6 +95,12 @@
           "maxItems": 50,
           "markdownDescription": "Commands that run **without asking you first**, matched against the whole command text exactly. Empty by default. An entry must be one line of letters, digits, spaces and `_ . / : = @ % + , -` only (for example `npm test` or `git status --short`); any other entry is ignored, and a longer command that merely starts with an entry still asks. Only your own (user) settings count, never a workspace; it does nothing in a workspace you have not trusted; at most 20 automatic approvals per message. Warning: a listed command runs whatever your project holds, including code the assistant has just edited."
         },
+        "mittrCoder.contextWindow": {
+          "type": "integer",
+          "default": 100000,
+          "minimum": 4000,
+          "markdownDescription": "The context window of the model you use, in tokens. Before each request the assistant estimates how big the conversation is; when it passes 75% of this number it shortens old tool results and, if that is not enough, asks the model for a summary of the earlier turns (one extra request). You are told every time. The model's name is free text, so the window cannot be known: set this to match your model. A value that is not a whole number of at least 4000 is treated as 100000."
+        },
         "mittrCoder.maxSteps": {
           "type": "integer",
           "default": 25,
