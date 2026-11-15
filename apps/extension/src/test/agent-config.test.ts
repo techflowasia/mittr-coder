@@ -1,7 +1,7 @@
 import * as assert from 'assert';
 import * as vscode from 'vscode';
-import { createAskUserTool, createEditTools, createReadTools } from '@mittr/core';
-import { FakeFileSystem, FakeQuestions } from '@mittr/core/testing';
+import { createAskUserTool, createCommandTool, createEditTools, createReadTools } from '@mittr/core';
+import { FakeTerminal, FakeFileSystem, FakeQuestions } from '@mittr/core/testing';
 import { resolveMaxSteps, TOOL_SYSTEM_PROMPT } from '../agent-config';
 import { settingsAdapter } from '../vscode-adapters';
 import { FakeSettings } from './fakes';
@@ -40,17 +40,17 @@ suite('Agent configuration', () => {
 	suite('system prompt', () => {
 		test('names every registered tool, including ask_user, so the two cannot drift apart', () => {
 			const files = new FakeFileSystem({ files: {} });
-			const tools = [...createReadTools(files), createAskUserTool(new FakeQuestions([])), ...createEditTools(files)];
-			assert.deepStrictEqual(tools.map((t) => t.name), ['read_file', 'list_files', 'search_files', 'ask_user', 'edit_file', 'write_file']);
+			const tools = [...createReadTools(files), createAskUserTool(new FakeQuestions([])), ...createEditTools(files), createCommandTool(new FakeTerminal([]))];
+			assert.deepStrictEqual(tools.map((t) => t.name), ['read_file', 'list_files', 'search_files', 'ask_user', 'edit_file', 'write_file', 'run_command']);
 			for (const tool of tools) {
 				assert.ok(TOOL_SYSTEM_PROMPT.includes(tool.name), `the prompt should mention ${tool.name}`);
 			}
 		});
 
-		test('says which tools only read and which change files, and that commands cannot be run yet', () => {
+		test('says which tools only read and which change files', () => {
 			assert.match(TOOL_SYSTEM_PROMPT, /three tools that only read/);
 			assert.match(TOOL_SYSTEM_PROMPT, /edit_file, which replaces one piece of text in an existing file, and write_file, which creates a new file/);
-			assert.match(TOOL_SYSTEM_PROMPT, /you cannot run commands yet/);
+			assert.doesNotMatch(TOOL_SYSTEM_PROMPT, /cannot run commands/);
 			assert.doesNotMatch(TOOL_SYSTEM_PROMPT, /read-only tools|cannot edit files/);
 		});
 
@@ -75,6 +75,17 @@ suite('Agent configuration', () => {
 			assert.match(TOOL_SYSTEM_PROMPT, /do not try to get the same information another way/);
 		});
 
+		test('says commands need the user\'s approval of the exact text, to keep them short and non-interactive, not to start servers or print secrets, and that a no is final', () => {
+			assert.match(TOOL_SYSTEM_PROMPT, /one shell command at a time in the workspace folder with run_command/);
+			assert.match(TOOL_SYSTEM_PROMPT, /sees the exact command and must approve it, every time/);
+			assert.match(TOOL_SYSTEM_PROMPT, /Keep each command short and do one thing per command/);
+			assert.match(TOOL_SYSTEM_PROMPT, /gets no input/);
+			assert.match(TOOL_SYSTEM_PROMPT, /does not see API keys or other secrets from the environment/);
+			assert.match(TOOL_SYSTEM_PROMPT, /Do not start programs that never finish, such as servers or file watchers/);
+			assert.match(TOOL_SYSTEM_PROMPT, /Do not run commands that print secrets or the environment/);
+			assert.match(TOOL_SYSTEM_PROMPT, /If the user says no to a command, accept it and do not try to run the same thing another way/);
+		});
+
 		test('says never to ask the user for a secret, and when ask_user is for', () => {
 			assert.match(TOOL_SYSTEM_PROMPT, /Never ask the user for a password, token, API key, or any other secret/);
 			assert.match(TOOL_SYSTEM_PROMPT, /only when you need the answer to do the task and cannot safely guess/);
@@ -82,7 +93,7 @@ suite('Agent configuration', () => {
 
 		test('is plain text with no placeholders left in', () => {
 			assert.ok(!/\$\{|TODO|XXX/.test(TOOL_SYSTEM_PROMPT));
-			assert.ok(TOOL_SYSTEM_PROMPT.length < 2000);
+			assert.ok(TOOL_SYSTEM_PROMPT.length < 4000, 'the prompt is sent on every request, so it stays short');
 		});
 	});
 });

@@ -39,3 +39,11 @@ export class FileSystemError extends Error {
 		this.code = code;
 	}
 }
+
+/** A command could not be started. The message is safe to show to the model. */
+export class TerminalError extends Error {
+	constructor(message: string) {
+		super(message);
+		this.name = 'TerminalError';
+	}
+}

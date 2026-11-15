@@ -180,6 +180,78 @@ describe('PendingCard: a change to a file', () => {
 	});
 });
 
+const commandRequest: Extract<PendingRequest, { kind: 'approval' }> = {
+	kind: 'approval',
+	id: 'k1',
+	callId: 'call',
+	title: 'Run: npm test',
+	destination: { provider: 'openai-compatible', host: 'gateway.example.com' },
+	command: { text: 'npm test', timeoutSeconds: 60, folder: '/work/app' },
+};
+
+describe('PendingCard: a command', () => {
+	it('shows the command, the folder, the limit, that it runs on the computer with the user\'s permissions, and where the output goes', () => {
+		setup(commandRequest);
+		expect(screen.getByRole('group', { name: 'Approval needed' })).toBeInTheDocument();
+		expect(screen.getByText('The assistant asks to run a command')).toBeInTheDocument();
+		expect(screen.getByLabelText('The command').textContent).toBe('npm test');
+		expect(screen.getByText('Folder: /work/app')).toBeInTheDocument();
+		expect(screen.getByText('Time limit: 60 seconds.')).toBeInTheDocument();
+		expect(screen.getByText('Runs on your computer with your permissions. Its output is sent to an OpenAI-compatible server (gateway.example.com).')).toBeInTheDocument();
+		expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Reject', 'Approve']);
+		expect(screen.getByRole('button', { name: 'Reject' })).toHaveFocus();
+	});
+
+	it('names the model when the destination is not known, and omits the folder when the host gave none', () => {
+		setup({ ...commandRequest, destination: undefined, command: { text: 'ls', timeoutSeconds: 5 } });
+		expect(screen.getByText('Runs on your computer with your permissions. Its output is sent to the model.')).toBeInTheDocument();
+		expect(screen.queryByText(/^Folder:/)).not.toBeInTheDocument();
+		expect(screen.getByText('Time limit: 5 seconds.')).toBeInTheDocument();
+	});
+
+	it('shows every line with its indentation, exactly as given', () => {
+		const text = 'if true; then\n\techo "a   b"\n    echo done\nfi';
+		setup({ ...commandRequest, command: { text, timeoutSeconds: 60 } });
+		const block = screen.getByLabelText('The command');
+		expect(block.textContent).toBe(text);
+		expect(block.tagName).toBe('PRE');
+	});
+
+	it('shows text that looks like markup as plain text and creates no elements from it', () => {
+		const text = '<img src=x onerror="alert(1)"> **bold** [link](http://example.com) <b>hi</b> `tick`';
+		const { container } = setup({ ...commandRequest, command: { text, timeoutSeconds: 60 } });
+		expect(screen.getByLabelText('The command').textContent).toBe(text);
+		expect(container.querySelector('img, b, a, code')).toBeNull();
+	});
+
+	it('keeps a long command whole: nothing is cut, however long', () => {
+		const text = `echo ${'x'.repeat(1900)}`;
+		setup({ ...commandRequest, command: { text, timeoutSeconds: 60 } });
+		expect(screen.getByLabelText('The command').textContent).toBe(text);
+	});
+
+	it('does not show anything the assistant wrote, and no output', () => {
+		const { container } = setup(commandRequest);
+		expect(container.textContent).not.toMatch(/please approve|I need this|only list/i);
+		expect(container.querySelector('.diff')).toBeNull();
+		expect(screen.queryByText(/sent to the model\.$/)).not.toBeInTheDocument();
+	});
+
+	it('Enter on the focused Reject rejects, and Approve posts once', async () => {
+		const first = setup(commandRequest);
+		await userEvent.keyboard('{Enter}');
+		expect(first.onReject).toHaveBeenCalledWith('k1');
+		expect(first.onApprove).not.toHaveBeenCalled();
+		first.unmount();
+		const second = setup(commandRequest);
+		const approve = screen.getByRole('button', { name: 'Approve' });
+		await userEvent.click(approve);
+		await userEvent.click(approve);
+		expect(second.onApprove).toHaveBeenCalledTimes(1);
+		expect(second.onApprove).toHaveBeenCalledWith('k1');
+	});
+});
+
 describe('PendingCard: question', () => {
 	it('shows the question, the suggestions, an answer box, send, decline, and the note about the model', () => {
 		setup(question);

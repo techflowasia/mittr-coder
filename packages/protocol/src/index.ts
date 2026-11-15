@@ -45,13 +45,26 @@ export interface ToolResult {
 	ok: boolean;
 	output: string;
 	code?: ToolResultCode;
+	/**
+	 * A short reason that is safe to put on a card. When a tool sets it, a failed, refused, or declined card shows
+	 * it instead of `output`: used where the output is data the card must not show, such as a command's output.
+	 */
+	reason?: string;
 }
 
 /** What a request for the user's approval is about. */
-export type ApprovalKind = 'secret_read' | 'edit_file' | 'create_file';
+export type ApprovalKind = 'secret_read' | 'edit_file' | 'create_file' | 'run_command';
 
 /** Whether a change request edits an existing file or creates a new one. */
 export type ChangeKind = 'edit' | 'create';
+
+/** A command the assistant asks to run, exactly as it will run. Never shortened or reworded. */
+export interface CommandView {
+	text: string;
+	timeoutSeconds: number;
+	/** The folder it runs in. Added by the host, which is the one that knows. */
+	folder?: string;
+}
 
 /** One line of a diff. `gap` marks lines left out between two parts of a change. */
 export interface DiffLine {
@@ -83,6 +96,8 @@ export interface ApprovalRequest {
 	/** For a request to change a file: whether it is edited or created, and the exact change. */
 	change?: ChangeKind;
 	diff?: DiffView;
+	/** For a request to run a command: what runs and its time limit. */
+	command?: Omit<CommandView, 'folder'>;
 }
 
 export type ApprovalDecision = 'approve' | 'reject';
@@ -179,6 +194,7 @@ export type PendingRequest =
 			destination?: Destination;
 			change?: ChangeKind;
 			diff?: DiffView;
+			command?: CommandView;
 	  }
 	| { kind: 'question'; id: string; callId: string; question: string; options: string[]; shortened: boolean };
 
@@ -229,7 +245,7 @@ export function applyToolEvent(transcript: readonly TranscriptItem[], event: Age
 	}
 	if (event.type === 'tool_result') {
 		const state = toolStateOf(event.result);
-		const reason = state === 'failed' || state === 'refused' || state === 'declined' ? event.result.output.slice(0, TOOL_DETAIL_LIMIT) : undefined;
+		const reason = state === 'failed' || state === 'refused' || state === 'declined' ? (event.result.reason ?? event.result.output).slice(0, TOOL_DETAIL_LIMIT) : undefined;
 		return transcript.map((item) => {
 			if (item.kind !== 'tool' || item.id !== event.result.callId) {
 				return item;

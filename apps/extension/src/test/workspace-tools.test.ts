@@ -4,7 +4,8 @@ import * as os from 'os';
 import * as path from 'path';
 import { prepareCall } from '@mittr/core';
 import type { BufferPort } from '../ports';
-import { CurrentWorkspaceFileSystem, createWorkspaceTools } from '../workspace-tools';
+import { TerminalError } from '@mittr/core';
+import { CurrentWorkspaceFileSystem, CurrentWorkspaceTerminal, commandsSupported, createWorkspaceTools } from '../workspace-tools';
 
 const noBuffers = (): BufferPort => ({ get: () => undefined, replace: async () => 'not_open' });
 const run = (files: CurrentWorkspaceFileSystem, name: string, input: unknown) =>
@@ -61,5 +62,40 @@ suite('Workspace tools wiring', () => {
 		const out = await run(files, 'read_file', { path: '.env' });
 		assert.deepStrictEqual([out.ok, out.code], [false, 'refused']);
 		assert.ok(!out.text.includes('hunter2'));
+	});
+
+	suite('commands', () => {
+		const stop = () => new AbortController().signal;
+
+		test('run in the folder that is open right now, looked up on every call', async () => {
+			const other = fs.mkdtempSync(path.join(os.tmpdir(), 'mittr-wt2-'));
+			try {
+				let root: string | undefined = fs.realpathSync(base);
+				const terminal = new CurrentWorkspaceTerminal(() => root);
+				assert.strictEqual((await terminal.run('pwd', { timeoutMs: 5000, signal: stop() })).output.trim(), fs.realpathSync(base));
+				root = fs.realpathSync(other);
+				assert.strictEqual((await terminal.run('pwd', { timeoutMs: 5000, signal: stop() })).output.trim(), fs.realpathSync(other));
+			} finally {
+				fs.rmSync(other, { recursive: true, force: true });
+			}
+		});
+
+		test('with no folder open every call says so and nothing runs', async () => {
+			const terminal = new CurrentWorkspaceTerminal(() => undefined);
+			await assert.rejects(terminal.run('echo x > out.txt', { timeoutMs: 5000, signal: stop() }), (e: TerminalError) => e instanceof TerminalError && e.message === 'No workspace is open.');
+			assert.strictEqual(fs.existsSync(path.join(base, 'out.txt')), false);
+		});
+
+		test('hide the editor\'s secrets from the command', async () => {
+			const terminal = new CurrentWorkspaceTerminal(() => base, { PATH: process.env.PATH, ANTHROPIC_AUTH_TOKEN: 'sk-hidden' });
+			const result = await terminal.run('env', { timeoutMs: 5000, signal: stop() });
+			assert.ok(!result.output.includes('sk-hidden'));
+		});
+
+		test('are supported everywhere except Windows', () => {
+			assert.strictEqual(commandsSupported('darwin'), true);
+			assert.strictEqual(commandsSupported('linux'), true);
+			assert.strictEqual(commandsSupported('win32'), false);
+		});
 	});
 });

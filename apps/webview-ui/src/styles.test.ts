@@ -42,6 +42,19 @@ describe('diff styles', () => {
 	});
 });
 
+describe('command styles', () => {
+	it('style the command block with theme variables only, in a scrolling block that keeps spacing', () => {
+		const block = css.slice(css.indexOf('.item.pending .command {'), css.indexOf('.item.pending .diff {'));
+		expect(block.length).toBeGreaterThan(100);
+		expect(block).toContain('white-space: pre');
+		expect(block).toContain('max-height');
+		expect(block).toContain('overflow: auto');
+		expect(block).toContain('var(--vscode-editor-font-family)');
+		expect(block).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+		expect(block).not.toMatch(/rgba?\(/);
+	});
+});
+
 describe('request card styles', () => {
 	it('style the pending card, the waiting and declined states, and the disabled box with theme variables only', () => {
 		const block = css.slice(css.indexOf('.item.tool.waiting {'), css.indexOf('.thinking {'));

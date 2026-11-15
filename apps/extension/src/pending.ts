@@ -11,6 +11,8 @@ export interface PendingInteractionsOptions {
 	newId: () => string;
 	/** Where an approval's text would go, asked when the approval is queued. */
 	destination: () => Destination | undefined;
+	/** The folder a command would run in, asked when a command request is queued. */
+	folder?: () => string | undefined;
 	/** Called whenever the open request, or how many are waiting, changes. */
 	onChange: () => void;
 }
@@ -44,6 +46,7 @@ export class PendingInteractions implements ApprovalPort, QuestionPort {
 	request(request: ApprovalRequest, signal: AbortSignal): Promise<ApprovalDecision> {
 		// Where text would be sent matters for a read; a change to a file sends nothing but counts to the model.
 		const destination = request.change ? undefined : this.options.destination();
+		const folder = request.command ? this.options.folder?.() : undefined;
 		const view: PendingRequest = {
 			kind: 'approval',
 			id: request.id,
@@ -53,6 +56,8 @@ export class PendingInteractions implements ApprovalPort, QuestionPort {
 			...(destination ? { destination } : {}),
 			...(request.change ? { change: request.change } : {}),
 			...(request.diff ? { diff: request.diff } : {}),
+			// The folder is the host's own knowledge, like the destination; the tool does not know it.
+			...(request.command ? { command: { ...request.command, ...(folder ? { folder } : {}) } } : {}),
 		};
 		return this.enqueue<ApprovalDecision>(view, signal, 'reject', (response) =>
 			response?.type === 'approval_response' ? response.decision : 'reject'
