@@ -46,9 +46,9 @@ The comparison and the write happen in the adapter, as close together as the pla
 
 Options: (a) always write to disk; (b) when the file is open, apply a `WorkspaceEdit` to the open document; (c) refuse to edit open files with unsaved changes.
 
-Chosen (b). The overlay adapter asks a new `EditorPort.replace(path, expect, text)` for a file that is open: it compares `expect` with the document text, replaces the whole document range through a `WorkspaceEdit` (one undo step), and saves only when the document was not dirty before. If the document is dirty the edit stays unsaved. A file that is not open goes to the Node adapter. The diff shown was made from the editor's text (the overlay already serves that on `read`), so what the user saw is what is applied. (a) would overwrite unsaved text; (c) would block a common case.
+Chosen (b). The overlay adapter asks a new `EditorPort.replace(path, expect, text)` for a file that is open: it compares `expect` with the document text, replaces the part of the document that differs through a `WorkspaceEdit` (one undo step), and saves only when the document was not dirty before. If the document is dirty the edit stays unsaved. A file that is not open goes to the Node adapter. The diff shown was made from the editor's text (the overlay already serves that on `read`), so what the user saw is what is applied. (a) would overwrite unsaved text; (c) would block a common case.
 
-Replacing the whole range in one edit keeps the implementation small; undo restores the previous text exactly. Cursor and folding position changes are an accepted effect of that.
+Only the part of the text that differs (found by trimming the common start and end) is replaced, in one edit, so cursors and folds elsewhere stay put and one undo restores the previous text exactly.
 
 ### D5. Both tools refuse secret-looking names and never ask
 
@@ -89,7 +89,6 @@ The prompt changes from "read-only" to: you can edit existing files with `edit_f
 - [The user approves a diff and the file changes before the write] → the write compares the text again and refuses; a small window remains inside the adapter for files on disk.
 - [The assistant uses an edit to smuggle something into a file the user does not look at] → the full diff is shown with a cut stated; a cut diff still shows the first 200 lines and the count, and a very long single line is shortened with a mark. A cut hides part of the change; the card says so, and the user can reject. Recorded as a known limit.
 - [A model corrupts a file with a near-match] → exactly-one-match is required and a mismatch fails without asking.
-- [Whole-document replace in the editor loses cursor and folds] → accepted for now.
 - [`\r\n` files and tabs versus spaces cause many "not found" failures] → the failure text names the line-ending cause; the assistant retries after reading.
 - [Creating folders on approval could create a deep path unexpectedly] → the card shows the full path being created.
 
