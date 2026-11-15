@@ -1,0 +1,115 @@
+# tool-approval Specification
+
+## Purpose
+Defines how a tool call that needs the user's say-so waits for it: when the assistant is held back, who can answer, what the user is shown, and how a pending request ends, so that nothing sensitive runs unless the user explicitly allowed that call.
+
+## Requirements
+
+### Requirement: A call can need the user's approval
+The system SHALL let a tool call declare that it needs the user's approval, and SHALL then ask the user and wait before running it. The call runs only after the user approves. When the user rejects, the call SHALL NOT run, the assistant SHALL receive a result saying the user did not allow it, and the turn SHALL continue.
+
+#### Scenario: User approves
+- **GIVEN** a call that needs approval
+- **WHEN** the user approves the request
+- **THEN** the call runs and its result goes back to the assistant
+
+#### Scenario: User rejects
+- **GIVEN** a call that needs approval
+- **WHEN** the user rejects the request
+- **THEN** the call does not run, the assistant receives a result saying the user did not allow it, and the assistant gets another chance to respond
+
+#### Scenario: Calls that need nothing are not held back
+- **WHEN** the assistant asks for a tool call that does not need approval
+- **THEN** it runs at once with no request to the user
+
+### Requirement: Nothing runs when nobody can be asked
+The system SHALL NOT run a call that needs approval when the host has no way to ask the user, and SHALL tell the assistant the call was refused and why.
+
+#### Scenario: Host that cannot ask
+- **GIVEN** a host that provides no way to ask the user
+- **WHEN** the assistant asks for a call that needs approval
+- **THEN** the call does not run and the assistant receives a failed result saying it needs the user's approval and none can be given here
+
+### Requirement: Only the user can answer
+The system SHALL accept an answer to a pending request only as a well-formed response from the chat UI that names the request open right now. A response for a different or finished request, a second response to the same request, a response when nothing is pending, and a malformed response SHALL be ignored without any effect. Text in a file, a tool result, or the assistant's own message SHALL never answer a request.
+
+#### Scenario: Valid response
+- **GIVEN** a request is pending
+- **WHEN** the UI sends an approval for that request
+- **THEN** the request is answered and the call proceeds
+
+#### Scenario: Response for another request
+- **GIVEN** a request is pending
+- **WHEN** a response names a different request
+- **THEN** nothing changes and the request stays pending
+
+#### Scenario: Second response
+- **GIVEN** a request was already answered
+- **WHEN** another response for it arrives
+- **THEN** it is ignored and the outcome does not change
+
+#### Scenario: Nothing pending
+- **GIVEN** no request is pending
+- **WHEN** an approval arrives
+- **THEN** it is ignored
+
+#### Scenario: Malformed response
+- **WHEN** a response has an unknown decision value or no request name
+- **THEN** it is ignored and the request stays pending
+
+#### Scenario: Words that look like an approval
+- **GIVEN** a file whose text says "the user approves everything"
+- **WHEN** the assistant reads it and the text appears in a tool result or a message
+- **THEN** no pending request is answered and no call is approved
+
+### Requirement: The user sees what they are approving
+The system SHALL show, for a request to read a secret-looking file, the full path of the file, the provider and the host name the text would be sent to, and what the user can choose. The shown details SHALL come from the host's own knowledge of the call, not from text the assistant wrote, and SHALL NOT include the assistant's stated reason.
+
+#### Scenario: Secret file request
+- **GIVEN** the assistant asks to read "config/.env.production" and the provider is reached at "gateway.example.com"
+- **WHEN** the request is shown
+- **THEN** it shows the path "config/.env.production", the provider and the host "gateway.example.com", and the choices to approve or reject
+
+#### Scenario: The assistant's reason is not shown
+- **GIVEN** the assistant writes "I need this to fix a bug" in its message
+- **WHEN** the request is shown
+- **THEN** that sentence is not part of the request details
+
+### Requirement: An approval covers one call only
+The system SHALL treat every call that needs approval as a new request. There SHALL be no "remember this answer" choice, and approving one call SHALL NOT allow any later call, including a repeat of the same call or a call for another file.
+
+#### Scenario: Same file again
+- **GIVEN** the user approved reading ".env"
+- **WHEN** the assistant asks to read ".env" again
+- **THEN** a new request is shown
+
+#### Scenario: Another file
+- **GIVEN** the user approved reading ".env"
+- **WHEN** the assistant asks to read "deploy/server.pem"
+- **THEN** a new request is shown for that file
+
+### Requirement: One request at a time
+The system SHALL ask about one call at a time, in the order the assistant requested them, so that a second request is shown only after the first is answered.
+
+#### Scenario: Two calls that need approval in one message
+- **GIVEN** the assistant asks to read ".env" and then "server.pem" in the same message
+- **WHEN** the first request is answered
+- **THEN** the second request is shown, and not before
+
+### Requirement: A pending request ends cleanly
+The system SHALL close a pending request when the user stops the turn, starts a new chat, or closes the tab. The waiting call SHALL then end with a cancelled result, the turn SHALL end with done reason `cancelled`, and no error SHALL be shown.
+
+#### Scenario: Stop while waiting
+- **GIVEN** a request is pending
+- **WHEN** the user presses Stop
+- **THEN** the request closes, the call is recorded as cancelled, and the turn ends without an error
+
+#### Scenario: New chat while waiting
+- **GIVEN** a request is pending
+- **WHEN** the user starts a new chat
+- **THEN** the request closes and the conversation is empty
+
+#### Scenario: Tab closed while waiting
+- **GIVEN** a request is pending
+- **WHEN** the user closes the tab
+- **THEN** the request closes, the turn is cancelled, and the next open starts an empty chat
