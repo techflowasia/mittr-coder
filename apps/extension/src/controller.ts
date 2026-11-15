@@ -43,6 +43,8 @@ export interface ControllerDeps {
 	 * asks, so they are offered only together with `tools`; a host without them offers no way to change anything.
 	 */
 	changeTools?: Tool[];
+	/** The folder commands run in, shown on the approval card. The host knows it; the assistant does not. */
+	workspaceFolder?: () => string | undefined;
 	/** System prompt for turns, supplied by the host because the core adds none of its own. */
 	systemPrompt?: string;
 }
@@ -77,6 +79,7 @@ export class ChatController {
 		this.interactions = new PendingInteractions({
 			newId: this.newId,
 			destination: () => ({ provider: this.provider, ...(this.turnEndpoint ? { host: this.turnEndpoint } : {}) }),
+			folder: () => this.deps.workspaceFolder?.(),
 			onChange: () => this.onPendingChange(),
 		});
 		const configured = deps.settings.get('provider');
@@ -255,9 +258,12 @@ export class ChatController {
 				break;
 			case 'tool_result':
 				this.transcript = applyToolEvent(this.transcript, event);
-				// The UI never shows what a tool returned, so a successful result's text is not sent to it at all.
+				// The UI never shows what a tool returned, so a successful result's text is not sent to it at all. A tool
+				// that gives a reason for cards (a command, whose output is data) has only that reason sent, never its output.
 				if (event.result.ok) {
 					forwarded = { type: 'tool_result', result: { ...event.result, output: '' } };
+				} else if (event.result.reason !== undefined) {
+					forwarded = { type: 'tool_result', result: { ...event.result, output: event.result.reason } };
 				}
 				break;
 			case 'done':

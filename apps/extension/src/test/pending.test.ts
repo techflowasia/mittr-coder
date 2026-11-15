@@ -165,4 +165,36 @@ suite('PendingInteractions', () => {
 		assert.strictEqual(await settled(answer), 'PENDING');
 		assert.strictEqual(pending.current()?.id, 'r1');
 	});
+
+	test('a command request carries the exact command and its limit, with the folder the host knows and where the output goes', () => {
+		const pending = new PendingInteractions({
+			newId: () => 'q',
+			destination: () => ({ provider: 'anthropic', host: 'api.anthropic.com' }),
+			folder: () => '/work/app',
+			onChange: () => undefined,
+		});
+		void pending.request(
+			{ id: 'r1', callId: 'c1', kind: 'run_command', risk: 'exec', summary: 'Run: npm test', command: { text: 'npm test\n  --silent', timeoutSeconds: 90 } },
+			live()
+		);
+		assert.deepStrictEqual(pending.current(), {
+			kind: 'approval',
+			id: 'r1',
+			callId: 'c1',
+			title: 'Run: npm test',
+			destination: { provider: 'anthropic', host: 'api.anthropic.com' },
+			command: { text: 'npm test\n  --silent', timeoutSeconds: 90, folder: '/work/app' },
+		});
+	});
+
+	test('the folder is the host\'s own: without one the command is shown without a folder, and a request that is not a command gets none', () => {
+		const withoutFolder = new PendingInteractions({ newId: () => 'q', destination: () => undefined, onChange: () => undefined });
+		void withoutFolder.request({ id: 'r1', callId: 'c1', kind: 'run_command', risk: 'exec', summary: 'Run: ls', command: { text: 'ls', timeoutSeconds: 60 } }, live());
+		assert.deepStrictEqual(withoutFolder.current()?.kind === 'approval' && withoutFolder.current(), {
+			kind: 'approval', id: 'r1', callId: 'c1', title: 'Run: ls', command: { text: 'ls', timeoutSeconds: 60 },
+		});
+		const { pending } = make();
+		void pending.request(approval('r2'), live());
+		assert.ok(!('command' in (pending.current() ?? {})));
+	});
 });

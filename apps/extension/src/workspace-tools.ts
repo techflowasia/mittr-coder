@@ -1,13 +1,18 @@
 import {
 	ToolRegistry,
 	createReadTools,
+	TerminalError,
 	type DirEntry,
 	type FileContent,
 	type FileSystemPort,
+	type RunOptions,
+	type RunResult,
 	type SearchQuery,
 	type SearchResult,
+	type TerminalPort,
 } from '@mittr/core';
 import { NodeFileSystem, noWorkspaceFileSystem } from './node-fs';
+import { NodeTerminal } from './node-terminal';
 import { OverlayFileSystem } from './overlay-fs';
 import type { BufferPort } from './ports';
 
@@ -50,6 +55,30 @@ export class CurrentWorkspaceFileSystem implements FileSystemPort {
 		}
 		return this.current.port;
 	}
+}
+
+/**
+ * Runs commands in the workspace folder as it is right now: the root is looked up on every call, so closing the
+ * folder takes effect at once and no folder means every call says so.
+ */
+export class CurrentWorkspaceTerminal implements TerminalPort {
+	constructor(
+		private readonly getRoot: () => string | undefined,
+		private readonly env: NodeJS.ProcessEnv = process.env
+	) {}
+
+	run(command: string, options: RunOptions): Promise<RunResult> {
+		const root = this.getRoot();
+		if (!root) {
+			return Promise.reject(new TerminalError('No workspace is open.'));
+		}
+		return new NodeTerminal(root, this.env).run(command, options);
+	}
+}
+
+/** Whether commands can be run on this system: they need `/bin/sh` and process groups, so not on Windows. */
+export function commandsSupported(platform: string = process.platform): boolean {
+	return platform !== 'win32';
 }
 
 /** The read-only workspace tools. The tools that change files are `createEditTools`, offered by the controller. */

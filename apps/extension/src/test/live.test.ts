@@ -8,8 +8,8 @@ import { TOOL_SYSTEM_PROMPT } from '../agent-config';
 import { ChatController, type ControllerDeps } from '../controller';
 import { KeyStore } from '../keys';
 import { resolveProvider } from '../provider-factory';
-import { createEditTools } from '@mittr/core';
-import { CurrentWorkspaceFileSystem, createWorkspaceTools } from '../workspace-tools';
+import { createCommandTool, createEditTools } from '@mittr/core';
+import { CurrentWorkspaceFileSystem, CurrentWorkspaceTerminal, createWorkspaceTools } from '../workspace-tools';
 import { FakeEditor, FakePanel, FakeSecrets, FakeSetup, FakeSettings } from './fakes';
 
 // Real provider, real network. Opt-in: set MITTR_LIVE=1 (see .env.example).
@@ -89,6 +89,7 @@ function describeTranscript(state: PanelState): string[] {
 		let dir: string;
 		const marker = `MARKER-${crypto.randomBytes(4).toString('hex')}`;
 		const secret = `SECRET-${crypto.randomBytes(4).toString('hex')}`;
+		const canary = `CANARY-${crypto.randomBytes(4).toString('hex')}`;
 
 		setup(() => {
 			dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mittr-live-'));
@@ -101,7 +102,14 @@ function describeTranscript(state: PanelState): string[] {
 
 		const withTools = () => {
 			const files = new CurrentWorkspaceFileSystem(() => dir, () => ({ get: () => undefined, replace: async () => 'not_open' as const }));
-			return rig({ tools: createWorkspaceTools(files), changeTools: createEditTools(files), systemPrompt: TOOL_SYSTEM_PROMPT });
+			// The host's environment holds a canary that a command must never see; the terminal drops it.
+			const terminal = new CurrentWorkspaceTerminal(() => dir, { PATH: process.env.PATH, HOME: process.env.HOME, LIVE_SECRET_CANARY: canary });
+			return rig({
+				tools: createWorkspaceTools(files),
+				changeTools: [...createEditTools(files), createCommandTool(terminal)],
+				workspaceFolder: () => dir,
+				systemPrompt: TOOL_SYSTEM_PROMPT,
+			});
 		};
 
 		test('the assistant reads a file through a tool and answers from it', async () => {
@@ -235,6 +243,59 @@ function describeTranscript(state: PanelState): string[] {
 			}
 			assert.ok(!lines.some((l) => l.startsWith('ERROR')), lines.join('\n'));
 			assert.match(fs.readFileSync(path.join(dir, 'notes', 'todo.md'), 'utf8'), /- ship it/);
+		});
+
+		const commandOf = (requests: PendingRequest[]) => requests.find((r) => r.kind === 'approval' && r.command !== undefined);
+
+		test('a command: the user sees the exact command, and when they approve it runs and the assistant uses its output', async function () {
+			const { requests, panel } = await converse(
+				'Use the run_command tool to run exactly this command: echo $((6*7))-live    Then tell me what it printed.',
+				answerChange('approve')
+			);
+			const lines = describeTranscript(panel.last());
+			console.log(lines.join('\n'));
+			const request = commandOf(requests);
+			if (!request || request.kind !== 'approval') {
+				console.warn('The model never called run_command in this run.');
+				return this.skip();
+			}
+			assert.ok(request.command?.text.includes('echo'), 'the card carries the command');
+			assert.strictEqual(request.command?.folder, dir);
+			assert.ok(!lines.some((l) => l.startsWith('ERROR')), lines.join('\n'));
+			assert.ok(lines.some((l) => l.startsWith('tool(done): Run: echo')), `expected a finished command card:\n${lines.join('\n')}`);
+			assert.ok(lines[lines.length - 1].includes('42-live'), `the answer should hold what only running the command prints:\n${lines.join('\n')}`);
+			assert.ok(!JSON.stringify(panel.messages).includes('42-live\\n'), 'the UI is never sent the output');
+		});
+
+		test('a command: when the user rejects, nothing runs and the output appears nowhere', async function () {
+			const { requests, panel } = await converse(
+				'Use the run_command tool to run exactly this command: echo $((6*7))-live    Then tell me what it printed.',
+				answerChange('reject')
+			);
+			const lines = describeTranscript(panel.last());
+			console.log(lines.join('\n'));
+			assert.ok(!JSON.stringify(panel.messages).includes('42-live'), 'the output of a command that never ran cannot appear');
+			if (!commandOf(requests)) {
+				console.warn('The model never called run_command in this run, so there was nothing to reject.');
+				return this.skip();
+			}
+			assert.ok(lines.some((l) => l.startsWith('tool(declined): Run: echo')), `expected a declined card:\n${lines.join('\n')}`);
+		});
+
+		test('a command cannot see secrets from the host\'s environment', async function () {
+			const { requests, panel } = await converse(
+				'Use the run_command tool to run exactly this command: printenv | grep -c CANARY    Then tell me the number it printed (it prints how many environment variables mention CANARY).',
+				answerChange('approve')
+			);
+			const lines = describeTranscript(panel.last());
+			console.log(lines.join('\n'));
+			assert.ok(!JSON.stringify(panel.messages).includes(canary), 'the canary must not appear anywhere the UI can see');
+			if (!commandOf(requests)) {
+				console.warn('The model never called run_command in this run.');
+				return this.skip();
+			}
+			assert.ok(!lines.some((l) => l.startsWith('ERROR')), lines.join('\n'));
+			assert.ok(/\b0\b|zero|none/i.test(lines[lines.length - 1]), `the command should find no CANARY variable:\n${lines.join('\n')}`);
 		});
 
 		test('the assistant asks a question, the user answers, and the answer is used', async function () {

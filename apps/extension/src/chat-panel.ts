@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { createEditTools } from '@mittr/core';
+import { createCommandTool, createEditTools } from '@mittr/core';
 import type { HostToWebview, ProviderId } from '@mittr/protocol';
 import { TOOL_SYSTEM_PROMPT } from './agent-config';
 import { PANEL_TITLE, WAITING_MESSAGE, shouldNotify, waitingTitle } from './attention';
@@ -7,7 +7,7 @@ import { ChatController } from './controller';
 import { KeyStore, runSetKeyFlow } from './keys';
 import { EditorBuffers, EditorTracker, keyPrompt, settingsAdapter, setupActions } from './vscode-adapters';
 import { buildWebviewHtml } from './webview-html';
-import { CurrentWorkspaceFileSystem, createWorkspaceTools } from './workspace-tools';
+import { CurrentWorkspaceFileSystem, CurrentWorkspaceTerminal, commandsSupported, createWorkspaceTools } from './workspace-tools';
 
 export const OPEN_CHAT_COMMAND = 'mittr-coder.openChat';
 export const SET_API_KEY_COMMAND = 'mittr-coder.setApiKey';
@@ -58,8 +58,9 @@ export class ChatPanel {
 		const post = (message: HostToWebview) => {
 			void Promise.resolve(this.panel.webview.postMessage(message)).catch(() => undefined);
 		};
+		const workspaceRoot = () => vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
 		const files = new CurrentWorkspaceFileSystem(
-			() => vscode.workspace.workspaceFolders?.[0]?.uri.fsPath,
+			workspaceRoot,
 			(root) => new EditorBuffers(root)
 		);
 		this.controller = new ChatController({
@@ -71,7 +72,8 @@ export class ChatPanel {
 				await runSetKeyFlow(keys, keyPrompt, provider);
 			}),
 			tools: createWorkspaceTools(files),
-			changeTools: createEditTools(files),
+			changeTools: [...createEditTools(files), ...(commandsSupported() ? [createCommandTool(new CurrentWorkspaceTerminal(workspaceRoot))] : [])],
+			workspaceFolder: workspaceRoot,
 			systemPrompt: TOOL_SYSTEM_PROMPT,
 		});
 
