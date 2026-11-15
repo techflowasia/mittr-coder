@@ -215,6 +215,27 @@ export interface PanelState {
 	pending?: PendingRequest;
 	/** Present only while some kind of call is approved without asking (or would be, if not paused). */
 	autoApprove?: AutoApproveState;
+	/** Present only while the list of saved conversations is open. */
+	history?: HistoryView;
+}
+
+/** One saved conversation, as the list shows it. */
+export interface ConversationSummary {
+	id: string;
+	title: string;
+	/** Milliseconds since the epoch. */
+	updatedAt: number;
+	/** How many user and assistant messages it holds. */
+	messages: number;
+}
+
+/** The list of saved conversations. Present exactly while the list is open. */
+export interface HistoryView {
+	entries: ConversationSummary[];
+	/** Saving is on. When it is off the list is empty and says so. */
+	enabled: boolean;
+	/** Why the last open or delete did not work. */
+	error?: string;
 }
 
 /** The kinds of call the user's settings approve without asking. */
@@ -283,7 +304,12 @@ export type WebviewToHost =
 	/** No `answer` means the user declined to answer. */
 	| { type: 'question_response'; id: string; answer?: string }
 	/** `paused: true` makes every call ask; `false` returns to what the user's settings say. It can never switch anything on. */
-	| { type: 'auto_approve'; paused: boolean };
+	| { type: 'auto_approve'; paused: boolean }
+	| { type: 'history_show' }
+	| { type: 'history_hide' }
+	| { type: 'history_open'; id: string }
+	| { type: 'history_delete'; id: string }
+	| { type: 'history_delete_all' };
 
 /** Host → UI. */
 export type HostToWebview =
@@ -339,6 +365,13 @@ export function parseWebviewMessage(raw: unknown): WebviewToHost | undefined {
 				return { type: 'question_response', id: raw.id };
 			}
 			return typeof raw.answer === 'string' ? { type: 'question_response', id: raw.id, answer: raw.answer } : undefined;
+		case 'history_show':
+		case 'history_hide':
+		case 'history_delete_all':
+			return { type: raw.type };
+		case 'history_open':
+		case 'history_delete':
+			return typeof raw.id === 'string' && raw.id !== '' ? { type: raw.type, id: raw.id } : undefined;
 		case 'auto_approve':
 			return typeof raw.paused === 'boolean' ? { type: 'auto_approve', paused: raw.paused } : undefined;
 		default:

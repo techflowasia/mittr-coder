@@ -32,6 +32,11 @@ const valid: WebviewToHost[] = [
 	{ type: 'question_response', id: 'req-2' },
 	{ type: 'auto_approve', paused: true },
 	{ type: 'auto_approve', paused: false },
+	{ type: 'history_show' },
+	{ type: 'history_hide' },
+	{ type: 'history_open', id: 'c-1' },
+	{ type: 'history_delete', id: 'c-1' },
+	{ type: 'history_delete_all' },
 ];
 
 for (const message of valid) {
@@ -67,6 +72,11 @@ const invalid: Array<[string, unknown]> = [
 	['auto_approve with a text paused', { type: 'auto_approve', paused: 'true' }],
 	['auto_approve with a number paused', { type: 'auto_approve', paused: 1 }],
 	['auto_approve with a null paused', { type: 'auto_approve', paused: null }],
+	['history_open without an id', { type: 'history_open' }],
+	['history_open with an empty id', { type: 'history_open', id: '' }],
+	['history_open with a number id', { type: 'history_open', id: 5 }],
+	['history_delete without an id', { type: 'history_delete' }],
+	['history_delete with a null id', { type: 'history_delete', id: null }],
 ];
 
 for (const [name, raw] of invalid) {
@@ -267,4 +277,10 @@ test('a tool card keeps its automatic-approval mark through the whole life of th
 	assert.deepStrictEqual(done[0], { kind: 'tool', id: 'c1', name: 'edit_file', summary: 'Edit a.ts', state: 'done', auto: true });
 	const failed = applyToolEvent(marked, { type: 'tool_result', result: { callId: 'c1', ok: false, output: 'not found' } });
 	assert.deepStrictEqual(failed[0], { kind: 'tool', id: 'c1', name: 'edit_file', summary: 'Edit a.ts', state: 'failed', auto: true, detail: 'not found' });
+});
+
+test('history messages keep only their known fields', () => {
+	assert.deepStrictEqual(parseWebviewMessage({ type: 'history_show', id: 'x', all: true }), { type: 'history_show' });
+	assert.deepStrictEqual(parseWebviewMessage({ type: 'history_delete_all', confirm: true }), { type: 'history_delete_all' });
+	assert.deepStrictEqual(parseWebviewMessage({ type: 'history_open', id: 'c-1', path: '../x' }), { type: 'history_open', id: 'c-1' });
 });
