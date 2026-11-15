@@ -172,6 +172,8 @@ export type TranscriptItem =
 			state: ToolCardState;
 			/** Only the reason for a failed or refused call. Never what the tool returned. */
 			detail?: string;
+			/** The call was approved by the user's auto-approve settings, with no request shown. */
+			auto?: true;
 	  }
 	| { kind: 'notice'; id: string; text: string }
 	| { kind: 'error'; id: string; text: string };
@@ -211,6 +213,17 @@ export interface PanelState {
 	contextNotice?: string;
 	/** The request the assistant is waiting on, if any. */
 	pending?: PendingRequest;
+	/** Present only while some kind of call is approved without asking (or would be, if not paused). */
+	autoApprove?: AutoApproveState;
+}
+
+/** The kinds of call the user's settings approve without asking. */
+export type AutoApproveKind = 'edit_file' | 'create_file' | 'commands';
+
+export interface AutoApproveState {
+	kinds: AutoApproveKind[];
+	/** The user pressed "Ask me every time" in this tab: every call asks until they resume. */
+	paused: boolean;
 }
 
 /** Longest failure or refusal reason kept on a tool card. */
@@ -268,7 +281,9 @@ export type WebviewToHost =
 	| { type: 'fix_setup'; action: 'set_key' | 'open_settings'; provider?: ProviderId }
 	| { type: 'approval_response'; id: string; decision: ApprovalDecision }
 	/** No `answer` means the user declined to answer. */
-	| { type: 'question_response'; id: string; answer?: string };
+	| { type: 'question_response'; id: string; answer?: string }
+	/** `paused: true` makes every call ask; `false` returns to what the user's settings say. It can never switch anything on. */
+	| { type: 'auto_approve'; paused: boolean };
 
 /** Host → UI. */
 export type HostToWebview =
@@ -324,6 +339,8 @@ export function parseWebviewMessage(raw: unknown): WebviewToHost | undefined {
 				return { type: 'question_response', id: raw.id };
 			}
 			return typeof raw.answer === 'string' ? { type: 'question_response', id: raw.id, answer: raw.answer } : undefined;
+		case 'auto_approve':
+			return typeof raw.paused === 'boolean' ? { type: 'auto_approve', paused: raw.paused } : undefined;
 		default:
 			return undefined;
 	}
