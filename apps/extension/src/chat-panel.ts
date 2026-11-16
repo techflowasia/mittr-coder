@@ -8,7 +8,7 @@ import { ChatController } from './controller';
 import { ConversationStore } from './history-store';
 import { NodeFiles } from './node-history-files';
 import { KeyStore, runSetKeyFlow } from './keys';
-import { EditorBuffers, EditorTracker, autoApproveSettings, keyPrompt, settingsAdapter, setupActions } from './vscode-adapters';
+import { EditorBuffers, EditorTracker, WorkspaceFileLister, autoApproveSettings, diagnosticsAdapter, keyPrompt, settingsAdapter, setupActions } from './vscode-adapters';
 import { buildWebviewHtml } from './webview-html';
 import { CurrentWorkspaceFileSystem, CurrentWorkspaceTerminal, commandsSupported, createWorkspaceTools } from './workspace-tools';
 
@@ -78,7 +78,8 @@ export class ChatPanel {
 			setup: setupActions(async (provider?: ProviderId) => {
 				await runSetKeyFlow(keys, keyPrompt, provider);
 			}),
-			tools: createWorkspaceTools(files),
+			tools: createWorkspaceTools(files, diagnosticsAdapter(workspaceRoot)),
+			mentions: { files: new WorkspaceFileLister(workspaceRoot), fs: files },
 			changeTools: [...createEditTools(files), ...(commandsSupported() ? [createCommandTool(new CurrentWorkspaceTerminal(workspaceRoot))] : [])],
 			workspaceFolder: workspaceRoot,
 			systemPrompt: TOOL_SYSTEM_PROMPT,

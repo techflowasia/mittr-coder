@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/).
 
 ### Added
 
+- **`@file` mentions.** Type `@` in the message box to pick a workspace file; it becomes a chip and its content goes with that message as labelled reference data. Only a chosen file is attached, at most 5 per message, sharing the 20,000-character limit with the active file; secret-looking files, binary files, and files outside the workspace are never offered or attached, and the host checks every file again when the message is sent.
+- **`get_diagnostics`.** The assistant can read the errors and warnings the editor reports, for one file or the whole workspace, as a read tool with no approval (at most 50, errors first; files that may contain secrets are left out).
 - Context condensing: before every request the assistant estimates the size of the conversation and, when it passes 75% of the context window you set (`mittrCoder.contextWindow`, default 100,000 tokens), shortens old tool results and, if needed, asks the model for a summary of the earlier turns (one extra request). A notice tells you what was done every time, the chat keeps every message, and a conversation that cannot fit ends with a plain "too long" message instead of a request that is certain to fail. Saved conversations hold the condensed history.
 
 ## [0.2.0] - 2026-11-16

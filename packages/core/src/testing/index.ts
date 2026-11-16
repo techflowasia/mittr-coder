@@ -5,3 +5,4 @@ export * from './fake-file-system';
 export * from './fake-interaction';
 export * from './mock-fetch';
 export * from './fake-terminal';
+export * from './fake-diagnostics';

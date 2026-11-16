@@ -38,6 +38,10 @@ const valid: WebviewToHost[] = [
 	{ type: 'history_open', id: 'c-1' },
 	{ type: 'history_delete', id: 'c-1' },
 	{ type: 'history_delete_all' },
+	{ type: 'mention_search', id: 3, query: 'ma' },
+	{ type: 'mention_search', id: 0, query: '' },
+	{ type: 'mention_add', path: 'src/app.ts' },
+	{ type: 'mention_remove', path: 'src/app.ts' },
 ];
 
 for (const message of valid) {
@@ -78,6 +82,16 @@ const invalid: Array<[string, unknown]> = [
 	['history_open with a number id', { type: 'history_open', id: 5 }],
 	['history_delete without an id', { type: 'history_delete' }],
 	['history_delete with a null id', { type: 'history_delete', id: null }],
+	['mention_search without an id', { type: 'mention_search', query: 'a' }],
+	['mention_search with a text id', { type: 'mention_search', id: '1', query: 'a' }],
+	['mention_search with a fractional id', { type: 'mention_search', id: 1.5, query: 'a' }],
+	['mention_search with a negative id', { type: 'mention_search', id: -1, query: 'a' }],
+	['mention_search without a query', { type: 'mention_search', id: 1 }],
+	['mention_search with a non-text query', { type: 'mention_search', id: 1, query: 5 }],
+	['mention_add without a path', { type: 'mention_add' }],
+	['mention_add with an empty path', { type: 'mention_add', path: '' }],
+	['mention_add with a non-text path', { type: 'mention_add', path: 5 }],
+	['mention_remove with a null path', { type: 'mention_remove', path: null }],
 ];
 
 for (const [name, raw] of invalid) {
@@ -295,4 +309,15 @@ test('a context_condensed event carries its numbers, survives JSON, and leaves t
 		const transcript: TranscriptItem[] = [{ kind: 'notice', id: 'n', text: 'x' }];
 		assert.deepStrictEqual(applyToolEvent(transcript, event), transcript);
 	}
+});
+
+test('mention messages keep only their known fields', () => {
+	assert.deepStrictEqual(parseWebviewMessage({ type: 'mention_search', id: 2, query: 'x', limit: 9999 }), { type: 'mention_search', id: 2, query: 'x' });
+	assert.deepStrictEqual(parseWebviewMessage({ type: 'mention_add', path: 'a.ts', content: 'secret' }), { type: 'mention_add', path: 'a.ts' });
+	assert.deepStrictEqual(parseWebviewMessage({ type: 'mention_remove', path: 'a.ts', all: true }), { type: 'mention_remove', path: 'a.ts' });
+});
+
+test('mention results survive JSON unchanged', () => {
+	const message = { type: 'mention_results' as const, id: 4, paths: ['src/a.ts', 'src/b.ts'], incomplete: true };
+	assert.deepStrictEqual(JSON.parse(JSON.stringify(message)), message);
 });

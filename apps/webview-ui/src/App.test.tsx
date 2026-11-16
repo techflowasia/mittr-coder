@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { App } from './App';
@@ -97,6 +97,43 @@ describe('App', () => {
 			})
 		);
 		expect(screen.getByText('src/app.ts:3-9 (truncated)')).toBeInTheDocument();
+	});
+
+	describe('mentions', () => {
+		it('typing @ asks the host for files, shows what the host answers, and choosing posts the choice and shows the chip the host then reports', async () => {
+			const host = fakeHost();
+			render(<App host={host} />);
+			act(() => fromHost({ type: 'snapshot', state: panelState({}) }));
+			await userEvent.type(screen.getByLabelText('Message'), '@ap');
+			await waitFor(() => expect(host.posted.some((m) => (m as { type: string }).type === 'mention_search')).toBe(true));
+			const search = host.posted.filter((m) => (m as { type: string }).type === 'mention_search').at(-1) as { id: number; query: string };
+			expect(search.query).toBe('ap');
+			act(() => fromHost({ type: 'mention_results', id: search.id, paths: ['src/app.ts'], incomplete: false }));
+			await userEvent.keyboard('{Enter}');
+			expect(host.posted.at(-1)).toEqual({ type: 'mention_add', path: 'src/app.ts' });
+			expect((screen.getByLabelText('Message') as HTMLTextAreaElement).value).toBe('@src/app.ts ');
+			act(() => fromHost({ type: 'state', state: panelState({ mentions: ['src/app.ts'] }) }));
+			expect(screen.getByRole('group', { name: 'Mentioned files' })).toHaveTextContent('@src/app.ts');
+		});
+
+		it('removing a chip posts mention_remove, and the chips come back after a snapshot', async () => {
+			const host = fakeHost();
+			render(<App host={host} />);
+			act(() => fromHost({ type: 'snapshot', state: panelState({ mentions: ['a.ts', 'b.ts'] }) }));
+			await userEvent.click(screen.getByRole('button', { name: 'Remove mention a.ts' }));
+			expect(host.posted.at(-1)).toEqual({ type: 'mention_remove', path: 'a.ts' });
+			act(() => fromHost({ type: 'snapshot', state: panelState({ mentions: ['b.ts'] }) }));
+			expect(screen.queryByText('@a.ts')).not.toBeInTheDocument();
+			expect(screen.getByText('@b.ts')).toBeInTheDocument();
+		});
+
+		it('with no chips nothing is shown, and the notice for a refused file shows with the other context notices', () => {
+			const host = fakeHost();
+			render(<App host={host} />);
+			act(() => fromHost({ type: 'snapshot', state: panelState({ contextNotice: '.env was not attached: it is excluded because it may contain secrets.' }) }));
+			expect(screen.queryByRole('group', { name: 'Mentioned files' })).not.toBeInTheDocument();
+			expect(screen.getByText(/\.env was not attached/)).toBeInTheDocument();
+		});
 	});
 
 	describe('history', () => {

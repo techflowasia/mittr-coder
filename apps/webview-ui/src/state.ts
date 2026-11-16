@@ -22,6 +22,9 @@ export function reduce(state: ViewState, message: HostToWebview): ViewState {
 		case 'snapshot':
 		case 'state':
 			return message.state;
+		case 'mention_results':
+			// The answers belong to the message box, not to the conversation state.
+			return state;
 		case 'event': {
 			if (!state) {
 				return state;

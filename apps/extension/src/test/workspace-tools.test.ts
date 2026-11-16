@@ -5,6 +5,7 @@ import * as path from 'path';
 import { prepareCall } from '@mittr/core';
 import type { BufferPort } from '../ports';
 import { TerminalError } from '@mittr/core';
+import { FakeDiagnostics } from '@mittr/core/testing';
 import { CurrentWorkspaceFileSystem, CurrentWorkspaceTerminal, commandsSupported, createWorkspaceTools } from '../workspace-tools';
 
 const noBuffers = (): BufferPort => ({ get: () => undefined, replace: async () => 'not_open' });
@@ -22,6 +23,12 @@ suite('Workspace tools wiring', () => {
 		const tools = createWorkspaceTools(new CurrentWorkspaceFileSystem(() => undefined, noBuffers));
 		assert.deepStrictEqual(tools.names(), ['read_file', 'list_files', 'search_files']);
 		assert.ok(tools.definitions().every((d) => d.description.length > 0));
+	});
+
+	test('offers get_diagnostics too when the host can read diagnostics, and not otherwise', () => {
+		const files = new CurrentWorkspaceFileSystem(() => undefined, noBuffers);
+		assert.deepStrictEqual(createWorkspaceTools(files, new FakeDiagnostics([])).names(), ['read_file', 'list_files', 'search_files', 'get_diagnostics']);
+		assert.deepStrictEqual(createWorkspaceTools(files).names(), ['read_file', 'list_files', 'search_files']);
 	});
 
 	test('with no workspace folder open each tool says so', async () => {

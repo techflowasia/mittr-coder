@@ -60,6 +60,26 @@ export interface FileSystemPort {
 	write(path: string, text: string, expect: string | null): Promise<void>;
 }
 
+/** One problem the editor reports for a file. Paths are relative to the workspace root and use `/`; positions are 1-based. */
+export interface DiagnosticItem {
+	path: string;
+	line: number;
+	column: number;
+	severity: 'error' | 'warning' | 'info' | 'hint';
+	message: string;
+	source?: string;
+	code?: string;
+}
+
+/**
+ * What the editor knows is wrong, as it stands now (unsaved text included). The host returns only files that
+ * are on disk inside the workspace; the core applies the rest of the policy (secret-looking names, severity,
+ * limits). With a `path` only that file's problems are wanted.
+ */
+export interface DiagnosticsPort {
+	get(options: { path?: string }): Promise<DiagnosticItem[]>;
+}
+
 export interface RunOptions {
 	/** Working directory. The host decides what the default is (the workspace root). */
 	cwd?: string;

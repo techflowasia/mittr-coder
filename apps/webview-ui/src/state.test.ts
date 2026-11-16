@@ -124,6 +124,16 @@ describe('reduce', () => {
 		expect(s?.history).toBeUndefined();
 	});
 
+	it('mentions follow the host, and a search answer does not change the conversation state', () => {
+		let s = reduce(undefined, { type: 'snapshot', state: panelState({ mentions: ['src/app.ts'] }) });
+		expect(s?.mentions).toEqual(['src/app.ts']);
+		const before = s;
+		s = reduce(s, { type: 'mention_results', id: 3, paths: ['x.ts'], incomplete: false });
+		expect(s).toBe(before);
+		s = reduce(s, { type: 'state', state: panelState({}) });
+		expect(s?.mentions).toEqual([]);
+	});
+
 	it('a done event does not clear a request the host still shows: only the host decides', () => {
 		const pending = { kind: 'question' as const, id: 'q1', callId: 'c1', question: 'Which?', options: [], shortened: false };
 		let s = reduce(undefined, { type: 'snapshot', state: panelState({ running: true, pending }) });
