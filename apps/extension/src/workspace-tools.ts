@@ -1,7 +1,9 @@
 import {
 	ToolRegistry,
+	createDiagnosticsTool,
 	createReadTools,
 	TerminalError,
+	type DiagnosticsPort,
 	type DirEntry,
 	type FileContent,
 	type FileSystemPort,
@@ -81,7 +83,7 @@ export function commandsSupported(platform: string = process.platform): boolean 
 	return platform !== 'win32';
 }
 
-/** The read-only workspace tools. The tools that change files are `createEditTools`, offered by the controller. */
-export function createWorkspaceTools(files: FileSystemPort): ToolRegistry {
-	return new ToolRegistry(createReadTools(files));
+/** The read-only workspace tools (and the diagnostics tool when the host can read diagnostics). The tools that change files are `createEditTools`, offered by the controller. */
+export function createWorkspaceTools(files: FileSystemPort, diagnostics?: DiagnosticsPort): ToolRegistry {
+	return new ToolRegistry([...createReadTools(files), ...(diagnostics ? [createDiagnosticsTool(diagnostics)] : [])]);
 }

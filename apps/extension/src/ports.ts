@@ -53,6 +53,11 @@ export interface LogPort {
 	info(message: string): void;
 }
 
+/** The workspace's files for the `@` picker: workspace-relative paths with `/`, and whether the list may be incomplete. */
+export interface FileListPort {
+	list(): Promise<{ paths: string[]; incomplete: boolean }>;
+}
+
 /** Text currently open in an editor, by workspace-relative path (`/` separators). Unsaved changes included. */
 export interface BufferPort {
 	get(relativePath: string): string | undefined;

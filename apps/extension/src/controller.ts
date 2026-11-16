@@ -1,5 +1,6 @@
-import { ChatSession, createAskUserTool, defaultIdGenerator, isSecretFileName, type ApprovalPort, type IdGenerator, type Tool, type ToolRegistry } from '@mittr/core';
+import { ChatSession, createAskUserTool, defaultIdGenerator, isSecretFileName, type ApprovalPort, type FileSystemPort, type IdGenerator, type Tool, type ToolRegistry } from '@mittr/core';
 import { ConversationStore, prepareForSave } from './history-store';
+import { MAX_MENTIONS, attachMentions, checkMention, rankPaths } from './mentions';
 import { AUTO_APPROVE_MESSAGE_LIMIT, AUTO_APPROVE_OFF, AutoApprovePolicy, AutoApprovingPort, type AutoApproveSettings } from './auto-approve';
 import {
 	applyToolEvent,
@@ -25,7 +26,7 @@ import { resolveContextWindow, resolveMaxSteps } from './agent-config';
 import { describeCondense } from './condense-notice';
 import { KeyStore, redactKey } from './keys';
 import { PendingInteractions } from './pending';
-import type { EditorPort, LogPort, PanelPort, SetupActionsPort, SettingsPort } from './ports';
+import type { EditorPort, FileListPort, LogPort, PanelPort, SetupActionsPort, SettingsPort } from './ports';
 import { resolveProvider, type ProviderFactoryDeps, type ResolvedProvider } from './provider-factory';
 
 export interface ControllerDeps {
@@ -56,6 +57,11 @@ export interface ControllerDeps {
 	 * trusted; each is asked at the moment it matters, so a change takes effect at once.
 	 */
 	history?: { store: ConversationStore; enabled: () => boolean; trusted: () => boolean };
+	/**
+	 * Files the user can mention with @. `files` lists the workspace for the picker; `fs` is the same file system the
+	 * read tools use, so a mentioned file is read the way a tool would read it. Without it nothing can be mentioned.
+	 */
+	mentions?: { files: FileListPort; fs: FileSystemPort };
 	/** The clock, replaceable in tests. */
 	now?: () => number;
 	/** The folder commands run in, shown on the approval card. The host knows it; the assistant does not. */
@@ -101,6 +107,12 @@ export class ChatController {
 	private secretCalls = new Set<string>();
 	/** Something changed since the last save or restore, so a save is worth making. */
 	private dirty = false;
+	/** Files the user chose with @ for the next message (host state, so hiding the tab keeps them). */
+	private mentions: string[] = [];
+	/** Why the last mention was refused, shown with the context notice. */
+	private mentionNotice: string | undefined;
+	/** A message is being started or a turn is running: a second send waits. */
+	private starting = false;
 	/** Settles when the turn in progress has ended, whatever ended it. */
 	private turn: Promise<void> | undefined;
 	/** The list of saved conversations is open; `historyError` is why the last open or delete failed. */
@@ -198,6 +210,17 @@ export class ChatController {
 			case 'history_delete_all':
 				await this.deleteAllConversations();
 				return;
+			case 'mention_search':
+				await this.searchMentions(message.id, message.query);
+				return;
+			case 'mention_add':
+				await this.addMention(message.path);
+				return;
+			case 'mention_remove':
+				this.mentions = this.mentions.filter((p) => p !== message.path);
+				this.mentionNotice = undefined;
+				await this.pushState();
+				return;
 			case 'auto_approve':
 				// Pausing only ever makes the tab ask more; resuming returns to what the user's settings say.
 				this.policy.paused = message.paused;
@@ -230,6 +253,18 @@ export class ChatController {
 	}
 
 	private async send(rawText: string): Promise<void> {
+		if (this.starting) {
+			return;
+		}
+		this.starting = true;
+		try {
+			await this.sendMessage(rawText);
+		} finally {
+			this.starting = false;
+		}
+	}
+
+	private async sendMessage(rawText: string): Promise<void> {
 		const text = rawText.trim();
 		if (!text || this.running) {
 			return;
@@ -255,7 +290,13 @@ export class ChatController {
 		this.historyOpen = false;
 		this.historyError = undefined;
 
-		const attachments = buildAttachments(offerContext(this.deps.editor.current()), this.toggles);
+		const context = buildAttachments(offerContext(this.deps.editor.current()), this.toggles);
+		// The files the user chose are read here, on the host, through the same file system as the tools; each one is
+		// checked again, and one that cannot be attached is reported, not sent.
+		const mentioned = this.deps.mentions && this.mentions.length > 0 ? await attachMentions(this.mentions, this.deps.mentions.fs, context) : { attachments: [], notices: [] as string[] };
+		this.mentions = [];
+		this.mentionNotice = undefined;
+		const attachments = [...context, ...mentioned.attachments];
 		const composed = composeMessage(text, attachments);
 		const userItem: TranscriptItem = {
 			kind: 'message',
@@ -263,6 +304,9 @@ export class ChatController {
 			attachments: attachments.length ? toSentAttachments(attachments) : undefined,
 		};
 		this.transcript.push(userItem);
+		for (const notice of mentioned.notices) {
+			this.transcript.push({ kind: 'notice', id: this.newId(), text: notice });
+		}
 		this.running = true;
 		this.dirty = true;
 		let endTurn!: () => void;
@@ -446,8 +490,43 @@ export class ChatController {
 		this.dirty = false;
 		this.historyOpen = false;
 		this.historyError = undefined;
+		this.mentions = [];
+		this.mentionNotice = undefined;
 		this.setupIssue = undefined;
 		this.toggles = { fileEnabled: true, selectionEnabled: true };
+		await this.pushState();
+	}
+
+	private async searchMentions(id: number, query: string): Promise<void> {
+		const files = this.deps.mentions?.files;
+		if (!files) {
+			this.deps.panel.post({ type: 'mention_results', id, paths: [], incomplete: false });
+			return;
+		}
+		try {
+			const listed = await files.list();
+			this.deps.panel.post({ type: 'mention_results', id, paths: rankPaths(listed.paths, query), incomplete: listed.incomplete });
+		} catch {
+			this.deps.panel.post({ type: 'mention_results', id, paths: [], incomplete: true });
+		}
+	}
+
+	/** Adds a file the user chose. The path is checked here, whatever the UI says it offered. */
+	private async addMention(raw: string): Promise<void> {
+		if (!this.deps.mentions) {
+			return;
+		}
+		const checked = checkMention(raw);
+		if (!checked.ok) {
+			this.mentionNotice = checked.notice;
+		} else if (this.mentions.includes(checked.path)) {
+			this.mentionNotice = undefined;
+		} else if (this.mentions.length >= MAX_MENTIONS) {
+			this.mentionNotice = `At most ${MAX_MENTIONS} files can be mentioned in one message, so ${checked.path} was not added.`;
+		} else {
+			this.mentions.push(checked.path);
+			this.mentionNotice = undefined;
+		}
 		await this.pushState();
 	}
 
@@ -593,7 +672,8 @@ export class ChatController {
 			providers,
 			setupIssue: this.setupIssue,
 			chips: buildChips(offer, this.toggles),
-			contextNotice: offer.notice,
+			contextNotice: [offer.notice, this.mentionNotice].filter((n): n is string => !!n).join(' ') || undefined,
+			mentions: [...this.mentions],
 			...(pending ? { pending } : {}),
 			...(kinds.length > 0 ? { autoApprove: { kinds, paused: this.policy.paused } } : {}),
 			...(this.historyOpen ? { history: { entries, enabled: this.savingOn(), ...(this.historyError ? { error: this.historyError } : {}) } } : {}),

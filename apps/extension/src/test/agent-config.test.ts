@@ -1,7 +1,7 @@
 import * as assert from 'assert';
 import * as vscode from 'vscode';
-import { createAskUserTool, createCommandTool, createEditTools, createReadTools } from '@mittr/core';
-import { FakeTerminal, FakeFileSystem, FakeQuestions } from '@mittr/core/testing';
+import { createAskUserTool, createCommandTool, createDiagnosticsTool, createEditTools, createReadTools } from '@mittr/core';
+import { FakeDiagnostics, FakeTerminal, FakeFileSystem, FakeQuestions } from '@mittr/core/testing';
 import { DEFAULT_CONTEXT_WINDOW, MIN_CONTEXT_WINDOW, resolveContextWindow, resolveMaxSteps, TOOL_SYSTEM_PROMPT } from '../agent-config';
 import { settingsAdapter } from '../vscode-adapters';
 import { FakeSettings } from './fakes';
@@ -72,15 +72,17 @@ suite('Agent configuration', () => {
 	suite('system prompt', () => {
 		test('names every registered tool, including ask_user, so the two cannot drift apart', () => {
 			const files = new FakeFileSystem({ files: {} });
-			const tools = [...createReadTools(files), createAskUserTool(new FakeQuestions([])), ...createEditTools(files), createCommandTool(new FakeTerminal([]))];
-			assert.deepStrictEqual(tools.map((t) => t.name), ['read_file', 'list_files', 'search_files', 'ask_user', 'edit_file', 'write_file', 'run_command']);
+			const tools = [...createReadTools(files), createDiagnosticsTool(new FakeDiagnostics([])), createAskUserTool(new FakeQuestions([])), ...createEditTools(files), createCommandTool(new FakeTerminal([]))];
+			assert.deepStrictEqual(tools.map((t) => t.name), ['read_file', 'list_files', 'search_files', 'get_diagnostics', 'ask_user', 'edit_file', 'write_file', 'run_command']);
 			for (const tool of tools) {
 				assert.ok(TOOL_SYSTEM_PROMPT.includes(tool.name), `the prompt should mention ${tool.name}`);
 			}
 		});
 
 		test('says which tools only read and which change files', () => {
-			assert.match(TOOL_SYSTEM_PROMPT, /three tools that only read/);
+			assert.match(TOOL_SYSTEM_PROMPT, /four tools that only read: read_file, list_files, search_files and get_diagnostics/);
+			assert.match(TOOL_SYSTEM_PROMPT, /use it to find real problems instead of guessing/);
+			assert.match(TOOL_SYSTEM_PROMPT, /an empty result does not prove the code is correct/);
 			assert.match(TOOL_SYSTEM_PROMPT, /edit_file, which replaces one piece of text in an existing file, and write_file, which creates a new file/);
 			assert.doesNotMatch(TOOL_SYSTEM_PROMPT, /cannot run commands/);
 			assert.doesNotMatch(TOOL_SYSTEM_PROMPT, /read-only tools|cannot edit files/);

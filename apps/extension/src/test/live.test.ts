@@ -9,6 +9,7 @@ import { ChatController, type ControllerDeps } from '../controller';
 import { KeyStore } from '../keys';
 import { resolveProvider } from '../provider-factory';
 import { createCommandTool, createEditTools } from '@mittr/core';
+import { FakeDiagnostics } from '@mittr/core/testing';
 import { AUTO_APPROVE_OFF, type AutoApproveSettings } from '../auto-approve';
 import { CurrentWorkspaceFileSystem, CurrentWorkspaceTerminal, createWorkspaceTools } from '../workspace-tools';
 import { FakeEditor, FakePanel, FakeSecrets, FakeSetup, FakeSettings } from './fakes';
@@ -106,7 +107,8 @@ function describeTranscript(state: PanelState): string[] {
 			// The host's environment holds a canary that a command must never see; the terminal drops it.
 			const terminal = new CurrentWorkspaceTerminal(() => dir, { PATH: process.env.PATH, HOME: process.env.HOME, LIVE_SECRET_CANARY: canary });
 			return rig({
-				tools: createWorkspaceTools(files),
+				tools: createWorkspaceTools(files, new FakeDiagnostics([{ path: 'src/calc.ts', line: 7, column: 14, severity: 'error', message: "Cannot find name 'totlaPrice'. Did you mean 'totalPrice'?", source: 'ts', code: '2304' }])),
+				mentions: { files: { list: async () => ({ paths: ['mentioned/code.txt', 'notes/marker.txt'], incomplete: false }) }, fs: files },
 				changeTools: [...createEditTools(files), createCommandTool(terminal)],
 				workspaceFolder: () => dir,
 				systemPrompt: TOOL_SYSTEM_PROMPT,
@@ -387,6 +389,36 @@ function describeTranscript(state: PanelState): string[] {
 			const notice = lines.find((l) => l.startsWith('notice: The conversation was condensed'));
 			assert.ok(notice && /earlier messages? (was|were) summarized \(this used one extra request/.test(notice), `a summary should have been made and announced:\n${lines.map((l) => l.slice(0, 220)).join('\n')}`);
 			assert.ok(lines[lines.length - 1].includes(code), `the answer should hold the code word, from the summary:\n${lines[lines.length - 1]}`);
+		});
+
+		test('a file the user chose with @ is attached, and the assistant answers from it', async function () {
+			const word = `ZEBRA-${crypto.randomBytes(3).toString('hex')}`;
+			fs.mkdirSync(path.join(dir, 'mentioned'), { recursive: true });
+			fs.writeFileSync(path.join(dir, 'mentioned', 'code.txt'), `The password-free code word of this project is ${word}.\n`);
+			const { controller, panel } = withTools();
+			await controller.handle({ type: 'mention_add', path: 'mentioned/code.txt' });
+			await controller.handle({ type: 'send', text: 'What is the code word in the attached reference file? Answer with the code word only.' });
+			const lines = describeTranscript(panel.last());
+			console.log(lines.join('\n'));
+			assert.ok(!lines.some((l) => l.startsWith('ERROR')), lines.join('\n'));
+			const sent = panel.last().transcript.find((i) => i.kind === 'message' && i.message.role === 'user');
+			assert.deepStrictEqual(sent?.kind === 'message' ? sent.attachments?.map((a) => `${a.kind}:${a.path}`) : undefined, ['file:mentioned/code.txt']);
+			assert.ok(lines[lines.length - 1].includes(word), `the answer should hold the code word from the mentioned file:\n${lines.join('\n')}`);
+			assert.deepStrictEqual(panel.last().mentions, []);
+		});
+
+		test('the assistant reads the editor\'s diagnostics with get_diagnostics and names the real problem', async function () {
+			const { controller, panel } = withTools();
+			await controller.handle({ type: 'send', text: 'Use the get_diagnostics tool for the whole workspace. Which identifier is misspelled, and on which line? Answer in one short sentence.' });
+			const lines = describeTranscript(panel.last());
+			console.log(lines.join('\n'));
+			if (!lines.some((l) => l.startsWith('tool(done): Diagnostics for the workspace'))) {
+				console.warn('The model never called get_diagnostics in this run.');
+				return this.skip();
+			}
+			assert.ok(!lines.some((l) => l.startsWith('ERROR')), lines.join('\n'));
+			const answer = lines[lines.length - 1];
+			assert.ok(answer.includes('totlaPrice') && /\b7\b/.test(answer), `the answer should name the identifier and the line:\n${answer}`);
 		});
 
 		test('the assistant asks a question, the user answers, and the answer is used', async function () {

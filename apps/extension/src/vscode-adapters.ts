@@ -1,11 +1,12 @@
 import * as path from 'path';
 import * as vscode from 'vscode';
-import { FileSystemError } from '@mittr/core';
+import { FileSystemError, type DiagnosticItem, type DiagnosticsPort } from '@mittr/core';
 import type { ProviderId } from '@mittr/protocol';
 import { readAutoApproveSettings, type AutoApproveSettings } from './auto-approve';
 import type {
 	BufferPort,
 	EditorPort,
+	FileListPort,
 	EditorSnapshot,
 	KeyPromptPort,
 	SecretsPort,
@@ -186,4 +187,103 @@ export class EditorBuffers implements BufferPort {
 	private normalize(fsPath: string): string {
 		return process.platform === 'win32' || process.platform === 'darwin' ? fsPath.toLowerCase() : fsPath;
 	}
+}
+
+/**
+ * The glob that keeps dependency and version-control folders, and what the editor itself hides from search, out of
+ * the picker's scan. An explicit exclude replaces the editor's defaults, so they are added back here.
+ */
+export function excludeGlob(...settings: Array<Record<string, unknown> | undefined>): string {
+	const globs = new Set<string>(['**/node_modules/**', '**/.git/**']);
+	for (const setting of settings) {
+		for (const [glob, on] of Object.entries(setting ?? {})) {
+			if (on === true && glob.trim() !== '') {
+				globs.add(glob);
+			}
+		}
+	}
+	return `{${[...globs].join(',')}}`;
+}
+
+const SCAN_LIMIT = 2_000;
+const LIST_CACHE_MS = 5_000;
+
+/** The workspace's files for the `@` picker, from the editor's own file search, cached for a few seconds. */
+export class WorkspaceFileLister implements FileListPort {
+	private cache: { root: string; at: number; value: { paths: string[]; incomplete: boolean } } | undefined;
+
+	constructor(
+		private readonly getRoot: () => string | undefined,
+		private readonly now: () => number = Date.now
+	) {}
+
+	async list(): Promise<{ paths: string[]; incomplete: boolean }> {
+		const root = this.getRoot();
+		if (!root) {
+			return { paths: [], incomplete: false };
+		}
+		if (this.cache && this.cache.root === root && this.now() - this.cache.at < LIST_CACHE_MS) {
+			return this.cache.value;
+		}
+		const config = vscode.workspace.getConfiguration();
+		const uris = await vscode.workspace.findFiles('**/*', excludeGlob(config.get('files.exclude'), config.get('search.exclude')), SCAN_LIMIT);
+		const paths: string[] = [];
+		for (const uri of uris) {
+			const relative = path.relative(root, uri.fsPath);
+			if (relative !== '' && !relative.startsWith('..') && !path.isAbsolute(relative)) {
+				paths.push(relative.split(path.sep).join('/'));
+			}
+		}
+		const value = { paths, incomplete: uris.length >= SCAN_LIMIT };
+		this.cache = { root, at: this.now(), value };
+		return value;
+	}
+}
+
+const SEVERITY: Record<number, DiagnosticItem['severity']> = {
+	[vscode.DiagnosticSeverity.Error]: 'error',
+	[vscode.DiagnosticSeverity.Warning]: 'warning',
+	[vscode.DiagnosticSeverity.Information]: 'info',
+	[vscode.DiagnosticSeverity.Hint]: 'hint',
+};
+
+/**
+ * What the editor reports, from `languages.getDiagnostics` (so unsaved text is reflected). Only documents that are
+ * files on disk inside the workspace are returned, with workspace-relative paths and 1-based positions.
+ */
+export function diagnosticsAdapter(getRoot: () => string | undefined): DiagnosticsPort {
+	return {
+		async get(options) {
+			const root = getRoot();
+			if (!root) {
+				return [];
+			}
+			const entries: Array<[vscode.Uri, vscode.Diagnostic[]]> = options.path
+				? [(() => { const uri = vscode.Uri.file(path.join(root, ...options.path.split('/'))); return [uri, vscode.languages.getDiagnostics(uri)] as [vscode.Uri, vscode.Diagnostic[]]; })()]
+				: vscode.languages.getDiagnostics();
+			const items: DiagnosticItem[] = [];
+			for (const [uri, diagnostics] of entries) {
+				if (uri.scheme !== 'file') {
+					continue;
+				}
+				const relative = path.relative(root, uri.fsPath);
+				if (relative === '' || relative.startsWith('..') || path.isAbsolute(relative)) {
+					continue;
+				}
+				for (const d of diagnostics) {
+					const code = typeof d.code === 'object' && d.code !== null ? String(d.code.value) : d.code !== undefined ? String(d.code) : undefined;
+					items.push({
+						path: relative.split(path.sep).join('/'),
+						line: d.range.start.line + 1,
+						column: d.range.start.character + 1,
+						severity: SEVERITY[d.severity] ?? 'error',
+						message: d.message,
+						...(d.source ? { source: d.source } : {}),
+						...(code !== undefined ? { code } : {}),
+					});
+				}
+			}
+			return items;
+		},
+	};
 }
