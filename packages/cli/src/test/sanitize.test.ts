@@ -23,7 +23,7 @@ const corpus: Array<[string, string, string]> = [
 	['bell, backspace, form feed, vertical tab', `a${BEL}\bb\fc\u000Bd`, 'abcd'],
 	['NUL and DEL', 'a\u0000b\u007Fc', 'abc'],
 	['C1 controls', 'a\u009B31mb\u0090c\u009Dd', 'a31mbcd'],
-	['direction overrides', 'safe‮txt.exe⁦x⁩', 'safetxt.exex'],
+	['direction overrides', 'safe\u202Etxt.exe\u2066x\u2069', 'safetxt.exex'],
 	['an unfinished OSC at the end', `a${ESC}]0;never ended`, 'a'],
 	['an unfinished CSI at the end', `a${ESC}[31`, 'a'],
 ];
@@ -38,12 +38,12 @@ suite('stripControl', () => {
 	}
 
 	test('keeps ordinary text, line breaks, tabs, and Thai and other scripts, emoji, and zero-width spaces', () => {
-		const text = 'Hello\n\tworld สวัสดีครับ ไทย​ภาษา 日本語 🚀 café';
+		const text = 'Hello\n\tworld สวัสดีครับ ไทย\u200Bภาษา 日本語 🚀 café';
 		assert.strictEqual(stripControl(text), text);
 	});
 
 	test('whatever it is given, no control character is left (random sequences)', () => {
-		const pieces = [ESC, '[', ']', '(', 'P', '_', '^', 'X', '\\', BEL, '\r', '\n', '\u009B', '3', '1', ';', 'm', 'A', ' ', '0', '‮', '\u0000', '\u001F', 'é'];
+		const pieces = [ESC, '[', ']', '(', 'P', '_', '^', 'X', '\\', BEL, '\r', '\n', '\u009B', '3', '1', ';', 'm', 'A', ' ', '0', '\u202E', '\u0000', '\u001F', 'é'];
 		let seed = 12345;
 		const next = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff);
 		for (let round = 0; round < 3000; round++) {
@@ -115,9 +115,9 @@ suite('StreamSanitizer', () => {
 
 suite('visible', () => {
 	test('hidden characters are shown as escapes, and nothing is dropped', () => {
-		assert.strictEqual(visible('rm‮ -rf'), 'rm\\u202e -rf');
+		assert.strictEqual(visible('rm\u202E -rf'), 'rm\\u202e -rf');
 		assert.strictEqual(visible(`a${ESC}[31mb`), 'a\\u001b[31mb');
-		assert.strictEqual(visible('a​b﻿c­d'), 'a\\u200bb\\ufeffc\\u00add');
+		assert.strictEqual(visible('a\u200Bb\uFEFFc\u00ADd'), 'a\\u200bb\\ufeffc\\u00add');
 		assert.strictEqual(visible('x\ry'), 'x\\u000dy');
 		assert.strictEqual(visible('a\u0000b\u007Fc\u009Bd'), 'a\\u0000b\\u007fc\\u009bd');
 	});
@@ -128,8 +128,8 @@ suite('visible', () => {
 	});
 
 	test('what it returns has no character a terminal would act on', () => {
-		const messy = `${ESC}]0;t${BEL}‮hi\u009B\r\u0000`;
+		const messy = `${ESC}]0;t${BEL}\u202Ehi\u009B\r\u0000`;
 		assert.ok(!hasControl(visible(messy).replace(/\n/g, '')));
-		assert.ok(!/[‪-‮⁦-⁩]/.test(visible(messy)));
+		assert.ok(!/[\u202A-\u202E\u2066-\u2069]/.test(visible(messy)));
 	});
 });

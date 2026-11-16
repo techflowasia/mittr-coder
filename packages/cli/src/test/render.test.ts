@@ -174,7 +174,7 @@ suite('describePending', () => {
 	});
 
 	test('a hidden character in anything shown is made visible, not dropped', () => {
-		const lines = describePending(approval({ title: 'Run: ls‮', command: { text: `rm‮ -rf ${ESC}[2J`, timeoutSeconds: 5 } }));
+		const lines = describePending(approval({ title: 'Run: ls\u202E', command: { text: `rm\u202E -rf ${ESC}[2J`, timeoutSeconds: 5 } }));
 		assert.ok(lines.includes('Run: ls\\u202e'));
 		assert.ok(lines.includes('    rm\\u202e -rf \\u001b[2J'));
 		assert.ok(!lines.join('\n').includes(ESC));

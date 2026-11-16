@@ -30,7 +30,7 @@
 - Colors are used only on a terminal and never when `NO_COLOR` is set or `--no-color` is given. The renderer is tested by feeding it the messages a real controller produces with a fake provider.
 
 ### D7. Terminal safety
-- Two functions. `stripControl` removes ANSI and other terminal escape sequences (CSI, OSC including clipboard writes, DCS, APC, PM, SOS, lone ESC), C0 and C1 control characters except line break and tab, and text-direction override characters. It is applied to everything the model, a file, a tool result, an MCP server or a saved conversation can influence. `visible` is used for approval and question prompts: it replaces anything unprintable by a visible escape such as `‮`, so the user can see that something is there and nothing is dropped from what they approve.
+- Two functions. `stripControl` removes ANSI and other terminal escape sequences (CSI, OSC including clipboard writes, DCS, APC, PM, SOS, lone ESC), C0 and C1 control characters except line break and tab, and text-direction override characters. It is applied to everything the model, a file, a tool result, an MCP server or a saved conversation can influence. `visible` is used for approval and question prompts: it replaces anything unprintable by a visible escape such as `\u202E`, so the user can see that something is there and nothing is dropped from what they approve.
 - Our own color codes are added after sanitizing, never before.
 
 ### D8. Approvals and questions

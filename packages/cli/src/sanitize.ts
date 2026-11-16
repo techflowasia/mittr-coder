@@ -13,7 +13,7 @@ const OTHER_ESCAPE = /\u001B[@-Z\\-_]/g;
 /** Control characters other than line break and tab, including ESC, DEL and the C1 range. */
 const CONTROL = /[\u0000-\u0008\u000B-\u001F\u007F-\u009F]/g;
 /** Characters that change the direction text is drawn in, which can make text read as something else. */
-const DIRECTION = /[‪-‮⁦-⁩]/g;
+const DIRECTION = /[\u202A-\u202E\u2066-\u2069]/g;
 
 /** Removes escape sequences, control characters (a carriage return becomes a line break), and direction overrides. */
 export function stripControl(text: string): string {
@@ -91,11 +91,11 @@ export class StreamSanitizer {
 	}
 }
 
-const UNPRINTABLE = /[\u0000-\u0008\u000B-\u001F\u007F-\u009F­؜​-‏‪-‮⁠-⁤⁦-⁩﻿]/g;
+const UNPRINTABLE = /[\u0000-\u0008\u000B-\u001F\u007F-\u009F\u00AD\u061C\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]/g;
 
 /**
  * For what the user is asked to approve: anything that cannot be seen (control and escape characters, direction
- * overrides, zero-width characters) is shown as a visible escape such as `‮`, so nothing is dropped from what
+ * overrides, zero-width characters) is shown as a visible escape such as `\u202E`, so nothing is dropped from what
  * they approve and a hidden character can be noticed. Line breaks and tabs are kept.
  */
 export function visible(text: string): string {

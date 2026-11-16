@@ -68,9 +68,9 @@ suite('Approval prompt', () => {
 	});
 
 	test('what the request shows is made visible: a hidden character in a path is an escape, not dropped', async () => {
-		const s = session([[readFile('src/a‮.ts')], [{ text: 'x' }]], ['n']);
+		const s = session([[readFile('src/a\u202E.ts')], [{ text: 'x' }]], ['n']);
 		await s.repl.handleLine('read it');
-		assert.ok(!s.out().includes('‮'));
+		assert.ok(!s.out().includes('\u202E'));
 	});
 });
 
