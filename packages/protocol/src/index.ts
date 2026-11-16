@@ -245,6 +245,24 @@ export interface PanelState {
 	mentions: string[];
 	/** What the assistant may do. Set by the user only, and only between turns. */
 	mode: ModeId;
+	/** The newest reply's changes that can be undone. Present only between replies, and only paths and actions: never file text. */
+	checkpoint?: CheckpointView;
+}
+
+/** What undo would do for one file the assistant changed. */
+export interface CheckpointFile {
+	path: string;
+	/** `restore`: the file gets its earlier text. `delete`: the assistant created it, so undo removes it. */
+	action: 'restore' | 'delete';
+}
+
+/** The changes of one reply, as the chat offers to undo them. */
+export interface CheckpointView {
+	/** Names this checkpoint; an undo for any other id is ignored. */
+	id: string;
+	files: CheckpointFile[];
+	/** A command ran in the same reply. Undo does not reverse commands. */
+	commandRan: boolean;
 }
 
 /** One saved conversation, as the list shows it. */
@@ -342,7 +360,8 @@ export type WebviewToHost =
 	/** Asks for workspace files matching what was typed after @. `id` grows, so an old answer can be told from the latest. */
 	| { type: 'mention_search'; id: number; query: string }
 	| { type: 'mention_add'; path: string }
-	| { type: 'mention_remove'; path: string };
+	| { type: 'mention_remove'; path: string }
+	| { type: 'undo_changes'; id: string };
 
 /** Host → UI. */
 export type HostToWebview =
@@ -411,6 +430,7 @@ export function parseWebviewMessage(raw: unknown): WebviewToHost | undefined {
 		case 'mention_add':
 		case 'mention_remove':
 			return typeof raw.path === 'string' && raw.path !== '' ? { type: raw.type, path: raw.path } : undefined;
+		case 'undo_changes':
 		case 'history_open':
 		case 'history_delete':
 			return typeof raw.id === 'string' && raw.id !== '' ? { type: raw.type, id: raw.id } : undefined;

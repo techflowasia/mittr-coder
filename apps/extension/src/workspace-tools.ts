@@ -16,6 +16,7 @@ import {
 import { NodeFileSystem, noWorkspaceFileSystem } from './node-fs';
 import { NodeTerminal } from './node-terminal';
 import { OverlayFileSystem } from './overlay-fs';
+import type { RemovePort } from './checkpoints';
 import type { BufferPort } from './ports';
 
 /**
@@ -23,8 +24,8 @@ import type { BufferPort } from './ports';
  * the chat tab is open takes effect at once: no folder means every tool says no workspace is open. Only the
  * first workspace folder is used. Open editors win over the disk when a file is read.
  */
-export class CurrentWorkspaceFileSystem implements FileSystemPort {
-	private current: { root: string | undefined; port: FileSystemPort } | undefined;
+export class CurrentWorkspaceFileSystem implements FileSystemPort, RemovePort {
+	private current: { root: string | undefined; port: FileSystemPort & RemovePort } | undefined;
 
 	constructor(
 		private readonly getRoot: () => string | undefined,
@@ -47,7 +48,11 @@ export class CurrentWorkspaceFileSystem implements FileSystemPort {
 		return this.port().write(path, text, expect);
 	}
 
-	private port(): FileSystemPort {
+	remove(path: string, expect: string): Promise<void> {
+		return this.port().remove(path, expect);
+	}
+
+	private port(): FileSystemPort & RemovePort {
 		const root = this.getRoot();
 		if (!this.current || this.current.root !== root) {
 			this.current = {

@@ -1,4 +1,5 @@
 import { FileSystemError, type DirEntry, type FileContent, type FileSystemPort, type SearchQuery, type SearchResult } from '@mittr/core';
+import type { RemovePort } from './checkpoints';
 import type { BufferPort } from './ports';
 
 /**
@@ -8,7 +9,7 @@ import type { BufferPort } from './ports';
  * editor holding text from outside the workspace can never get around the workspace boundary.
  * This is the only place that knows about editors. Searching reads the disk, not the editors.
  */
-export class OverlayFileSystem implements FileSystemPort {
+export class OverlayFileSystem implements FileSystemPort, RemovePort {
 	constructor(
 		private readonly base: FileSystemPort,
 		private readonly buffers: BufferPort
@@ -54,5 +55,21 @@ export class OverlayFileSystem implements FileSystemPort {
 		if (outcome === 'not_open') {
 			return this.base.write(path, text, expect);
 		}
+	}
+
+	/**
+	 * Only undo deletes, and only a file the assistant created. A file an editor holds must still have the
+	 * text the assistant left, unsaved changes included, or the user's text would be lost with it.
+	 */
+	async remove(path: string, expect: string): Promise<void> {
+		const open = this.buffers.get(path);
+		if (open !== undefined && open !== expect) {
+			throw new FileSystemError('changed', `${path} is not as it was when the change was made.`);
+		}
+		const base = this.base as Partial<RemovePort>;
+		if (!base.remove) {
+			throw new FileSystemError('failed', `Could not delete ${path}.`);
+		}
+		return base.remove(path, expect);
 	}
 }

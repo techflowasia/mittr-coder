@@ -4,6 +4,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import type { PanelState, PendingRequest } from '@mittr/protocol';
+import { CheckpointStore } from '../checkpoints';
 import { systemPromptFor } from '../modes';
 import { ChatController, type ControllerDeps } from '../controller';
 import { KeyStore } from '../keys';
@@ -106,10 +107,12 @@ function describeTranscript(state: PanelState): string[] {
 			const files = new CurrentWorkspaceFileSystem(() => dir, () => ({ get: () => undefined, replace: async () => 'not_open' as const }));
 			// The host's environment holds a canary that a command must never see; the terminal drops it.
 			const terminal = new CurrentWorkspaceTerminal(() => dir, { PATH: process.env.PATH, HOME: process.env.HOME, LIVE_SECRET_CANARY: canary });
+			const checkpointStore = new CheckpointStore(() => `cp-${crypto.randomBytes(3).toString('hex')}`);
 			return rig({
+				checkpoints: { store: checkpointStore, files },
 				tools: createWorkspaceTools(files, new FakeDiagnostics([{ path: 'src/calc.ts', line: 7, column: 14, severity: 'error', message: "Cannot find name 'totlaPrice'. Did you mean 'totalPrice'?", source: 'ts', code: '2304' }])),
 				mentions: { files: { list: async () => ({ paths: ['mentioned/code.txt', 'notes/marker.txt'], incomplete: false }) }, fs: files },
-				changeTools: [...createEditTools(files), createCommandTool(terminal)],
+				changeTools: [...createEditTools(checkpointStore.wrap(files)), createCommandTool(terminal)],
 				workspaceFolder: () => dir,
 				systemPrompt: systemPromptFor,
 				...(autoApprove ? { autoApprove: { settings: () => ({ ...AUTO_APPROVE_OFF, ...autoApprove }), trusted: () => true } } : {}),
@@ -338,6 +341,26 @@ function describeTranscript(state: PanelState): string[] {
 			assert.ok(!lines.some((l) => l.startsWith('ERROR')), lines.join('\n'));
 			assert.strictEqual(fs.readFileSync(path.join(dir, 'greeting.txt'), 'utf8'), 'Hello, mode\nSecond line\n', 'Architect cannot change the file');
 			assert.strictEqual(panel.last().pending, undefined);
+		});
+
+		test('after the real model edits a file, undo puts the file back exactly and the next message tells the assistant', async function () {
+			const { controller, panel } = withTools({ editFile: true });
+			await controller.handle({ type: 'send', text: 'Use the edit_file tool to change "Hello, world" to "Hello, undo" in the file greeting.txt. Do not change anything else.' });
+			const checkpoint = panel.last().checkpoint;
+			if (!checkpoint) {
+				console.warn('The model never edited the file in this run.');
+				return this.skip();
+			}
+			assert.deepStrictEqual(checkpoint.files, [{ path: 'greeting.txt', action: 'restore' }]);
+			assert.strictEqual(fs.readFileSync(path.join(dir, 'greeting.txt'), 'utf8'), 'Hello, undo\nSecond line\n');
+			await controller.handle({ type: 'undo_changes', id: checkpoint.id });
+			assert.strictEqual(fs.readFileSync(path.join(dir, 'greeting.txt'), 'utf8'), 'Hello, world\nSecond line\n');
+			assert.strictEqual(panel.last().checkpoint, undefined);
+			await controller.handle({ type: 'send', text: 'Without changing anything: was your change to greeting.txt undone? Answer yes or no, and name the file.' });
+			const lines = describeTranscript(panel.last());
+			console.log(lines.join('\n'));
+			assert.ok(!lines.some((l) => l.startsWith('ERROR')), lines.join('\n'));
+			assert.ok(/yes/i.test(lines[lines.length - 1]) && lines[lines.length - 1].includes('greeting.txt'), lines.join('\n'));
 		});
 
 		test('the Phase 2 exit scenario: the assistant finds and fixes a bug so a failing test passes, with approved edits', async function () {

@@ -45,6 +45,7 @@ const valid: WebviewToHost[] = [
 	{ type: 'mention_search', id: 0, query: '' },
 	{ type: 'mention_add', path: 'src/app.ts' },
 	{ type: 'mention_remove', path: 'src/app.ts' },
+	{ type: 'undo_changes', id: 'cp-1' },
 ];
 
 for (const message of valid) {
@@ -98,6 +99,9 @@ const invalid: Array<[string, unknown]> = [
 	['mention_add with an empty path', { type: 'mention_add', path: '' }],
 	['mention_add with a non-text path', { type: 'mention_add', path: 5 }],
 	['mention_remove with a null path', { type: 'mention_remove', path: null }],
+	['undo_changes without an id', { type: 'undo_changes' }],
+	['undo_changes with an empty id', { type: 'undo_changes', id: '' }],
+	['undo_changes with a number id', { type: 'undo_changes', id: 3 }],
 ];
 
 for (const [name, raw] of invalid) {
@@ -321,6 +325,7 @@ test('mention messages keep only their known fields', () => {
 	assert.deepStrictEqual(parseWebviewMessage({ type: 'mention_search', id: 2, query: 'x', limit: 9999 }), { type: 'mention_search', id: 2, query: 'x' });
 	assert.deepStrictEqual(parseWebviewMessage({ type: 'mention_add', path: 'a.ts', content: 'secret' }), { type: 'mention_add', path: 'a.ts' });
 	assert.deepStrictEqual(parseWebviewMessage({ type: 'mention_remove', path: 'a.ts', all: true }), { type: 'mention_remove', path: 'a.ts' });
+	assert.deepStrictEqual(parseWebviewMessage({ type: 'undo_changes', id: 'cp-1', force: true }), { type: 'undo_changes', id: 'cp-1' });
 });
 
 test('mention results survive JSON unchanged', () => {
