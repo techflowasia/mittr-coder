@@ -26,6 +26,7 @@ import {
 } from './context';
 import { resolveContextWindow, resolveMaxSteps } from './agent-config';
 import { filterTools } from './modes';
+import { CheckpointStore, describeUndo, undoNote, type CheckpointFiles } from './checkpoints';
 import { describeCondense } from './condense-notice';
 import { KeyStore, redactKey } from './keys';
 import { PendingInteractions } from './pending';
@@ -65,6 +66,11 @@ export interface ControllerDeps {
 	 * read tools use, so a mentioned file is read the way a tool would read it. Without it nothing can be mentioned.
 	 */
 	mentions?: { files: FileListPort; fs: FileSystemPort };
+	/**
+	 * What the assistant changed, kept so the newest reply can be undone. `files` is the file system undo writes
+	 * through (the same one the tools use); the tools must be given `store.wrap(files)` so their writes are noted.
+	 */
+	checkpoints?: { store: CheckpointStore; files: CheckpointFiles };
 	/** The clock, replaceable in tests. */
 	now?: () => number;
 	/** The folder commands run in, shown on the approval card. The host knows it; the assistant does not. */
@@ -114,6 +120,10 @@ export class ChatController {
 	private mentions: string[] = [];
 	/** What the assistant may do. Set by the user only, and only while no reply runs. */
 	private mode: ModeId = 'code';
+	/** A command ran in the reply in progress, so the bar can say that undo does not reverse it. */
+	private commandRan = false;
+	/** What the user's undo did, to tell the assistant once with the next message. */
+	private undoNote: string | undefined;
 	/** Why the last mention was refused, shown with the context notice. */
 	private mentionNotice: string | undefined;
 	/** A message is being started or a turn is running: a second send waits. */
@@ -229,6 +239,9 @@ export class ChatController {
 				this.mentionNotice = undefined;
 				await this.pushState();
 				return;
+			case 'undo_changes':
+				await this.undoChanges(message.id);
+				return;
 			case 'auto_approve':
 				// Pausing only ever makes the tab ask more; resuming returns to what the user's settings say.
 				this.policy.paused = message.paused;
@@ -250,6 +263,7 @@ export class ChatController {
 
 	dispose(): void {
 		this.disposed = true;
+		this.clearCheckpoints();
 		this.abort?.abort();
 		this.interactions.cancelAll();
 		// A turn that is still ending saves, then clears, itself; otherwise the conversation is saved now.
@@ -305,7 +319,10 @@ export class ChatController {
 		this.mentions = [];
 		this.mentionNotice = undefined;
 		const attachments = [...context, ...mentioned.attachments];
-		const composed = composeMessage(text, attachments);
+		// What an undo did is told to the assistant once, in the host's own words.
+		const note = this.undoNote;
+		this.undoNote = undefined;
+		const composed = note ? `${composeMessage(text, attachments)}\n\n<editor_note>\n${note}\n</editor_note>` : composeMessage(text, attachments);
 		const userItem: TranscriptItem = {
 			kind: 'message',
 			message: { id: this.newId(), role: 'user', content: text },
@@ -325,6 +342,8 @@ export class ChatController {
 
 		const apiKey = resolved.apiKey;
 		const turnMode = this.mode;
+		this.commandRan = false;
+		this.deps.checkpoints?.store.begin();
 		this.turnMaxSteps = resolveMaxSteps(this.deps.settings);
 		const session = new ChatSession({
 			provider: resolved.provider,
@@ -346,6 +365,10 @@ export class ChatController {
 			const messageText = redactKey(error instanceof Error ? error.message : String(error), apiKey);
 			this.transcript.push({ kind: 'error', id: this.newId(), text: messageText });
 		} finally {
+			// Whatever ended the reply, the changes it made are kept so they can be undone.
+			if (this.deps.checkpoints?.store.end(this.commandRan) === 'too_large') {
+				this.transcript.push({ kind: 'notice', id: this.newId(), text: 'The changes in this reply are too large to undo.' });
+			}
 			this.running = false;
 			this.abort = undefined;
 			// A card must never stay "running" once the turn is over, whatever ended it.
@@ -403,6 +426,9 @@ export class ChatController {
 			}
 			case 'tool_call':
 				this.transcript = applyToolEvent(this.transcript, event);
+				if (event.call.name === 'run_command') {
+					this.commandRan = true;
+				}
 				// Remember a read of a secret-looking file, so what it returned is never written to disk.
 				if (event.call.name === 'read_file' && isSecretFileName(String((event.call.input as { path?: unknown } | undefined)?.path ?? ''))) {
 					this.secretCalls.add(event.call.id);
@@ -503,6 +529,7 @@ export class ChatController {
 		this.mentions = [];
 		this.mentionNotice = undefined;
 		this.mode = 'code';
+		this.clearCheckpoints();
 		this.setupIssue = undefined;
 		this.toggles = { fileEnabled: true, selectionEnabled: true };
 		await this.pushState();
@@ -538,6 +565,28 @@ export class ChatController {
 			this.mentions.push(checked.path);
 			this.mentionNotice = undefined;
 		}
+		await this.pushState();
+	}
+
+	/** The changes of the replies so far and the note for the assistant are forgotten: the conversation they belong to is gone. */
+	private clearCheckpoints(): void {
+		this.deps.checkpoints?.store.clear();
+		this.undoNote = undefined;
+	}
+
+	/** Takes back the newest reply's changes for the user, only between replies and only for the checkpoint the chat showed. */
+	private async undoChanges(id: string): Promise<void> {
+		const c = this.deps.checkpoints;
+		if (!c || this.running || this.starting) {
+			return;
+		}
+		const report = await c.store.undo(id, c.files);
+		if (!report) {
+			return;
+		}
+		this.transcript.push({ kind: 'notice', id: this.newId(), text: describeUndo(report) });
+		this.undoNote = undoNote(report);
+		this.dirty = true;
 		await this.pushState();
 	}
 
@@ -638,6 +687,7 @@ export class ChatController {
 		this.createdAt = loaded.value.createdAt;
 		this.title = loaded.value.title;
 		this.mode = loaded.value.mode ?? 'code';
+		this.clearCheckpoints();
 		this.secretCalls = new Set();
 		this.dirty = false;
 		this.historyOpen = false;
@@ -686,6 +736,8 @@ export class ChatController {
 		const open = this.interactions.current();
 		const pending = open ? structuredClone(open) : undefined;
 		const kinds = this.policy.kinds();
+		// Between replies only: the chat gets paths and actions, never the text the checkpoint holds.
+		const checkpoint = this.running ? undefined : this.deps.checkpoints?.store.view();
 		return {
 			transcript: this.transcript.map((item) =>
 				item.kind === 'message' ? { ...item, message: { ...item.message } } : { ...item }
@@ -700,6 +752,7 @@ export class ChatController {
 			contextNotice: [offer.notice, this.mentionNotice].filter((n): n is string => !!n).join(' ') || undefined,
 			mentions: [...this.mentions],
 			mode: this.mode,
+			...(checkpoint ? { checkpoint } : {}),
 			...(pending ? { pending } : {}),
 			...(kinds.length > 0 ? { autoApprove: { kinds, paused: this.policy.paused } } : {}),
 			...(this.historyOpen ? { history: { entries, enabled: this.savingOn(), ...(this.historyError ? { error: this.historyError } : {}) } } : {}),

@@ -304,6 +304,66 @@ suite('NodeFileSystem', () => {
 		}
 	});
 
+	suite('remove (undo of a created file)', () => {
+		const code = (c: string) => (e: FileSystemError) => e instanceof FileSystemError && e.code === c;
+		const exists = (relative: string) => fs.existsSync(path.join(ws.root, ...relative.split('/')));
+
+		test('deletes a plain file whose text is still what was expected', async () => {
+			ws.write('notes/plan.md', 'plan');
+			await nfs.remove('notes/plan.md', 'plan');
+			assert.strictEqual(exists('notes/plan.md'), false);
+		});
+
+		test('refuses and keeps the file when its text is not what was expected', async () => {
+			ws.write('a.txt', 'plan plus the user\'s own lines');
+			await assert.rejects(nfs.remove('a.txt', 'plan'), code('changed'));
+			assert.strictEqual(exists('a.txt'), true);
+		});
+
+		test('a file that is gone is reported as not found', async () => {
+			await assert.rejects(nfs.remove('gone.txt', 'x'), code('not_found'));
+		});
+
+		test('a path outside the workspace is refused', async () => {
+			await assert.rejects(nfs.remove('../outside/secret.txt', 'TOP SECRET OUTSIDE'), code('outside_workspace'));
+			assert.strictEqual(fs.existsSync(path.join(ws.outside, 'secret.txt')), true);
+		});
+
+		test('a folder is never deleted', async () => {
+			ws.write('dir/a.txt', 'x');
+			await assert.rejects(nfs.remove('dir', ''), code('changed'));
+			assert.strictEqual(exists('dir/a.txt'), true);
+		});
+
+		test('a link is never followed or deleted, even one that points at a file with the expected text', async function () {
+			ws.write('real.txt', 'plan');
+			if (!ws.link('link.txt', path.join(ws.root, 'real.txt'))) {
+				return this.skip();
+			}
+			await assert.rejects(nfs.remove('link.txt', 'plan'), code('changed'));
+			assert.strictEqual(exists('real.txt'), true);
+			assert.strictEqual(fs.lstatSync(path.join(ws.root, 'link.txt')).isSymbolicLink(), true);
+		});
+
+		test('a file reached through a link above it is refused, and the file outside is untouched', async function () {
+			if (!ws.link('via', ws.outside)) {
+				return this.skip();
+			}
+			await assert.rejects(nfs.remove('via/secret.txt', 'TOP SECRET OUTSIDE'), code('outside_workspace'));
+			assert.strictEqual(fs.existsSync(path.join(ws.outside, 'secret.txt')), true);
+		});
+
+		test('binary content is not deleted', async () => {
+			ws.write('b.bin', Buffer.from([0, 1, 2]));
+			await assert.rejects(nfs.remove('b.bin', '\u0000\u0001\u0002'), code('changed'));
+			assert.strictEqual(exists('b.bin'), true);
+		});
+
+		test('with no folder open it says so', async () => {
+			await assert.rejects(noWorkspaceFileSystem().remove('a', 'b'), code('no_workspace'));
+		});
+	});
+
 	suite('through the read tools', () => {
 		const use = async (port: FileSystemPort, name: string, input: unknown) =>
 			prepareCall(new ToolRegistry(createReadTools(port)), { id: 'c', name, input }).run({ signal: new AbortController().signal });

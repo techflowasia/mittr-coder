@@ -11,6 +11,7 @@ import {
 	type SearchQuery,
 	type SearchResult,
 } from '@mittr/core';
+import type { RemovePort } from './checkpoints';
 
 export interface NodeFileSystemOptions {
 	/** Files larger than this are skipped by search. */
@@ -40,11 +41,11 @@ function isInside(root: string, candidate: string): boolean {
 }
 
 /** A file system for when no workspace folder is open: every call says so. */
-export function noWorkspaceFileSystem(): FileSystemPort {
+export function noWorkspaceFileSystem(): FileSystemPort & RemovePort {
 	const fail = async (): Promise<never> => {
 		throw new FileSystemError('no_workspace', 'No workspace is open.');
 	};
-	return { read: fail, list: fail, search: fail, write: fail };
+	return { read: fail, list: fail, search: fail, write: fail, remove: fail };
 }
 
 /**
@@ -53,7 +54,7 @@ export function noWorkspaceFileSystem(): FileSystemPort {
  * content is flagged, and `.gitignore` files (the root's and nested ones) hide ignored entries and `.git`.
  * Not supported: global excludes and `.git/info/exclude`. Search does not follow links at all.
  */
-export class NodeFileSystem implements FileSystemPort {
+export class NodeFileSystem implements FileSystemPort, RemovePort {
 	private realRoot: string | undefined;
 	private readonly maxSearchFileBytes: number;
 	private readonly maxSearchFiles: number;
@@ -215,6 +216,43 @@ export class NodeFileSystem implements FileSystemPort {
 				throw error;
 			}
 			throw new FileSystemError('failed', `Could not write ${relative}.`);
+		}
+	}
+
+	/**
+	 * Deletes a file the assistant created, only if it is a plain file inside the workspace (a link is never
+	 * followed or deleted) whose text is still exactly `expect`. Not part of the core port: no tool can reach it.
+	 * A small window remains between the check and the delete.
+	 */
+	async remove(relative: string, expect: string): Promise<void> {
+		const realRoot = await this.getRealRoot();
+		const lexical = path.resolve(realRoot, ...relative.split('/').filter((s) => s !== ''));
+		if (!isInside(realRoot, lexical)) {
+			throw new FileSystemError('outside_workspace', `${relative} is outside the workspace.`);
+		}
+		const changed = new FileSystemError('changed', `${relative} is not as it was when the change was made.`);
+		try {
+			const stat = await fsp.lstat(lexical).catch((error: NodeJS.ErrnoException) => {
+				throw error.code === 'ENOENT' || error.code === 'ENOTDIR' ? new FileSystemError('not_found', `Not found: ${relative}`) : error;
+			});
+			if (!stat.isFile()) {
+				throw changed;
+			}
+			const real = await this.resolve(relative);
+			if (real !== lexical) {
+				// Something above the file is a link: the file is not where the assistant put it.
+				throw changed;
+			}
+			const bytes = await fsp.readFile(real);
+			if (looksBinary(bytes) || !Buffer.from(bytes.toString('utf8'), 'utf8').equals(bytes) || bytes.toString('utf8') !== expect) {
+				throw changed;
+			}
+			await fsp.unlink(real);
+		} catch (error) {
+			if (error instanceof FileSystemError) {
+				throw error;
+			}
+			throw new FileSystemError('failed', `Could not delete ${relative}.`);
 		}
 	}
 

@@ -278,3 +278,39 @@ suite('EditorBuffers (open documents)', () => {
 		assert.strictEqual(new EditorBuffers(dir).get('missing.ts'), undefined);
 	});
 });
+
+suite('OverlayFileSystem remove (undo of a created file)', () => {
+	class Removable extends FakeFileSystem {
+		removed: string[] = [];
+		async remove(path: string, expect: string): Promise<void> {
+			if (this.text(path) !== expect) {
+				throw new FileSystemError('changed', 'changed');
+			}
+			this.removed.push(path);
+		}
+	}
+
+	test('a file no editor holds goes to the disk adapter', async () => {
+		const disk = new Removable({ files: { 'new.txt': 'text' } });
+		await new OverlayFileSystem(disk, new FakeBuffers({})).remove('new.txt', 'text');
+		assert.deepStrictEqual(disk.removed, ['new.txt']);
+	});
+
+	test('an editor that holds more than the assistant wrote blocks the delete, so the user\'s text is not lost', async () => {
+		const disk = new Removable({ files: { 'new.txt': 'text' } });
+		await assert.rejects(new OverlayFileSystem(disk, new FakeBuffers({ 'new.txt': 'text and unsaved lines' })).remove('new.txt', 'text'), (e: unknown) => e instanceof FileSystemError && e.code === 'changed');
+		assert.deepStrictEqual(disk.removed, []);
+	});
+
+	test('an editor that holds exactly what the assistant wrote does not block it', async () => {
+		const disk = new Removable({ files: { 'new.txt': 'text' } });
+		await new OverlayFileSystem(disk, new FakeBuffers({ 'new.txt': 'text' })).remove('new.txt', 'text');
+		assert.deepStrictEqual(disk.removed, ['new.txt']);
+	});
+
+	test('a disk adapter that cannot delete makes the delete fail instead of doing anything', async () => {
+		const disk = new FakeFileSystem({ files: { 'new.txt': 'text' } });
+		await assert.rejects(new OverlayFileSystem(disk, new FakeBuffers({})).remove('new.txt', 'text'), (e: unknown) => e instanceof FileSystemError && e.code === 'failed');
+		assert.strictEqual(disk.text('new.txt'), 'text');
+	});
+});

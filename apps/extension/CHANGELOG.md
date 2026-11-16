@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added
+
+- **Undo the assistant's changes.** After a reply that changed files, a bar lists them and offers **Undo**: edited files get their earlier text back and files the assistant created are deleted. A file you changed afterwards is never overwritten (it is left alone and named; the rest is still undone). It works newest reply first, between replies only; open files are restored through the editor so you can redo; the assistant is told what was undone. Commands are not undone. Changes are kept in memory only (the last 10 replies) and are gone after New chat, opening a conversation, or closing the tab.
+
 ## [0.3.0] - 2026-11-16
 
 Phase 3 (agentic): history was in 0.2.0; this release adds modes, `@file` mentions, diagnostics and context condensing.

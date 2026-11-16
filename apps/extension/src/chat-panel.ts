@@ -2,6 +2,7 @@ import * as path from 'path';
 import * as vscode from 'vscode';
 import { createCommandTool, createEditTools } from '@mittr/core';
 import type { HostToWebview, ProviderId } from '@mittr/protocol';
+import { CheckpointStore } from './checkpoints';
 import { systemPromptFor } from './modes';
 import { PANEL_TITLE, WAITING_MESSAGE, shouldNotify, waitingTitle } from './attention';
 import { ChatController } from './controller';
@@ -66,6 +67,8 @@ export class ChatPanel {
 			workspaceRoot,
 			(root) => new EditorBuffers(root)
 		);
+		const checkpoints = new CheckpointStore(() => `cp-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`);
+		const recorded = checkpoints.wrap(files);
 		this.controller = new ChatController({
 			panel: { post, waiting: (count: number) => this.onWaiting(count) },
 			keys,
@@ -80,7 +83,8 @@ export class ChatPanel {
 			}),
 			tools: createWorkspaceTools(files, diagnosticsAdapter(workspaceRoot)),
 			mentions: { files: new WorkspaceFileLister(workspaceRoot), fs: files },
-			changeTools: [...createEditTools(files), ...(commandsSupported() ? [createCommandTool(new CurrentWorkspaceTerminal(workspaceRoot))] : [])],
+			changeTools: [...createEditTools(recorded), ...(commandsSupported() ? [createCommandTool(new CurrentWorkspaceTerminal(workspaceRoot))] : [])],
+			checkpoints: { store: checkpoints, files },
 			workspaceFolder: workspaceRoot,
 			systemPrompt: systemPromptFor,
 		});
