@@ -1,0 +1,28 @@
+{
+  "name": "@mittr/cli",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Command-line host for Mittr Coder: the same assistant as the editor extension, in a terminal. Not published.",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "bin": {
+    "mittr": "dist/bin.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node -e \"require('fs').chmodSync('dist/bin.js', 0o755)\"",
+    "check-types": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint src",
+    "test": "mocha --ui tdd \"dist/**/*.test.js\""
+  },
+  "dependencies": {
+    "@mittr/core": "workspace:*",
+    "@mittr/host": "workspace:*",
+    "@mittr/protocol": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/mocha": "^10.0.10",
+    "@types/node": "24.x",
+    "mocha": "^11.7.5",
+    "typescript": "^6.0.3"
+  }
+}

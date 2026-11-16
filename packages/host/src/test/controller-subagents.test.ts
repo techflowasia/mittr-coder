@@ -153,4 +153,13 @@ suite('Sub-agents in the controller', () => {
 			await controller.handle({ type: 'new_chat' });
 		}
 	});
+
+	test('a host without diagnostics tells neither the assistant nor the sub-agent about them', async () => {
+		const noDiagnostics = { tools: new ToolRegistry(createReadTools(new FakeFileSystem({ files: {} }))) };
+		const { controller, shared } = rig([[{ toolCall: { name: 'delegate', input: { task: 'look' }, id: 'd1' } }], [{ text: 'nothing' }], [{ text: 'done' }]], noDiagnostics);
+		await send(controller, 'delegate it');
+		assert.doesNotMatch(shared.requests[0].system ?? '', /diagnostic/i);
+		assert.ok(!tools(shared, 0).includes('get_diagnostics'));
+		assert.doesNotMatch(shared.requests[1].system ?? '', /diagnostic/i);
+	});
 });

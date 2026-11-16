@@ -24,7 +24,7 @@ mittr-coder/
 │  ├─ host/            # host logic with no editor: controller, modes, checkpoints, history, mentions, MCP host (src/);
 │  │                   # Node adapters for files, commands, history, MCP (src/node/). Must not import vscode
 │  ├─ server/          # not built yet (Phase 5): Hono app exposing core over HTTP/SSE
-│  └─ cli/             # not built yet (Phase 5): terminal host
+│  └─ cli/             # terminal host (`mittr`): config, trust, renderer, REPL and one-shot mode over packages/host
 ├─ apps/
 │  ├─ extension/       # VS Code host: activation, webview panel, VS Code adapters (everything else comes from packages/host)
 │  └─ webview-ui/      # React + Vite chat UI, runs inside the webview
@@ -36,7 +36,8 @@ Dependency direction is one-way:
 ```
 webview-ui ───────────────────────────► protocol
 extension ─► host ─► core ─────────────► protocol
-(cli, server later) ─► host
+cli ─► host
+(server later) ─► host
 ```
 
 `protocol` has no dependencies on other packages. `core` depends only on `protocol`. `host` depends on `core` and `protocol`, and is layered inside: everything in `src/` outside `src/node/` uses only ports and the shared packages (no Node built-ins, no `vscode`), so a host that is not VS Code supplies its own adapters and reuses it all; `src/node/` holds the Node adapters. A test (`layering.test.ts`) and an ESLint rule keep this true. `extension` adds only what is VS Code specific.
@@ -130,6 +131,18 @@ React + Vite, built to fixed file names (`index.js`, `index.css`) in `apps/exten
 
 The UI talks only via `postMessage` using the `protocol` types (`WebviewToHost`, `HostToWebview`; inbound messages are validated by `parseWebviewMessage`), so the same UI can later talk to `server` over SSE. The guards are hand-written for now; revisit zod when the message set grows in Phase 2.
 
+### 3.5a Command-line host (`packages/cli`)
+
+`mittr` (macOS and Linux) drives the same `ChatController` as the extension, in a terminal: an interactive session (a line prompt with slash commands) or one shot (`mittr -p "prompt"`). The terminal sends the same messages the webview sends and a `Renderer` (the controller's `PanelPort`) prints what comes back. The renderer prints each thing once: the assistant's words as they stream, each tool call when it starts and ends (a sub-agent's indented), and every notice, error and request when it first appears in a state; opening a saved conversation prints its transcript. The files:
+
+- `config.ts`, `env-secrets.ts`, `trust.ts` — settings come from one user-level file (`~/.config/mittr/config.json`) that the CLI only reads, through the same validators the extension uses (an `inspect`-shaped shim); a file that is not a regular file owned by the user or that others can write is refused. API keys come only from environment variables (`ANTHROPIC_API_KEY`; `OPENAI_API_KEY` or the variable named by `openaiCompatible.apiKeyEnv`), never stored. A folder is trusted when its real path is in `trusted.json` (a first-run question, or `--trust` for one run); in an untrusted folder auto-approve, MCP servers and saved history are off, as in the extension.
+- `sanitize.ts` — terminal safety: `stripControl` (and a streaming version that holds back a half-arrived escape sequence) removes escape sequences, control characters and direction overrides from everything the model, a file, a tool result or a server can influence; `visible` shows unprintable characters as `\uXXXX` in approvals and questions so nothing a user approves is hidden.
+- `repl.ts`, `lines.ts` — the prompts and commands. An approval shows the same details as the editor's card and asks `Approve? [y/N]` (only a typed y or yes approves; Enter, anything else, end of input, or Ctrl-C rejects); a question takes a number, text, or an empty line to decline. Commands: `/help /new /mode /model /add /drop /undo /history /open /stop /quit` (`//` sends a slash). Ctrl-C stops a running reply; at an idle prompt a second Ctrl-C leaves (exit 130).
+- `run.ts`, `session.ts` — wiring and lifecycle: no editor (no active-file chip; `/add` attaches explicit files, which the host re-checks), the overlay file system with no buffers, checkpoints for `/undo`, saved conversations under `$XDG_STATE_HOME/mittr/<hash of the folder>/` (owner-only), MCP servers over stdio. On exit and on SIGINT, SIGTERM and SIGHUP the reply is stopped, the conversation saved and every MCP server stopped.
+- One shot: the reply text on standard output and everything else on standard error; exit 0 when the reply completed, 1 on an error or an unfinished reply, 2 for bad usage, 130 after Ctrl-C. With no terminal, a request for approval is rejected (only the user's own auto-approve settings in a trusted folder approve anything); `-p -` reads the prompt from standard input.
+
+Host differences: the prompt names only offered tools (`systemPromptFor(mode, { diagnostics: false })`, and the sub-agent prompt too), because there is no editor to report problems. Not built: Windows, a full-screen UI, `@` completion, diagnostics, a keychain, publishing the package.
+
 ### 3.6 Server (`packages/server`, Hono)
 
 Wraps `core` behind HTTP:
@@ -138,7 +151,7 @@ Wraps `core` behind HTTP:
 - `GET /sessions/:id/events` (SSE)
 - `POST /approvals/:id`
 
-In the MVP the extension can call `core` directly in-process, so the server is **not on the critical path**. It exists so CLI and web hosts reuse the same contract. It binds to `127.0.0.1` only, with a per-launch token.
+In the MVP the extension can call `core` directly in-process, so the server is **not on the critical path**. It exists so web hosts reuse the same contract (the CLI uses `packages/host` in process and does not need it). It binds to `127.0.0.1` only, with a per-launch token.
 
 ## 4. Data flow (one user turn)
 
@@ -209,7 +222,7 @@ Introduce through `AgentRuntime` so the host does not change:
 | **2 — Tools & editing** | Tool registry, read/search tools, `edit_file`/`write_file` with diff + approval, `run_command` with approval, step limit, cancel | The agent completes "fix this failing test" with approved edits. **Status:** done, five changes merged and archived; specs synced to `openspec/specs/`. Tool-call plumbing for both providers, the agent loop with step limit and cancellation, the read tools; the approval flow, asking before reading a secret-looking file, and `ask_user`; `edit_file` and `write_file` with diffs; `run_command` for macOS and Linux; opt-in auto-approve settings. A live test with each provider runs the exit scenario (a failing test the assistant finds, fixes with approved edits, and confirms by running it). Summary, safeguards, known limits: [phase-2-tools-and-editing.md](phase-2-tools-and-editing.md) |
 | **3 — Agentic** | Modes (Code/Architect/Debug), context condensing, history persistence, `@file` mentions, diagnostics tool | Multi-step tasks run reliably across a long session. **Status:** done, four changes merged and archived; summary, safeguards, known limits: [phase-3-agentic.md](phase-3-agentic.md). The changes: `add-history-persistence` (done: conversations are saved per workspace and can be opened again), `add-context-condensing` (done: a long conversation is shortened and summarized before it overflows, and the user is told), `add-mentions-and-diagnostics` (done: `@file` mentions and the `get_diagnostics` tool), `add-modes` (done: Code, Architect and Debug modes enforced by the tool set) |
 | **4 — Multi-agent & MCP** | Sub-agents, MCP client, checkpoints/rollback (Mastra runtime deferred until a loop limitation needs it) | Orchestrator delegates to sub-agents; MCP tools usable. **Status:** done, three changes merged and archived: `add-checkpoints` (the newest reply's file changes can be undone), `add-sub-agents` (a read-only sub-agent returns a summary), `add-mcp-client` (the user's stdio MCP servers, every call asked). The Mastra runtime was not adopted. Summary, safeguards, known limits: [phase-4-multi-agent-and-mcp.md](phase-4-multi-agent-and-mcp.md) |
-| **5 — Other hosts** | Hono server, CLI, web UI | Same `core` runs outside VS Code |
+| **5 — Other hosts** | Host package, CLI, Hono server, web UI | Same `core` runs outside VS Code. **Status:** in progress: `extract-host-package` (done: the editor-free host logic is in `packages/host`), `add-cli` (done: the `mittr` terminal host, see 3.5a), then the server and the web UI |
 
 Phases 1–2 are the MVP, and they are complete: a single-agent assistant that reads the project, edits files, and runs commands with the user's approval (see [phase-2-tools-and-editing.md](phase-2-tools-and-editing.md)). Phase 3 (agentic: history, condensing, mentions and diagnostics, modes) and Phase 4 (checkpoints, sub-agents, MCP client) are complete too; see [phase-3-agentic.md](phase-3-agentic.md) and [phase-4-multi-agent-and-mcp.md](phase-4-multi-agent-and-mcp.md). Phase 5 (other hosts) is next.
 

@@ -13,6 +13,7 @@ See [docs/architecture.md](docs/architecture.md) for the design and phased plan.
 | [apps/extension](apps/extension) | VS Code extension (published artifact) |
 | [packages/protocol](packages/protocol) | Shared message/event types |
 | [apps/webview-ui](apps/webview-ui) | React + Vite chat UI shown in the Mittr Code tab (built into the extension) |
+| [packages/cli](packages/cli) | The `mittr` command: the same assistant in a terminal (interactive or one shot). macOS and Linux; not published yet |
 | [packages/host](packages/host) | Host logic with no editor (chat controller, modes, checkpoints, history, mentions, MCP host) plus Node adapters in `src/node`. Must not import `vscode` |
 | [packages/core](packages/core) | Host-agnostic agent core (ports, provider interface, agent loop, tools). Must not import `vscode` |
 
@@ -32,6 +33,17 @@ Build the installable package:
 pnpm run package
 cd apps/extension && npx @vscode/vsce package --no-dependencies
 ```
+
+## Using the CLI
+
+```sh
+pnpm run build:libs && pnpm --filter @mittr/cli run build
+export ANTHROPIC_API_KEY=...                  # keys come from the environment only
+node packages/cli/dist/bin.js                 # an interactive session in the current folder
+node packages/cli/dist/bin.js -p "explain this folder"   # one shot
+```
+
+Settings are read from `~/.config/mittr/config.json` (the CLI never writes it, and refuses a file that other users can write): `provider`, `model`, `anthropic.baseUrl`, `openaiCompatible.baseUrl`, `openaiCompatible.apiKeyEnv`, `maxSteps`, `contextWindow`, `history.enabled`, `autoApprove.*` and `mcp.servers`, with the same meaning as the extension's settings. A folder must be trusted (a first-run question; `--trust` for one run only) before auto-approve, MCP servers or saved history apply. Everything printed is cleaned of terminal escape sequences. Approvals are asked as `Approve? [y/N]` and anything but y or yes rejects. In one-shot mode with no terminal, anything that needs your approval is rejected; the answer is on standard output and everything else on standard error. Commands in a session: `/help /new /mode /model /add /drop /undo /history /open /stop /quit`. Run `mittr --help` for the options.
 
 ## Spec-driven workflow (OpenSpec)
 

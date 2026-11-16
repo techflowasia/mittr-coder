@@ -2,7 +2,7 @@ import * as assert from 'assert';
 import { ToolRegistry, createAskUserTool, createCommandTool, createDelegateTool, createDiagnosticsTool, createEditTools, createReadTools } from '@mittr/core';
 import { CollectingEventSink, FakeDiagnostics, FakeFileSystem, FakeProvider, FakeQuestions, FakeTerminal } from '@mittr/core/testing';
 import { MODE_IDS } from '@mittr/protocol';
-import { MODES, allowedToolNames, filterTools, systemPromptFor } from '../modes';
+import { MODES, SUB_AGENT_PROMPT, allowedToolNames, filterTools, subAgentPromptFor, systemPromptFor } from '../modes';
 
 const files = new FakeFileSystem({ files: {} });
 const all = () =>
@@ -78,5 +78,34 @@ suite('Modes', () => {
 			assert.match(prompt, /can be read only if the user approves that exact read/);
 			assert.ok(prompt.length < 4000, `${id} is ${prompt.length} characters`);
 		}
+	});
+
+	test('without diagnostics, the prompt of every mode names exactly the tools offered and says nothing about them', () => {
+		const without = () => new ToolRegistry(all().names().filter((n) => n !== 'get_diagnostics').map((n) => all().get(n)!));
+		for (const id of MODE_IDS) {
+			const offered = filterTools(without(), id).names();
+			const prompt = systemPromptFor(id, { diagnostics: false });
+			assert.ok(!offered.includes('get_diagnostics'));
+			for (const name of ALL_NAMES) {
+				assert.strictEqual(prompt.includes(name), offered.includes(name), `${id}: ${name}`);
+			}
+			assert.doesNotMatch(prompt, /diagnostic|editor's problems/i, id);
+			assert.match(prompt, /three tools that only read: read_file, list_files and search_files/);
+		}
+	});
+
+	test('with diagnostics, which is the default, the prompt is what it was', () => {
+		for (const id of MODE_IDS) {
+			assert.strictEqual(systemPromptFor(id), systemPromptFor(id, { diagnostics: true }));
+			assert.match(systemPromptFor(id), /four tools that only read: read_file, list_files, search_files and get_diagnostics/);
+		}
+		assert.match(systemPromptFor('debug'), /checking diagnostics/);
+	});
+
+	test('the prompt of a sub-agent names get_diagnostics only when the sub-agent has it', () => {
+		assert.strictEqual(subAgentPromptFor(), SUB_AGENT_PROMPT);
+		assert.match(SUB_AGENT_PROMPT, /read_file, list_files, search_files and get_diagnostics/);
+		assert.doesNotMatch(subAgentPromptFor(false), /diagnostics/i);
+		assert.match(subAgentPromptFor(false), /read_file, list_files and search_files/);
 	});
 });
