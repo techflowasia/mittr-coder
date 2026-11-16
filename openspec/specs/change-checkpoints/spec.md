@@ -1,7 +1,7 @@
 # change-checkpoints Specification
 
 ## Purpose
-TBD - created by archiving change add-checkpoints. Update Purpose after archive.
+Defines how the changes the assistant makes to files in a reply are remembered and taken back: what is recorded, what undo does and refuses, what the assistant is told afterwards, and how long checkpoints are kept, so that the user can undo the newest reply's file changes without ever overwriting a change made by someone else.
 
 ## Requirements
 
