@@ -53,7 +53,19 @@ export interface ToolResult {
 }
 
 /** What a request for the user's approval is about. */
-export type ApprovalKind = 'secret_read' | 'edit_file' | 'create_file' | 'run_command';
+export type ApprovalKind = 'secret_read' | 'edit_file' | 'create_file' | 'run_command' | 'mcp_call';
+
+/** What a call to a tool of an MCP server will send, as the host knows it. The server's own description is never part of it. */
+export interface McpCallView {
+	/** The name the user gave the server in their settings. */
+	server: string;
+	/** The tool's real name on the server. */
+	tool: string;
+	/** The arguments as pretty-printed JSON, cut when long. */
+	arguments: string;
+	/** The arguments were cut to fit. */
+	cut?: true;
+}
 
 /** Whether a change request edits an existing file or creates a new one. */
 export type ChangeKind = 'edit' | 'create';
@@ -98,6 +110,8 @@ export interface ApprovalRequest {
 	diff?: DiffView;
 	/** For a request to run a command: what runs and its time limit. */
 	command?: Omit<CommandView, 'folder'>;
+	/** For a call to a tool of an MCP server: where it goes and what it will send. */
+	mcp?: McpCallView;
 	/** A sub-agent is asking, not the assistant itself. Set by the host, never by anything the assistant wrote. */
 	subAgent?: true;
 }
@@ -232,6 +246,7 @@ export type PendingRequest =
 			change?: ChangeKind;
 			diff?: DiffView;
 			command?: CommandView;
+			mcp?: McpCallView;
 			/** A sub-agent is asking, not the assistant itself. */
 			subAgent?: true;
 	  }
@@ -276,6 +291,8 @@ export interface CheckpointView {
 	files: CheckpointFile[];
 	/** A command ran in the same reply. Undo does not reverse commands. */
 	commandRan: boolean;
+	/** A tool of an MCP server ran in the same reply. Undo does not reverse that either. */
+	mcpRan?: true;
 }
 
 /** One saved conversation, as the list shows it. */

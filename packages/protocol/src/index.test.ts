@@ -345,3 +345,17 @@ test('a result finds its card by call id and keeps the parent', () => {
 	const done = applyToolEvent(running, { type: 'tool_result', result: { callId: 'c2', ok: true, output: 'x' } });
 	assert.deepStrictEqual(done.map((i) => i.kind === 'tool' && [i.state, i.parentCallId]), [['done', 'c1']]);
 });
+
+test('an MCP call request carries the server, tool and arguments; the other requests do not', () => {
+	const request: ApprovalRequest = {
+		id: 'r1',
+		callId: 'c1',
+		kind: 'mcp_call',
+		risk: 'exec',
+		summary: 'MCP tracker: create_issue',
+		mcp: { server: 'tracker', tool: 'create_issue', arguments: '{\n  "title": "x"\n}', cut: true },
+	};
+	assert.deepStrictEqual(JSON.parse(JSON.stringify(request)).mcp, { server: 'tracker', tool: 'create_issue', arguments: '{\n  "title": "x"\n}', cut: true });
+	const plain: ApprovalRequest = { id: 'r2', callId: 'c2', kind: 'secret_read', risk: 'read', summary: 'Read .env', path: '.env' };
+	assert.strictEqual('mcp' in plain, false);
+});
