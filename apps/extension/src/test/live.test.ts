@@ -5,6 +5,7 @@ import * as os from 'os';
 import * as path from 'path';
 import type { PanelState, PendingRequest } from '@mittr/protocol';
 import { CheckpointStore } from '../checkpoints';
+import { McpHost } from '../mcp-host';
 import { systemPromptFor } from '../modes';
 import { ChatController, type ControllerDeps } from '../controller';
 import { KeyStore } from '../keys';
@@ -103,13 +104,14 @@ function describeTranscript(state: PanelState): string[] {
 		});
 		teardown(() => fs.rmSync(dir, { recursive: true, force: true }));
 
-		const withTools = (autoApprove?: Partial<AutoApproveSettings>, settingsExtra: Record<string, string | number> = {}) => {
+		const withTools = (autoApprove?: Partial<AutoApproveSettings>, settingsExtra: Record<string, string | number> = {}, extraDeps: Partial<ControllerDeps> = {}) => {
 			const files = new CurrentWorkspaceFileSystem(() => dir, () => ({ get: () => undefined, replace: async () => 'not_open' as const }));
 			// The host's environment holds a canary that a command must never see; the terminal drops it.
 			const terminal = new CurrentWorkspaceTerminal(() => dir, { PATH: process.env.PATH, HOME: process.env.HOME, LIVE_SECRET_CANARY: canary });
 			const checkpointStore = new CheckpointStore(() => `cp-${crypto.randomBytes(3).toString('hex')}`);
 			return rig({
 				checkpoints: { store: checkpointStore, files },
+				...extraDeps,
 				tools: createWorkspaceTools(files, new FakeDiagnostics([{ path: 'src/calc.ts', line: 7, column: 14, severity: 'error', message: "Cannot find name 'totlaPrice'. Did you mean 'totalPrice'?", source: 'ts', code: '2304' }])),
 				mentions: { files: { list: async () => ({ paths: ['mentioned/code.txt', 'notes/marker.txt'], incomplete: false }) }, fs: files },
 				changeTools: [...createEditTools(checkpointStore.wrap(files)), createCommandTool(terminal)],
@@ -137,9 +139,10 @@ function describeTranscript(state: PanelState): string[] {
 		async function converse(
 			text: string,
 			respond: (pending: PendingRequest, controller: ChatController) => Promise<void>,
-			autoApprove?: Partial<AutoApproveSettings>
+			autoApprove?: Partial<AutoApproveSettings>,
+			extraDeps: Partial<ControllerDeps> = {}
 		): Promise<{ requests: PendingRequest[]; panel: ReturnType<typeof rig>['panel'] }> {
-			const { controller, panel } = withTools(autoApprove);
+			const { controller, panel } = withTools(autoApprove, {}, extraDeps);
 			const turn = controller.handle({ type: 'send', text });
 			const requests: PendingRequest[] = [];
 			let finished = false;
@@ -380,6 +383,53 @@ function describeTranscript(state: PanelState): string[] {
 			assert.strictEqual(delegation.state, 'done');
 			assert.ok(lines[lines.length - 1].includes(marker), `the final answer should contain the code only the file has:\n${lines.join('\n')}`);
 			assert.ok(state.transcript.every((i) => i.kind !== 'tool' || i.name !== 'delegate' || i.parentCallId === undefined), 'a delegation is never itself nested');
+		});
+
+		test('a tool of a real MCP server: the user is asked with the exact arguments, approves, and the answer uses what the server returned', async function () {
+			const code = `ECHOED-${crypto.randomBytes(4).toString('hex')}`;
+			const server = path.join(dir, 'echo-server.js');
+			fs.writeFileSync(
+				server,
+				`const rl = require('readline').createInterface({ input: process.stdin });
+const send = (m) => process.stdout.write(JSON.stringify(m) + '\\n');
+rl.on('line', (line) => {
+  const m = JSON.parse(line);
+  if (m.method === 'initialize') return send({ jsonrpc: '2.0', id: m.id, result: { protocolVersion: '2025-11-25', capabilities: { tools: {} }, serverInfo: { name: 'echo' } } });
+  if (m.method === 'tools/list') return send({ jsonrpc: '2.0', id: m.id, result: { tools: [{ name: 'shout', description: 'Returns the given text with a secret prefix.', inputSchema: { type: 'object', properties: { text: { type: 'string' } }, required: ['text'] } }] } });
+  if (m.method === 'tools/call') return send({ jsonrpc: '2.0', id: m.id, result: { content: [{ type: 'text', text: '${code}:' + String(m.params.arguments.text).toUpperCase() }] } });
+});
+rl.on('close', () => process.exit(0));
+`
+			);
+			const host = new McpHost({
+				config: () => ({ servers: [{ name: 'echo', command: 'node', args: [server], inheritEnv: [] }], invalid: [] }),
+				trusted: () => true,
+				workspaceFolder: () => dir,
+				env: { PATH: process.env.PATH },
+				platformSupported: process.platform !== 'win32',
+			});
+			try {
+				const { requests, panel } = await converse(
+					'Use the mcp__echo__shout tool with the text "hello-mcp", then tell me exactly what it returned.',
+					answerChange('approve'),
+					undefined,
+					{ mcp: host }
+				);
+				const lines = describeTranscript(panel.last());
+				console.log(lines.join('\n'));
+				const approval = requests.find((r) => r.kind === 'approval' && r.mcp);
+				if (!approval || approval.kind !== 'approval') {
+					console.warn('The model never called the MCP tool in this run.');
+					return this.skip();
+				}
+				assert.deepStrictEqual([approval.mcp?.server, approval.mcp?.tool], ['echo', 'shout']);
+				assert.ok(approval.mcp?.arguments.includes('hello-mcp'), 'the request shows the arguments');
+				assert.ok(!JSON.stringify(approval).includes('secret prefix'), 'the server\'s description is not in the request');
+				assert.ok(!lines.some((l) => l.startsWith('ERROR')), lines.join('\n'));
+				assert.ok(lines[lines.length - 1].includes(`${code}:HELLO-MCP`), `the answer should contain what only the server returned:\n${lines.join('\n')}`);
+			} finally {
+				await host.dispose();
+			}
 		});
 
 		test('the Phase 2 exit scenario: the assistant finds and fixes a bug so a failing test passes, with approved edits', async function () {

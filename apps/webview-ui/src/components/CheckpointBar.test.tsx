@@ -38,4 +38,11 @@ describe('CheckpointBar', () => {
 		render(<CheckpointBar checkpoint={{ ...view, files: [{ path: '<img src=x onerror=alert(1)>.ts', action: 'restore' }] }} onUndo={() => undefined} />);
 		expect(document.querySelector('img')).toBeNull();
 	});
+
+	it('says an MCP tool ran only when it did', () => {
+		const { rerender } = render(<CheckpointBar checkpoint={view} onUndo={() => undefined} />);
+		expect(screen.queryByText(/MCP tool also ran/)).not.toBeInTheDocument();
+		rerender(<CheckpointBar checkpoint={{ ...view, mcpRan: true }} onUndo={() => undefined} />);
+		expect(screen.getByText('An MCP tool also ran; Undo does not reverse what it did.')).toBeInTheDocument();
+	});
 });

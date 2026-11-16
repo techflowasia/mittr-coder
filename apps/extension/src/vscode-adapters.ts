@@ -3,6 +3,7 @@ import * as vscode from 'vscode';
 import { FileSystemError, type DiagnosticItem, type DiagnosticsPort } from '@mittr/core';
 import type { ProviderId } from '@mittr/protocol';
 import { readAutoApproveSettings, type AutoApproveSettings } from './auto-approve';
+import { readMcpConfig, type McpConfig } from './mcp-config';
 import type {
 	BufferPort,
 	EditorPort,
@@ -31,6 +32,12 @@ export function secretsAdapter(secrets: vscode.SecretStorage): SecretsPort {
 export function autoApproveSettings(): AutoApproveSettings {
 	const config = vscode.workspace.getConfiguration('mittrCoder');
 	return readAutoApproveSettings((key) => config.inspect(key));
+}
+
+/** The user's MCP servers from their own settings level only, read at the moment they are asked for. */
+export function mcpConfig(): McpConfig {
+	const config = vscode.workspace.getConfiguration('mittrCoder');
+	return readMcpConfig((key) => config.inspect(key));
 }
 
 export function settingsAdapter(): SettingsPort {

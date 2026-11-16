@@ -15,3 +15,4 @@ export * from './diff';
 export * from './providers/anthropic';
 export * from './providers/openai-compatible';
 export * from './condense';
+export * from './mcp';

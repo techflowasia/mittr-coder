@@ -28,6 +28,7 @@ interface Checkpoint {
 	id: string;
 	entries: Entry[];
 	commandRan: boolean;
+	mcpRan: boolean;
 	size: number;
 }
 
@@ -121,7 +122,7 @@ export class CheckpointStore {
 	}
 
 	/** The reply is over, however it ended. Keeps its changes (if any) as the newest checkpoint. */
-	end(commandRan: boolean): CheckpointOutcome {
+	end(commandRan: boolean, mcpRan = false): CheckpointOutcome {
 		const open = this.open;
 		this.open = undefined;
 		// A file that ended up as it began has nothing to undo.
@@ -133,7 +134,7 @@ export class CheckpointStore {
 		if (size > CHECKPOINT_CHAR_LIMIT) {
 			return 'too_large';
 		}
-		this.stack.push({ id: this.newId(), entries, commandRan, size });
+		this.stack.push({ id: this.newId(), entries, commandRan, mcpRan, size });
 		let total = this.stack.reduce((sum, c) => sum + c.size, 0);
 		while (this.stack.length > MAX_CHECKPOINTS || total > CHECKPOINT_CHAR_LIMIT) {
 			total -= this.stack.shift()!.size;
@@ -149,6 +150,7 @@ export class CheckpointStore {
 					id: newest.id,
 					files: newest.entries.map((e) => ({ path: e.path, action: e.before === null ? 'delete' : 'restore' })),
 					commandRan: newest.commandRan,
+					...(newest.mcpRan ? { mcpRan: true as const } : {}),
 				}
 			: undefined;
 	}

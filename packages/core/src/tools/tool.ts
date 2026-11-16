@@ -1,4 +1,4 @@
-import type { ApprovalKind, ChangeKind, CommandView, DiffView, ToolCall, ToolResultCode, ToolRisk } from '@mittr/protocol';
+import type { ApprovalKind, ChangeKind, CommandView, DiffView, McpCallView, ToolCall, ToolResultCode, ToolRisk } from '@mittr/protocol';
 import type { ToolDefinition } from '../provider';
 
 /** What a tool is given when it runs. */
@@ -30,6 +30,8 @@ export interface ApprovalNeed {
 	diff?: DiffView;
 	/** For a command: what runs and its time limit. */
 	command?: Omit<CommandView, 'folder'>;
+	/** For a call to a tool of an MCP server: what it will send, from the host's own knowledge. */
+	mcp?: McpCallView;
 }
 
 /** What a check made just before asking the user came to: the call goes on to the question, or it ends here. */

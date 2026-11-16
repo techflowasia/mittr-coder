@@ -3,13 +3,14 @@ import * as vscode from 'vscode';
 import { createCommandTool, createEditTools } from '@mittr/core';
 import type { HostToWebview, ProviderId } from '@mittr/protocol';
 import { CheckpointStore } from './checkpoints';
+import { McpHost } from './mcp-host';
 import { systemPromptFor } from './modes';
 import { PANEL_TITLE, WAITING_MESSAGE, shouldNotify, waitingTitle } from './attention';
 import { ChatController } from './controller';
 import { ConversationStore } from './history-store';
 import { NodeFiles } from './node-history-files';
 import { KeyStore, runSetKeyFlow } from './keys';
-import { EditorBuffers, EditorTracker, WorkspaceFileLister, autoApproveSettings, diagnosticsAdapter, keyPrompt, settingsAdapter, setupActions } from './vscode-adapters';
+import { EditorBuffers, EditorTracker, WorkspaceFileLister, autoApproveSettings, diagnosticsAdapter, keyPrompt, mcpConfig, settingsAdapter, setupActions } from './vscode-adapters';
 import { buildWebviewHtml } from './webview-html';
 import { CurrentWorkspaceFileSystem, CurrentWorkspaceTerminal, commandsSupported, createWorkspaceTools } from './workspace-tools';
 
@@ -85,6 +86,13 @@ export class ChatPanel {
 			mentions: { files: new WorkspaceFileLister(workspaceRoot), fs: files },
 			changeTools: [...createEditTools(recorded), ...(commandsSupported() ? [createCommandTool(new CurrentWorkspaceTerminal(workspaceRoot))] : [])],
 			checkpoints: { store: checkpoints, files },
+			mcp: new McpHost({
+				config: mcpConfig,
+				trusted: () => vscode.workspace.isTrusted,
+				workspaceFolder: workspaceRoot,
+				env: process.env,
+				platformSupported: commandsSupported(),
+			}),
 			workspaceFolder: workspaceRoot,
 			systemPrompt: systemPromptFor,
 		});
