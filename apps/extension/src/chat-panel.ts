@@ -2,17 +2,24 @@ import * as path from 'path';
 import * as vscode from 'vscode';
 import { createCommandTool, createEditTools } from '@mittr/core';
 import type { HostToWebview, ProviderId } from '@mittr/protocol';
-import { CheckpointStore } from './checkpoints';
-import { McpHost } from './mcp-host';
-import { systemPromptFor } from './modes';
 import { PANEL_TITLE, WAITING_MESSAGE, shouldNotify, waitingTitle } from './attention';
-import { ChatController } from './controller';
-import { ConversationStore } from './history-store';
-import { NodeFiles } from './node-history-files';
-import { KeyStore, runSetKeyFlow } from './keys';
+import {
+	ChatController,
+	CheckpointStore,
+	ConversationStore,
+	CurrentWorkspaceFileSystem,
+	CurrentWorkspaceTerminal,
+	KeyStore,
+	McpHost,
+	NodeFiles,
+	StdioMcpTransport,
+	commandsSupported,
+	createWorkspaceTools,
+	runSetKeyFlow,
+	systemPromptFor,
+} from '@mittr/host';
 import { EditorBuffers, EditorTracker, WorkspaceFileLister, autoApproveSettings, diagnosticsAdapter, keyPrompt, mcpConfig, settingsAdapter, setupActions } from './vscode-adapters';
 import { buildWebviewHtml } from './webview-html';
-import { CurrentWorkspaceFileSystem, CurrentWorkspaceTerminal, commandsSupported, createWorkspaceTools } from './workspace-tools';
 
 export const OPEN_CHAT_COMMAND = 'mittr-coder.openChat';
 export const SET_API_KEY_COMMAND = 'mittr-coder.setApiKey';
@@ -92,6 +99,7 @@ export class ChatPanel {
 				workspaceFolder: workspaceRoot,
 				env: process.env,
 				platformSupported: commandsSupported(),
+				makeTransport: (server, cwd, env) => new StdioMcpTransport({ command: server.command, args: server.args, cwd, env }),
 			}),
 			workspaceFolder: workspaceRoot,
 			systemPrompt: systemPromptFor,

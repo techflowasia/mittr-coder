@@ -1,6 +1,6 @@
 import { MCP_MAX_TOOLS_TOTAL, McpClient, McpError, buildMcpTools, type McpTransport, type Tool } from '@mittr/core';
 import { sameServer, type McpConfig, type McpServerConfig } from './mcp-config';
-import { StdioMcpTransport, serverEnvironment } from './node-mcp-transport';
+import { serverEnvironment, type Environment } from './environment';
 
 /** How long a server that failed to start is left alone before the next turn tries it again. */
 const RETRY_AFTER_MS = 60_000;
@@ -14,11 +14,11 @@ export interface McpHostDeps {
 	trusted: () => boolean;
 	workspaceFolder: () => string | undefined;
 	/** The editor's environment: only an allow-list and the names an entry lists are passed on. */
-	env: NodeJS.ProcessEnv;
+	env: Environment;
 	/** Servers are started only where processes can be (macOS and Linux). */
 	platformSupported: boolean;
-	/** Replaceable in tests. */
-	makeTransport?: (server: McpServerConfig, cwd: string, env: Record<string, string>) => McpTransport;
+	/** How to reach a server: the caller supplies it (a process over stdio in the editor and the CLI, a fake in tests). */
+	makeTransport: (server: McpServerConfig, cwd: string, env: Record<string, string>) => McpTransport;
 	now?: () => number;
 	log?: (message: string) => void;
 }
@@ -115,7 +115,7 @@ export class McpHost {
 
 	private async start(server: McpServerConfig, cwd: string, notices: string[]): Promise<Running | undefined> {
 		const env = serverEnvironment(this.deps.env, server.inheritEnv);
-		const transport = this.deps.makeTransport?.(server, cwd, env) ?? new StdioMcpTransport({ command: server.command, args: server.args, cwd, env });
+		const transport = this.deps.makeTransport(server, cwd, env);
 		const client = new McpClient(transport);
 		try {
 			const connection = await client.connect();

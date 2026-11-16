@@ -2,6 +2,7 @@ import { spawn } from 'child_process';
 import * as fsp from 'fs/promises';
 import { StringDecoder } from 'string_decoder';
 import { TerminalError, type RunOptions, type RunResult, type TerminalPort } from '@mittr/core';
+import { commandEnvironment } from '../environment';
 
 /** Most characters of output kept while a command runs; earlier ones are dropped and counted. */
 export const OUTPUT_TAIL_CHARS = 1_000_000;
@@ -9,26 +10,6 @@ export const OUTPUT_TAIL_CHARS = 1_000_000;
 const KILL_GRACE_MS = 2_000;
 /** After the shell has exited, how long output pipes held open by something it started are waited for. */
 const CLOSE_WAIT_MS = 1_000;
-
-const ALLOWED = new Set(['PATH', 'HOME', 'USER', 'LOGNAME', 'SHELL', 'LANG', 'TZ', 'TMPDIR']);
-
-/**
- * The environment a command gets: built from nothing, with only a short list of harmless variables copied from
- * `source`. API keys, tokens, and everything else in the editor's environment are left out. Names cannot be
- * listed one by one (`NPM_TOKEN`, `AWS_*`, `GITHUB_TOKEN`, the provider's own), so this is an allow-list.
- */
-export function commandEnvironment(source: NodeJS.ProcessEnv): Record<string, string> {
-	const env: Record<string, string> = {};
-	for (const [name, value] of Object.entries(source)) {
-		if (value !== undefined && (ALLOWED.has(name) || name.startsWith('LC_'))) {
-			env[name] = value;
-		}
-	}
-	env.TERM = 'dumb';
-	env.NO_COLOR = '1';
-	env.CI = '1';
-	return env;
-}
 
 /**
  * Runs a shell command as a child process of the extension host, in its own process group so that stopping it

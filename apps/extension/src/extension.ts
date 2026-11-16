@@ -5,7 +5,7 @@ import {
 	OPEN_CHAT_COMMAND,
 	SET_API_KEY_COMMAND,
 } from './chat-panel';
-import { KeyStore, runClearKeyFlow, runSetKeyFlow } from './keys';
+import { KeyStore, runClearKeyFlow, runSetKeyFlow } from '@mittr/host';
 import { keyPrompt, secretsAdapter } from './vscode-adapters';
 
 export const HELLO_WORLD_COMMAND = 'mittr-coder.hello';

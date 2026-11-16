@@ -1,7 +1,7 @@
 import * as fsp from 'fs/promises';
 import * as path from 'path';
 import * as crypto from 'crypto';
-import type { FilesPort } from './history-store';
+import type { FilesPort } from '../history-store';
 
 /** A name this adapter will touch: a plain `.json` file name, never a path. */
 const SAFE_NAME = /^[A-Za-z0-9_-]{1,64}\.json$/;

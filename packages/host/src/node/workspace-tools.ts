@@ -15,9 +15,9 @@ import {
 } from '@mittr/core';
 import { NodeFileSystem, noWorkspaceFileSystem } from './node-fs';
 import { NodeTerminal } from './node-terminal';
-import { OverlayFileSystem } from './overlay-fs';
-import type { RemovePort } from './checkpoints';
-import type { BufferPort } from './ports';
+import { OverlayFileSystem } from '../overlay-fs';
+import type { RemovePort } from '../checkpoints';
+import type { BufferPort } from '../ports';
 
 /**
  * The workspace as it is right now. The root is looked up on every call, so opening or closing a folder while

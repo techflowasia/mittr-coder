@@ -109,7 +109,7 @@ The extension is distributed as a `.vsix` file.
 ```sh
 pnpm install
 pnpm run compile   # from the repo root: build libs and the webview UI, then type check, lint and bundle
-pnpm test          # run the extension tests in a VS Code test instance
+pnpm test          # run the extension tests in a VS Code test instance (the logic tests are in packages/host and run under plain mocha)
 ```
 
 Press `F5` (`Fn+F5` on macOS) to launch an Extension Development Host.
@@ -121,7 +121,7 @@ pnpm run package
 cd apps/extension && npx @vscode/vsce package --no-dependencies
 ```
 
-Opt-in live tests against a real provider: copy `.env.example` to `.env`, then `set -a; source .env; set +a; cd apps/extension && MITTR_LIVE=1 pnpm test`. `MITTR_PROVIDER` selects `anthropic` or `openai-compatible`. The extension itself never reads `.env`.
+Opt-in live tests against a real provider: copy `.env.example` to `.env`, then `set -a; source .env; set +a; cd packages/host && MITTR_LIVE=1 pnpm test`. `MITTR_PROVIDER` selects `anthropic` or `openai-compatible`. The extension itself never reads `.env`.
 
 ## Feedback
 

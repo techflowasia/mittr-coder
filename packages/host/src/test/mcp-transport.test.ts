@@ -3,7 +3,8 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { McpClient, McpError } from '@mittr/core';
-import { StdioMcpTransport, serverEnvironment } from '../node-mcp-transport';
+import { serverEnvironment } from '../environment';
+import { StdioMcpTransport } from '../node/node-mcp-transport';
 
 const SERVER = `
 const readline = require('readline');

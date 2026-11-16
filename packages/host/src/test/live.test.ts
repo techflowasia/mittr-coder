@@ -13,7 +13,8 @@ import { resolveProvider } from '../provider-factory';
 import { createCommandTool, createEditTools } from '@mittr/core';
 import { FakeDiagnostics } from '@mittr/core/testing';
 import { AUTO_APPROVE_OFF, type AutoApproveSettings } from '../auto-approve';
-import { CurrentWorkspaceFileSystem, CurrentWorkspaceTerminal, createWorkspaceTools } from '../workspace-tools';
+import { StdioMcpTransport } from '../node/node-mcp-transport';
+import { CurrentWorkspaceFileSystem, CurrentWorkspaceTerminal, createWorkspaceTools } from '../node/workspace-tools';
 import { FakeEditor, FakePanel, FakeSecrets, FakeSetup, FakeSettings } from './fakes';
 
 // Real provider, real network. Opt-in: set MITTR_LIVE=1 (see .env.example).
@@ -407,6 +408,7 @@ rl.on('close', () => process.exit(0));
 				workspaceFolder: () => dir,
 				env: { PATH: process.env.PATH },
 				platformSupported: process.platform !== 'win32',
+				makeTransport: (entry, cwd, env) => new StdioMcpTransport({ command: entry.command, args: entry.args, cwd, env }),
 			});
 			try {
 				const { requests, panel } = await converse(
