@@ -332,3 +332,16 @@ test('mention results survive JSON unchanged', () => {
 	const message = { type: 'mention_results' as const, id: 4, paths: ['src/a.ts', 'src/b.ts'], incomplete: true };
 	assert.deepStrictEqual(JSON.parse(JSON.stringify(message)), message);
 });
+
+test('a tool call from a sub-agent keeps the id of the delegation it belongs to, and a call from the assistant has none', () => {
+	const child = applyToolEvent([], { type: 'tool_call', call: { id: 'c2', name: 'read_file', input: {} }, summary: 'Read a.ts', parentCallId: 'c1' });
+	assert.deepStrictEqual(child, [{ kind: 'tool', id: 'c2', name: 'read_file', summary: 'Read a.ts', state: 'running', parentCallId: 'c1' }]);
+	const own = applyToolEvent([], callEvent('c3'));
+	assert.deepStrictEqual(own, [{ kind: 'tool', id: 'c3', name: 'read_file', summary: 'Read a.ts', state: 'running' }]);
+});
+
+test('a result finds its card by call id and keeps the parent', () => {
+	const running = applyToolEvent([], { type: 'tool_call', call: { id: 'c2', name: 'read_file', input: {} }, summary: 'Read a.ts', parentCallId: 'c1' });
+	const done = applyToolEvent(running, { type: 'tool_result', result: { callId: 'c2', ok: true, output: 'x' } });
+	assert.deepStrictEqual(done.map((i) => i.kind === 'tool' && [i.state, i.parentCallId]), [['done', 'c1']]);
+});
