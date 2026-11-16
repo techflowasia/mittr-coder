@@ -1,7 +1,7 @@
 import * as assert from 'assert';
 import * as vscode from 'vscode';
-import { createAskUserTool, createCommandTool, createDiagnosticsTool, createEditTools, createReadTools } from '@mittr/core';
-import { FakeDiagnostics, FakeTerminal, FakeFileSystem, FakeQuestions } from '@mittr/core/testing';
+import { ToolRegistry, createAskUserTool, createCommandTool, createDelegateTool, createDiagnosticsTool, createEditTools, createReadTools } from '@mittr/core';
+import { CollectingEventSink, FakeDiagnostics, FakeProvider, FakeTerminal, FakeFileSystem, FakeQuestions } from '@mittr/core/testing';
 import { DEFAULT_CONTEXT_WINDOW, MIN_CONTEXT_WINDOW, resolveContextWindow, resolveMaxSteps, TOOL_SYSTEM_PROMPT } from '../agent-config';
 import { settingsAdapter } from '../vscode-adapters';
 import { FakeSettings } from './fakes';
@@ -72,8 +72,8 @@ suite('Agent configuration', () => {
 	suite('system prompt', () => {
 		test('names every registered tool, including ask_user, so the two cannot drift apart', () => {
 			const files = new FakeFileSystem({ files: {} });
-			const tools = [...createReadTools(files), createDiagnosticsTool(new FakeDiagnostics([])), createAskUserTool(new FakeQuestions([])), ...createEditTools(files), createCommandTool(new FakeTerminal([]))];
-			assert.deepStrictEqual(tools.map((t) => t.name), ['read_file', 'list_files', 'search_files', 'get_diagnostics', 'ask_user', 'edit_file', 'write_file', 'run_command']);
+			const tools = [...createReadTools(files), createDiagnosticsTool(new FakeDiagnostics([])), createAskUserTool(new FakeQuestions([])), createDelegateTool({ provider: new FakeProvider([]), model: 'm', tools: new ToolRegistry(), events: new CollectingEventSink() }), ...createEditTools(files), createCommandTool(new FakeTerminal([]))];
+			assert.deepStrictEqual(tools.map((t) => t.name), ['read_file', 'list_files', 'search_files', 'get_diagnostics', 'ask_user', 'delegate', 'edit_file', 'write_file', 'run_command']);
 			for (const tool of tools) {
 				assert.ok(TOOL_SYSTEM_PROMPT.includes(tool.name), `the prompt should mention ${tool.name}`);
 			}

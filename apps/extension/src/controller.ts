@@ -1,4 +1,4 @@
-import { ChatSession, createAskUserTool, defaultIdGenerator, isSecretFileName, type ApprovalPort, type FileSystemPort, type IdGenerator, type Tool, type ToolRegistry } from '@mittr/core';
+import { ChatSession, createAskUserTool, createDelegateTool, defaultIdGenerator, isSecretFileName, type ApprovalPort, type EventSink, type FileSystemPort, type IdGenerator, type LLMProvider, type Tool, type ToolRegistry } from '@mittr/core';
 import { ConversationStore, prepareForSave } from './history-store';
 import { MAX_MENTIONS, attachMentions, checkMention, rankPaths } from './mentions';
 import { AUTO_APPROVE_MESSAGE_LIMIT, AUTO_APPROVE_OFF, AutoApprovePolicy, AutoApprovingPort, type AutoApproveSettings } from './auto-approve';
@@ -25,7 +25,7 @@ import {
 	type Toggles,
 } from './context';
 import { resolveContextWindow, resolveMaxSteps } from './agent-config';
-import { filterTools } from './modes';
+import { SUB_AGENT_PROMPT, filterTools } from './modes';
 import { CheckpointStore, describeUndo, undoNote, type CheckpointFiles } from './checkpoints';
 import { describeCondense } from './condense-notice';
 import { KeyStore, redactKey } from './keys';
@@ -342,6 +342,7 @@ export class ChatController {
 
 		const apiKey = resolved.apiKey;
 		const turnMode = this.mode;
+		const turnEvents = { emit: (event: AgentEvent) => this.onEvent(event, apiKey) };
 		this.commandRan = false;
 		this.deps.checkpoints?.store.begin();
 		this.turnMaxSteps = resolveMaxSteps(this.deps.settings);
@@ -350,11 +351,11 @@ export class ChatController {
 			model: this.model,
 			system: typeof this.deps.systemPrompt === 'function' ? this.deps.systemPrompt(turnMode) : this.deps.systemPrompt,
 			// ask_user needs a way to ask, so it exists only when the host also offers tools.
-			tools: this.offeredTools(turnMode),
+			tools: this.offeredTools(turnMode, resolved.provider, turnEvents),
 			approval: this.approvalPort,
 			maxSteps: this.turnMaxSteps,
 			contextWindow: resolveContextWindow(this.deps.settings),
-			events: { emit: (event) => this.onEvent(event, apiKey) },
+			events: turnEvents,
 			newId: this.newId,
 			initialMessages: this.history,
 		});
@@ -388,8 +389,23 @@ export class ChatController {
 		}
 	}
 
-	private offeredTools(mode: ModeId): ToolRegistry | undefined {
+	private offeredTools(mode: ModeId, provider: LLMProvider, events: EventSink): ToolRegistry | undefined {
 		let tools = this.deps.tools?.extend(createAskUserTool(this.interactions));
+		// A sub-agent has only what `deps.tools` holds (the read tools): no way to change anything, ask, or delegate again.
+		if (tools && this.deps.tools) {
+			tools = tools.extend(
+				createDelegateTool({
+					provider,
+					model: this.model,
+					system: SUB_AGENT_PROMPT,
+					tools: this.deps.tools,
+					approval: this.approvalPort,
+					events,
+					contextWindow: resolveContextWindow(this.deps.settings),
+					newId: this.newId,
+				})
+			);
+		}
 		for (const tool of this.deps.changeTools ?? []) {
 			tools = tools?.extend(tool);
 		}

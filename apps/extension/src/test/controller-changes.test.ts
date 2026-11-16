@@ -150,10 +150,10 @@ suite('ChatController changes', () => {
 	test('the change tools are offered with the other tools, and not when the host does not supply them', async () => {
 		const withTools = rig([{ text: 'hi' }]);
 		await withTools.controller.handle({ type: 'send', text: 'hi' });
-		assert.deepStrictEqual(withTools.providers[0].requests[0].tools?.map((t) => t.name), ['read_file', 'list_files', 'search_files', 'ask_user', 'edit_file', 'write_file']);
+		assert.deepStrictEqual(withTools.providers[0].requests[0].tools?.map((t) => t.name), ['read_file', 'list_files', 'search_files', 'ask_user', 'delegate', 'edit_file', 'write_file']);
 		const without = rig([{ text: 'hi' }], {}, false);
 		await without.controller.handle({ type: 'send', text: 'hi' });
-		assert.deepStrictEqual(without.providers[0].requests[0].tools?.map((t) => t.name), ['read_file', 'list_files', 'search_files', 'ask_user']);
+		assert.deepStrictEqual(without.providers[0].requests[0].tools?.map((t) => t.name), ['read_file', 'list_files', 'search_files', 'ask_user', 'delegate']);
 		const plain = rig([{ text: 'hi' }], { tools: undefined, systemPrompt: undefined });
 		await plain.controller.handle({ type: 'send', text: 'hi' });
 		assert.strictEqual('tools' in plain.providers[0].requests[0], false, 'no tools at all means no change tools either');

@@ -61,7 +61,7 @@ suite('ChatController modes', () => {
 		await controller.handle({ type: 'ready' });
 		assert.strictEqual(panel.last().mode, 'code');
 		await send(controller, 'hello');
-		assert.deepStrictEqual(toolNames(shared, 0), ['read_file', 'list_files', 'search_files', 'get_diagnostics', 'ask_user', 'edit_file', 'write_file', 'run_command']);
+		assert.deepStrictEqual(toolNames(shared, 0), ['read_file', 'list_files', 'search_files', 'get_diagnostics', 'ask_user', 'delegate', 'edit_file', 'write_file', 'run_command']);
 		assert.strictEqual(shared.requests[0].system, systemPromptFor('code'));
 	});
 
@@ -70,7 +70,7 @@ suite('ChatController modes', () => {
 		await setMode(controller, 'architect');
 		assert.strictEqual(panel.last().mode, 'architect');
 		await send(controller, 'plan it');
-		assert.deepStrictEqual(toolNames(shared, 0), ['read_file', 'list_files', 'search_files', 'get_diagnostics', 'ask_user']);
+		assert.deepStrictEqual(toolNames(shared, 0), ['read_file', 'list_files', 'search_files', 'get_diagnostics', 'ask_user', 'delegate']);
 		assert.strictEqual(shared.requests[0].system, systemPromptFor('architect'));
 	});
 
