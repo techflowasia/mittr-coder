@@ -29,6 +29,39 @@ function setup(pending: PendingRequest) {
 	return { onApprove, onReject, onAnswer, ...view };
 }
 
+describe('PendingCard: approval of an MCP call', () => {
+	const mcpRequest: Extract<PendingRequest, { kind: 'approval' }> = {
+		kind: 'approval',
+		id: 'r9',
+		callId: 'c9',
+		title: 'MCP tracker: create_issue',
+		destination: { provider: 'anthropic' },
+		mcp: { server: 'tracker', tool: 'create_issue', arguments: '{\n  "title": "<img src=x onerror=alert(1)>"\n}' },
+	};
+
+	it('shows the server, the tool and the exact arguments as text, with where the result goes, and the same choices', () => {
+		setup(mcpRequest);
+		expect(screen.getByText('The assistant asks to call a tool of an MCP server')).toBeInTheDocument();
+		expect(screen.getByText('Server: tracker')).toBeInTheDocument();
+		expect(screen.getByText('Tool: create_issue')).toBeInTheDocument();
+		expect(screen.getByLabelText('The arguments')).toHaveTextContent('"title": "<img src=x onerror=alert(1)>"');
+		expect(document.querySelector('img')).toBeNull();
+		expect(screen.getByText(/What it returns is sent to Anthropic/)).toBeInTheDocument();
+		expect(screen.getByRole('button', { name: 'Reject' })).toBeInTheDocument();
+		expect(screen.getByRole('button', { name: 'Approve' })).toBeInTheDocument();
+	});
+
+	it('says when the arguments were cut, and shows none of this for other requests', () => {
+		const { unmount } = setup({ ...mcpRequest, mcp: { ...mcpRequest.mcp!, cut: true } });
+		expect(screen.getByText('The arguments are cut here; the server gets all of them.')).toBeInTheDocument();
+		unmount();
+		setup(approval);
+		expect(screen.queryByText(/Server:/)).not.toBeInTheDocument();
+		expect(screen.queryByLabelText('The arguments')).not.toBeInTheDocument();
+		expect(screen.queryByText(/MCP server/)).not.toBeInTheDocument();
+	});
+});
+
 describe('PendingCard: approval from a sub-agent', () => {
 	it('says a sub-agent is asking only when the host marked it, and shows the same choices', () => {
 		const { unmount } = setup({ ...approval, subAgent: true });
