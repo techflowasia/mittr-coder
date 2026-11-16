@@ -1,0 +1,175 @@
+# cli-host Specification
+
+## Purpose
+Defines the command-line host: how the `mittr` command is configured and trusted, how keys are read, what it prints and how it keeps a terminal safe, how it asks the user to approve a request, how a session and a one-shot run behave and end, and where conversations are saved, so that the same assistant runs in a terminal without an editor and without weakening any of the editor's safeguards.
+
+## Requirements
+
+### Requirement: The command-line host runs where it is supported
+The system SHALL provide a `mittr` command that runs the assistant in a terminal on macOS and Linux, in the current folder, as an interactive session or as one shot with a prompt. On another system it SHALL say that it is not supported and exit with an error.
+
+#### Scenario: Interactive session
+- **WHEN** the user runs `mittr` in a folder
+- **THEN** a prompt appears and each line the user types is sent as a message
+
+#### Scenario: One shot
+- **WHEN** the user runs `mittr -p "explain this folder"`
+- **THEN** the reply is printed and the command exits
+
+#### Scenario: Unknown option
+- **WHEN** the user passes an option that does not exist
+- **THEN** usage is printed to standard error and the command exits with code 2
+
+### Requirement: Settings come from the user's own file and never from the project
+The system SHALL read its settings only from a user-level configuration file and SHALL NOT write it. Values SHALL be checked as the extension checks its settings, and an entry that is not valid SHALL be ignored and named. A file that someone other than the user can write, or that the user does not own, SHALL NOT be used: the command SHALL refuse to start and say how to fix it. Nothing in the project folder SHALL change any setting.
+
+#### Scenario: Missing file
+- **GIVEN** no configuration file exists
+- **WHEN** the command starts
+- **THEN** it uses the defaults and says which setting is missing when one is needed
+
+#### Scenario: Writable by others
+- **GIVEN** a configuration file that other users can write
+- **WHEN** the command starts
+- **THEN** it refuses to start and names the file and the permission problem
+
+#### Scenario: Invalid entry
+- **GIVEN** an MCP server entry with no command
+- **WHEN** the command starts
+- **THEN** the entry is ignored and the user is told
+
+### Requirement: Keys come from the environment only
+The system SHALL read an API key only from an environment variable: `ANTHROPIC_API_KEY` for Anthropic, and the variable named in the configuration (`OPENAI_API_KEY` by default) for an OpenAI-compatible server. It SHALL NOT store, write, or print a key, and a missing key SHALL be explained with the variable to set.
+
+#### Scenario: Key present
+- **GIVEN** ANTHROPIC_API_KEY is set
+- **WHEN** a message is sent with Anthropic selected
+- **THEN** the request is made and the key appears in no output
+
+#### Scenario: Key missing
+- **GIVEN** no key is set for the selected provider
+- **WHEN** a message is sent
+- **THEN** nothing is sent and the user is told which variable to set
+
+### Requirement: A folder must be trusted before it can enable more
+The system SHALL treat a folder as trusted only when its real path is in the user's list of trusted folders, or for one run when the user passes `--trust`. In a folder that is not trusted it SHALL NOT apply the user's auto-approve settings, start MCP servers, or save conversations. With a terminal it SHALL ask whether to trust an unlisted folder and save a yes. With no terminal and no `--trust` it SHALL run untrusted and say so.
+
+#### Scenario: Listed folder
+- **GIVEN** the folder is in the trusted list
+- **WHEN** the command starts
+- **THEN** auto-approve, MCP servers and history apply as configured
+
+#### Scenario: First run
+- **GIVEN** an unlisted folder and a terminal
+- **WHEN** the command starts
+- **THEN** it asks "Trust this folder?", and a "y" saves it while any other answer runs untrusted
+
+#### Scenario: Trust for one run
+- **WHEN** the user passes `--trust`
+- **THEN** the folder is trusted for that run and the list is not changed
+
+#### Scenario: Untrusted folder
+- **GIVEN** an untrusted folder and auto-approve settings that approve edits
+- **WHEN** the assistant asks to edit a file
+- **THEN** the user is asked
+
+### Requirement: Everything printed is safe for a terminal
+The system SHALL remove terminal escape sequences, control characters other than line break and tab, and text-direction override characters from everything the model, a file, a tool result, an MCP server or a saved conversation can influence before printing it. In an approval or a question it SHALL show anything unprintable as a visible escape instead of dropping it.
+
+#### Scenario: Escape sequence in a reply
+- **GIVEN** a reply containing a sequence that sets the window title or writes the clipboard
+- **WHEN** it is printed
+- **THEN** no escape character reaches the terminal
+
+#### Scenario: Hidden character in a request
+- **GIVEN** an approval whose text holds a right-to-left override character
+- **WHEN** the request is shown
+- **THEN** the character is shown as a visible escape
+
+#### Scenario: Colors
+- **GIVEN** NO_COLOR is set or the output is not a terminal
+- **WHEN** anything is printed
+- **THEN** no color codes are used
+
+### Requirement: The terminal shows what the user is approving and asks safely
+The system SHALL show the same details for a request as the editor's card does: the path, the exact change or command and its limit, the MCP server, tool and exact arguments, where the text or result would go, and that a sub-agent is asking. It SHALL ask `Approve? [y/N]`, approve only on y or yes typed by the user, and reject on an empty line, any other answer, end of input, or an interrupted read. Requests SHALL be asked one at a time. Text from the model SHALL never answer a request.
+
+#### Scenario: Approve
+- **WHEN** the user types y at an edit request
+- **THEN** the edit is made
+
+#### Scenario: Default reject
+- **WHEN** the user presses Enter at a request
+- **THEN** the request is rejected and nothing runs
+
+#### Scenario: End of input
+- **GIVEN** a request is waiting
+- **WHEN** input ends
+- **THEN** the request is rejected and the session ends
+
+#### Scenario: Question
+- **GIVEN** the assistant asks a question with suggestions
+- **WHEN** the user types a number
+- **THEN** that suggestion is the answer, and an empty line declines
+
+### Requirement: Commands control the session
+The system SHALL treat a line that starts with a single slash as a command, and any other line as a message. The commands SHALL be: help, a new chat, the mode, the model, adding and dropping a file, undo, listing and opening saved conversations, stop, and quit. Undo SHALL list the files first and ask before it acts. A line that starts with two slashes SHALL be sent as a message that starts with one.
+
+#### Scenario: Mode
+- **WHEN** the user types `/mode architect`
+- **THEN** the next message is sent in Architect mode
+
+#### Scenario: Add a file
+- **WHEN** the user types `/add src/app.ts`
+- **THEN** the file is attached to the next message if the host accepts it, and a refused file is named with the reason
+
+#### Scenario: Undo
+- **GIVEN** the last reply changed a file
+- **WHEN** the user types `/undo` and answers y
+- **THEN** the file is put back and what was and was not undone is printed
+
+#### Scenario: Unknown command
+- **WHEN** the user types `/frobnicate`
+- **THEN** it is reported as unknown and nothing is sent
+
+### Requirement: Stop and leaving end things cleanly
+The system SHALL stop a running reply when the user presses Ctrl-C, and SHALL leave on Ctrl-D or the quit command. On leaving, and on a termination signal, it SHALL stop any running reply, save the conversation when saving applies, and stop every MCP server, so no process is left behind.
+
+#### Scenario: Ctrl-C during a reply
+- **GIVEN** a reply is running
+- **WHEN** the user presses Ctrl-C
+- **THEN** the reply stops and the prompt returns
+
+#### Scenario: Leaving
+- **GIVEN** an MCP server is running
+- **WHEN** the user leaves
+- **THEN** the server is stopped
+
+### Requirement: One-shot mode is usable in scripts
+The system SHALL print the reply text to standard output and everything else to standard error. It SHALL exit with 0 when the reply completed, 1 on an error or an unfinished reply, 2 for bad usage, and 130 after Ctrl-C. When standard input is not a terminal, a request for approval SHALL be rejected and the assistant told that nobody could be asked; only the user's own auto-approve settings in a trusted folder SHALL approve anything. With `-p -` the prompt SHALL be read from standard input.
+
+#### Scenario: Output split
+- **WHEN** a one-shot reply uses a tool and then answers
+- **THEN** only the answer is on standard output
+
+#### Scenario: No terminal
+- **GIVEN** standard input is a pipe and the assistant asks to edit a file
+- **WHEN** the request arrives
+- **THEN** it is rejected and the file is not changed
+
+#### Scenario: Exit code
+- **GIVEN** the provider fails
+- **WHEN** the command ends
+- **THEN** the exit code is 1
+
+### Requirement: Saved conversations stay private
+The system SHALL save conversations only in a trusted folder and only when saving is not turned off, in a per-folder directory under the user's state directory that only the user can read. It SHALL leave the project folder untouched.
+
+#### Scenario: Saved
+- **GIVEN** a trusted folder
+- **WHEN** a reply ends
+- **THEN** the conversation is saved under the state directory with owner-only access
+
+#### Scenario: Project untouched
+- **WHEN** a session ends
+- **THEN** no file was added to the project folder by saving
