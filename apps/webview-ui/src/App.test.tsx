@@ -99,6 +99,30 @@ describe('App', () => {
 		expect(screen.getByText('src/app.ts:3-9 (truncated)')).toBeInTheDocument();
 	});
 
+	describe('mode', () => {
+		it('shows the host\'s mode, posts a change, and keeps showing what the host reports', async () => {
+			const host = fakeHost();
+			render(<App host={host} />);
+			act(() => fromHost({ type: 'snapshot', state: panelState({ mode: 'architect' }) }));
+			expect(screen.getByLabelText('Mode')).toHaveValue('architect');
+			await userEvent.selectOptions(screen.getByLabelText('Mode'), 'debug');
+			expect(host.posted.at(-1)).toEqual({ type: 'set_mode', mode: 'debug' });
+			expect(screen.getByLabelText('Mode')).toHaveValue('architect');
+			act(() => fromHost({ type: 'state', state: panelState({ mode: 'debug' }) }));
+			expect(screen.getByLabelText('Mode')).toHaveValue('debug');
+		});
+
+		it('is disabled while a reply runs and survives a new snapshot', () => {
+			const host = fakeHost();
+			render(<App host={host} />);
+			act(() => fromHost({ type: 'snapshot', state: panelState({ mode: 'debug', running: true }) }));
+			expect(screen.getByLabelText('Mode')).toBeDisabled();
+			act(() => fromHost({ type: 'snapshot', state: panelState({ mode: 'debug', running: false }) }));
+			expect(screen.getByLabelText('Mode')).toBeEnabled();
+			expect(screen.getByLabelText('Mode')).toHaveValue('debug');
+		});
+	});
+
 	describe('mentions', () => {
 		it('typing @ asks the host for files, shows what the host answers, and choosing posts the choice and shows the chip the host then reports', async () => {
 			const host = fakeHost();

@@ -14,6 +14,7 @@ export function panelState(overrides: Partial<PanelState> = {}): PanelState {
 		],
 		chips: [],
 		mentions: [],
+	mode: 'code',
 		...overrides,
 	};
 }

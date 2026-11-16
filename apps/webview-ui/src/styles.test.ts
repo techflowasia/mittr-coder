@@ -101,3 +101,13 @@ describe('request card styles', () => {
 		expect(block).not.toMatch(/rgba?\(/);
 	});
 });
+
+describe('mode picker styles', () => {
+	it('uses theme variables only and gives the select a focus outline', () => {
+		const block = css.slice(css.indexOf('.mode-picker {'), css.indexOf('.model-controls {'));
+		expect(block).toContain('var(--vscode-dropdown-background');
+		expect(block).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+		expect(block).not.toMatch(/rgba?\(/);
+		expect(css).toContain('.mode-picker select:focus');
+	});
+});

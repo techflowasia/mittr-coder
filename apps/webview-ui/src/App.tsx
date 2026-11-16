@@ -7,6 +7,7 @@ import { HistoryList } from './components/HistoryList';
 import { MentionChips } from './components/MentionChips';
 import { MessageList } from './components/MessageList';
 import { ModelControls } from './components/ModelControls';
+import { ModePicker } from './components/ModePicker';
 import { SetupBanner } from './components/SetupBanner';
 import type { HostApi } from './host';
 import { reduce } from './state';
@@ -100,6 +101,7 @@ export function App({ host }: { host: HostApi }) {
 					onMentionChoose={(path) => host.post({ type: 'mention_add', path })}
 					mentionResults={mentionResults}
 				/>
+				<ModePicker mode={state.mode} disabled={state.running} onChange={(mode) => host.post({ type: 'set_mode', mode })} />
 				<ModelControls
 					provider={state.provider}
 					model={state.model}
