@@ -232,6 +232,8 @@ export interface PanelState {
 	autoApprove?: AutoApproveState;
 	/** Present only while the list of saved conversations is open. */
 	history?: HistoryView;
+	/** Workspace files the user chose with @ for the next message. Chosen by the user, checked again by the host. */
+	mentions: string[];
 }
 
 /** One saved conversation, as the list shows it. */
@@ -324,13 +326,19 @@ export type WebviewToHost =
 	| { type: 'history_hide' }
 	| { type: 'history_open'; id: string }
 	| { type: 'history_delete'; id: string }
-	| { type: 'history_delete_all' };
+	| { type: 'history_delete_all' }
+	/** Asks for workspace files matching what was typed after @. `id` grows, so an old answer can be told from the latest. */
+	| { type: 'mention_search'; id: number; query: string }
+	| { type: 'mention_add'; path: string }
+	| { type: 'mention_remove'; path: string };
 
 /** Host → UI. */
 export type HostToWebview =
 	| { type: 'snapshot'; state: PanelState }
 	| { type: 'event'; event: AgentEvent }
-	| { type: 'state'; state: PanelState };
+	| { type: 'state'; state: PanelState }
+	/** The answer to `mention_search` with the same id: workspace-relative paths, best first. */
+	| { type: 'mention_results'; id: number; paths: string[]; incomplete: boolean };
 
 function isObject(v: unknown): v is Record<string, unknown> {
 	return typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -384,6 +392,11 @@ export function parseWebviewMessage(raw: unknown): WebviewToHost | undefined {
 		case 'history_hide':
 		case 'history_delete_all':
 			return { type: raw.type };
+		case 'mention_search':
+			return typeof raw.id === 'number' && Number.isInteger(raw.id) && raw.id >= 0 && typeof raw.query === 'string' ? { type: 'mention_search', id: raw.id, query: raw.query } : undefined;
+		case 'mention_add':
+		case 'mention_remove':
+			return typeof raw.path === 'string' && raw.path !== '' ? { type: raw.type, path: raw.path } : undefined;
 		case 'history_open':
 		case 'history_delete':
 			return typeof raw.id === 'string' && raw.id !== '' ? { type: raw.type, id: raw.id } : undefined;
