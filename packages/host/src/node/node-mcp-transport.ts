@@ -1,22 +1,9 @@
 import { spawn, type ChildProcess } from 'child_process';
 import { StringDecoder } from 'string_decoder';
 import { MCP_MAX_LINE, type McpTransport } from '@mittr/core';
-import { commandEnvironment } from './node-terminal';
 
 /** After closing a server's input, how long it has to end before it is asked to; and then before it is killed. */
 const GRACE_MS = 2_000;
-
-/** The environment a server gets: the same allow-list commands get, plus only the variables its entry names. */
-export function serverEnvironment(source: NodeJS.ProcessEnv, inheritEnv: readonly string[]): Record<string, string> {
-	const env = commandEnvironment(source);
-	for (const name of inheritEnv) {
-		const value = source[name];
-		if (value !== undefined) {
-			env[name] = value;
-		}
-	}
-	return env;
-}
 
 export interface StdioOptions {
 	command: string;

@@ -11,7 +11,7 @@ import {
 	type SearchQuery,
 	type SearchResult,
 } from '@mittr/core';
-import type { RemovePort } from './checkpoints';
+import type { RemovePort } from '../checkpoints';
 
 export interface NodeFileSystemOptions {
 	/** Files larger than this are skipped by search. */

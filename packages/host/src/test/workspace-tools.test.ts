@@ -6,7 +6,7 @@ import { prepareCall } from '@mittr/core';
 import type { BufferPort } from '../ports';
 import { TerminalError } from '@mittr/core';
 import { FakeDiagnostics } from '@mittr/core/testing';
-import { CurrentWorkspaceFileSystem, CurrentWorkspaceTerminal, commandsSupported, createWorkspaceTools } from '../workspace-tools';
+import { CurrentWorkspaceFileSystem, CurrentWorkspaceTerminal, commandsSupported, createWorkspaceTools } from '../node/workspace-tools';
 
 const noBuffers = (): BufferPort => ({ get: () => undefined, replace: async () => 'not_open' });
 const run = (files: CurrentWorkspaceFileSystem, name: string, input: unknown) =>

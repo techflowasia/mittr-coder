@@ -1,6 +1,6 @@
 import * as assert from 'assert';
 import * as vscode from 'vscode';
-import { AUTO_APPROVE_OFF } from '../auto-approve';
+import { AUTO_APPROVE_OFF } from '@mittr/host';
 import { autoApproveSettings } from '../vscode-adapters';
 
 suite('auto-approve settings in the manifest', () => {

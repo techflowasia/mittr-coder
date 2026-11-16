@@ -6,8 +6,10 @@ context: |
   update that doc when a decision changes.
 
   Hard constraints:
-  - packages/core and packages/protocol must never import 'vscode'. Host
+  - packages/core, packages/protocol and packages/host must never import 'vscode'. Host
     capabilities (files, terminal, approval, events) come in through ports.
+  - Inside packages/host only src/node may use Node built-ins; the rest uses ports only,
+    so a host that is not VS Code can supply its own adapters.
   - The agent talks to LLMs only through the LLMProvider interface, never a vendor SDK.
   - Any file write or command execution requires user approval unless the user
     has explicitly enabled auto-approve for that tool.

@@ -88,7 +88,7 @@ tool_call
 | Loop, approval, review | `packages/core/src/agent.ts`, `tools/tool.ts` |
 | Tools | `packages/core/src/tools/` (`read-tools`, `edit-tools`, `command-tool`, `ask-user`, helpers) |
 | Diff | `packages/core/src/diff.ts` |
-| Pending requests, auto-approve | `apps/extension/src/pending.ts`, `auto-approve.ts`, `controller.ts` |
-| File system and terminal adapters | `apps/extension/src/node-fs.ts`, `overlay-fs.ts`, `node-terminal.ts`, `workspace-tools.ts` |
+| Pending requests, auto-approve | `packages/host/src/pending.ts`, `auto-approve.ts`, `controller.ts` |
+| File system and terminal adapters | `packages/host/src/node/node-fs.ts`, `packages/host/src/overlay-fs.ts`, `packages/host/src/node/node-terminal.ts`, `workspace-tools.ts` |
 | Cards, bar | `apps/webview-ui/src/components/` (`PendingCard`, `ToolCard`, `AutoApproveBar`) |
 | Shared types and messages | `packages/protocol/src/index.ts` |

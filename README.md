@@ -13,6 +13,7 @@ See [docs/architecture.md](docs/architecture.md) for the design and phased plan.
 | [apps/extension](apps/extension) | VS Code extension (published artifact) |
 | [packages/protocol](packages/protocol) | Shared message/event types |
 | [apps/webview-ui](apps/webview-ui) | React + Vite chat UI shown in the Mittr Code tab (built into the extension) |
+| [packages/host](packages/host) | Host logic with no editor (chat controller, modes, checkpoints, history, mentions, MCP host) plus Node adapters in `src/node`. Must not import `vscode` |
 | [packages/core](packages/core) | Host-agnostic agent core (ports, provider interface, agent loop, tools). Must not import `vscode` |
 
 ## Development
@@ -20,7 +21,7 @@ See [docs/architecture.md](docs/architecture.md) for the design and phased plan.
 ```sh
 pnpm install
 pnpm run compile   # build libs and the webview UI, then type check, lint and bundle the extension
-pnpm test          # build libs, then run all tests
+pnpm test          # build libs, then run all tests (the host logic runs under plain mocha; only the VS Code adapters need a VS Code instance)
 ```
 
 Press `F5` (`Fn+F5` on macOS) to launch an Extension Development Host.

@@ -2,18 +2,20 @@ import * as path from 'path';
 import * as vscode from 'vscode';
 import { FileSystemError, type DiagnosticItem, type DiagnosticsPort } from '@mittr/core';
 import type { ProviderId } from '@mittr/protocol';
-import { readAutoApproveSettings, type AutoApproveSettings } from './auto-approve';
-import { readMcpConfig, type McpConfig } from './mcp-config';
-import type {
-	BufferPort,
-	EditorPort,
-	FileListPort,
-	EditorSnapshot,
-	KeyPromptPort,
-	SecretsPort,
-	SetupActionsPort,
-	SettingsPort,
-} from './ports';
+import {
+	readAutoApproveSettings,
+	readMcpConfig,
+	type AutoApproveSettings,
+	type BufferPort,
+	type EditorPort,
+	type EditorSnapshot,
+	type FileListPort,
+	type KeyPromptPort,
+	type McpConfig,
+	type SecretsPort,
+	type SettingsPort,
+	type SetupActionsPort,
+} from '@mittr/host';
 
 export function secretsAdapter(secrets: vscode.SecretStorage): SecretsPort {
 	return {

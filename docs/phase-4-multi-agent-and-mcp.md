@@ -60,8 +60,8 @@ Unit and integration tests in every package, real-process tests of the stdio tra
 
 | Area | Where |
 |---|---|
-| Checkpoints | `apps/extension/src/checkpoints.ts`, `node-fs.ts` (`remove`), `overlay-fs.ts` |
-| Sub-agents | `packages/core/src/tools/delegate-tool.ts`, `apps/extension/src/modes.ts` (`SUB_AGENT_PROMPT`) |
+| Checkpoints | `packages/host/src/checkpoints.ts`, `packages/host/src/node/node-fs.ts` (`remove`), `packages/host/src/overlay-fs.ts` |
+| Sub-agents | `packages/core/src/tools/delegate-tool.ts`, `packages/host/src/modes.ts` (`SUB_AGENT_PROMPT`) |
 | MCP client | `packages/core/src/mcp/` (`client.ts`, `tools.ts`) |
-| MCP host | `apps/extension/src/mcp-host.ts`, `mcp-config.ts`, `node-mcp-transport.ts` |
+| MCP host | `packages/host/src/mcp-host.ts`, `mcp-config.ts`, `node/node-mcp-transport.ts` |
 | UI | `apps/webview-ui/src/components/` (`CheckpointBar`, `ToolCard`, `PendingCard`) |

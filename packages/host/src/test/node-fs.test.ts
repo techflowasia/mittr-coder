@@ -4,7 +4,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { FileSystemError, ToolRegistry, createReadTools, prepareCall, type FileSystemPort } from '@mittr/core';
-import { NodeFileSystem, noWorkspaceFileSystem } from '../node-fs';
+import { NodeFileSystem, noWorkspaceFileSystem } from '../node/node-fs';
 
 interface Workspace {
 	root: string;

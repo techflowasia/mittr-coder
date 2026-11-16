@@ -56,8 +56,8 @@ Unit and integration tests in every package, and opt-in live tests with both pro
 
 | Area | Where |
 |---|---|
-| Condensing | `packages/core/src/condense.ts`, `apps/extension/src/condense-notice.ts` |
-| History | `apps/extension/src/history-store.ts`, `node-history-files.ts` |
-| Mentions | `apps/extension/src/mentions.ts`, `vscode-adapters.ts` (`WorkspaceFileLister`), `apps/webview-ui/src/components/Composer.tsx`, `MentionChips.tsx` |
+| Condensing | `packages/core/src/condense.ts`, `packages/host/src/condense-notice.ts` |
+| History | `packages/host/src/history-store.ts`, `packages/host/src/node/node-history-files.ts` |
+| Mentions | `packages/host/src/mentions.ts`, `apps/extension/src/vscode-adapters.ts` (`WorkspaceFileLister`), `apps/webview-ui/src/components/Composer.tsx`, `MentionChips.tsx` |
 | Diagnostics | `packages/core/src/tools/diagnostics-tool.ts`, `vscode-adapters.ts` (`diagnosticsAdapter`) |
-| Modes | `apps/extension/src/modes.ts`, `controller.ts`, `apps/webview-ui/src/components/ModePicker.tsx` |
+| Modes | `packages/host/src/modes.ts`, `controller.ts`, `apps/webview-ui/src/components/ModePicker.tsx` |

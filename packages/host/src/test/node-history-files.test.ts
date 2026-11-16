@@ -2,7 +2,7 @@ import * as assert from 'assert';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { NodeFiles } from '../node-history-files';
+import { NodeFiles } from '../node/node-history-files';
 
 suite('NodeFiles (saved conversations on disk)', () => {
 	let base: string;

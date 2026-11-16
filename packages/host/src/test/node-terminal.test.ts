@@ -3,7 +3,8 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { TerminalError } from '@mittr/core';
-import { NodeTerminal, OUTPUT_TAIL_CHARS, commandEnvironment } from '../node-terminal';
+import { commandEnvironment } from '../environment';
+import { NodeTerminal, OUTPUT_TAIL_CHARS } from '../node/node-terminal';
 
 const alive = (pid: number): boolean => {
 	try {
