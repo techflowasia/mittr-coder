@@ -71,12 +71,17 @@ export interface ControllerDeps {
 	 * through (the same one the tools use); the tools must be given `store.wrap(files)` so their writes are noted.
 	 */
 	checkpoints?: { store: CheckpointStore; files: CheckpointFiles };
+	/**
+	 * The user's MCP servers. `prepare` is asked at the start of a Code turn and gives the tools of the servers that
+	 * are running and what the user should be told; nothing is started for any other mode.
+	 */
+	mcp?: { prepare(): Promise<{ tools: Tool[]; notices: string[] }>; dispose(): Promise<void> };
 	/** The clock, replaceable in tests. */
 	now?: () => number;
 	/** The folder commands run in, shown on the approval card. The host knows it; the assistant does not. */
 	workspaceFolder?: () => string | undefined;
 	/** System prompt for turns, supplied by the host because the core adds none of its own. A function gets the mode of the turn. */
-	systemPrompt?: string | ((mode: ModeId) => string);
+	systemPrompt?: string | ((mode: ModeId, options?: { mcp?: boolean }) => string);
 }
 
 const MAX_RECENT_MODELS = 10;
@@ -122,6 +127,10 @@ export class ChatController {
 	private mode: ModeId = 'code';
 	/** A command ran in the reply in progress, so the bar can say that undo does not reverse it. */
 	private commandRan = false;
+	/** A tool of an MCP server ran in the reply in progress: undo does not reverse that either. */
+	private mcpRan = false;
+	/** The names of the MCP tools offered for the turn in progress. */
+	private mcpNames = new Set<string>();
 	/** What the user's undo did, to tell the assistant once with the next message. */
 	private undoNote: string | undefined;
 	/** Why the last mention was refused, shown with the context notice. */
@@ -263,6 +272,7 @@ export class ChatController {
 
 	dispose(): void {
 		this.disposed = true;
+		void this.deps.mcp?.dispose();
 		this.clearCheckpoints();
 		this.abort?.abort();
 		this.interactions.cancelAll();
@@ -344,14 +354,29 @@ export class ChatController {
 		const turnMode = this.mode;
 		const turnEvents = { emit: (event: AgentEvent) => this.onEvent(event, apiKey) };
 		this.commandRan = false;
+		this.mcpRan = false;
 		this.deps.checkpoints?.store.begin();
+		// Servers are started only for a Code turn, and what the user should know about them is said first.
+		let mcpTools: Tool[] = [];
+		if (turnMode === 'code' && this.deps.mcp) {
+			try {
+				const prepared = await this.deps.mcp.prepare();
+				mcpTools = prepared.tools;
+				for (const text of prepared.notices) {
+					this.transcript.push({ kind: 'notice', id: this.newId(), text });
+				}
+			} catch (error) {
+				this.deps.log?.info(`MCP servers could not be prepared: ${error instanceof Error ? error.message : String(error)}`);
+			}
+		}
+		this.mcpNames = new Set(mcpTools.map((t) => t.name));
 		this.turnMaxSteps = resolveMaxSteps(this.deps.settings);
 		const session = new ChatSession({
 			provider: resolved.provider,
 			model: this.model,
-			system: typeof this.deps.systemPrompt === 'function' ? this.deps.systemPrompt(turnMode) : this.deps.systemPrompt,
+			system: typeof this.deps.systemPrompt === 'function' ? this.deps.systemPrompt(turnMode, { mcp: mcpTools.length > 0 }) : this.deps.systemPrompt,
 			// ask_user needs a way to ask, so it exists only when the host also offers tools.
-			tools: this.offeredTools(turnMode, resolved.provider, turnEvents),
+			tools: this.offeredTools(turnMode, resolved.provider, turnEvents, mcpTools),
 			approval: this.approvalPort,
 			maxSteps: this.turnMaxSteps,
 			contextWindow: resolveContextWindow(this.deps.settings),
@@ -367,7 +392,7 @@ export class ChatController {
 			this.transcript.push({ kind: 'error', id: this.newId(), text: messageText });
 		} finally {
 			// Whatever ended the reply, the changes it made are kept so they can be undone.
-			if (this.deps.checkpoints?.store.end(this.commandRan) === 'too_large') {
+			if (this.deps.checkpoints?.store.end(this.commandRan, this.mcpRan) === 'too_large') {
 				this.transcript.push({ kind: 'notice', id: this.newId(), text: 'The changes in this reply are too large to undo.' });
 			}
 			this.running = false;
@@ -389,7 +414,7 @@ export class ChatController {
 		}
 	}
 
-	private offeredTools(mode: ModeId, provider: LLMProvider, events: EventSink): ToolRegistry | undefined {
+	private offeredTools(mode: ModeId, provider: LLMProvider, events: EventSink, mcpTools: Tool[]): ToolRegistry | undefined {
 		let tools = this.deps.tools?.extend(createAskUserTool(this.interactions));
 		// A sub-agent has only what `deps.tools` holds (the read tools): no way to change anything, ask, or delegate again.
 		if (tools && this.deps.tools) {
@@ -407,6 +432,10 @@ export class ChatController {
 			);
 		}
 		for (const tool of this.deps.changeTools ?? []) {
+			tools = tools?.extend(tool);
+		}
+		// The tools of the user's MCP servers exist only in Code mode (the other modes name their tools one by one).
+		for (const tool of mode === 'code' ? mcpTools : []) {
 			tools = tools?.extend(tool);
 		}
 		// The mode is the limit: a tool it does not allow is not offered, so a call to it is an unknown tool.
@@ -444,6 +473,9 @@ export class ChatController {
 				this.transcript = applyToolEvent(this.transcript, event);
 				if (event.call.name === 'run_command') {
 					this.commandRan = true;
+				}
+				if (this.mcpNames.has(event.call.name)) {
+					this.mcpRan = true;
 				}
 				// Remember a read of a secret-looking file, so what it returned is never written to disk.
 				if (event.call.name === 'read_file' && isSecretFileName(String((event.call.input as { path?: unknown } | undefined)?.path ?? ''))) {

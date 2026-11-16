@@ -95,6 +95,21 @@
           "maxItems": 50,
           "markdownDescription": "Commands that run **without asking you first**, matched against the whole command text exactly. Empty by default. An entry must be one line of letters, digits, spaces and `_ . / : = @ % + , -` only (for example `npm test` or `git status --short`); any other entry is ignored, and a longer command that merely starts with an entry still asks. Only your own (user) settings count, never a workspace; it does nothing in a workspace you have not trusted; at most 20 automatic approvals per message. Warning: a listed command runs whatever your project holds, including code the assistant has just edited."
         },
+        "mittrCoder.mcp.servers": {
+          "type": "object",
+          "default": {},
+          "scope": "application",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "command": { "type": "string", "description": "The program to start, for example an absolute path or npx." },
+              "args": { "type": "array", "items": { "type": "string" }, "description": "Arguments for the program, one per item. Not run through a shell." },
+              "inheritEnv": { "type": "array", "items": { "type": "string" }, "description": "Names of environment variables to pass on from the editor's environment. Only the names are stored here, never values." }
+            },
+            "required": ["command"]
+          },
+          "markdownDescription": "MCP servers the assistant can use, started as local programs when a **Code** turn needs them (macOS and Linux, trusted workspaces only). The key is the server's name (letters, digits, `_` and `-`, up to 24 characters). **Warning: a server is third-party software that runs with your permissions and can do anything you can.** Only list servers you trust. Every call to one of their tools asks you first and shows the exact arguments; they are never auto-approved. A server gets a minimal environment plus only the variables named in `inheritEnv`. Only your own (user) settings count, never a workspace. Example: `{ \"docs\": { \"command\": \"/usr/local/bin/docs-mcp\", \"args\": [\"--stdio\"] } }`."
+        },
         "mittrCoder.contextWindow": {
           "type": "integer",
           "default": 100000,
