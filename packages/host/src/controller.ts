@@ -25,7 +25,7 @@ import {
 	type Toggles,
 } from './context';
 import { resolveContextWindow, resolveMaxSteps } from './agent-config';
-import { SUB_AGENT_PROMPT, filterTools } from './modes';
+import { filterTools, subAgentPromptFor } from './modes';
 import { CheckpointStore, describeUndo, undoNote, type CheckpointFiles } from './checkpoints';
 import { describeCondense } from './condense-notice';
 import { KeyStore, redactKey } from './keys';
@@ -81,7 +81,7 @@ export interface ControllerDeps {
 	/** The folder commands run in, shown on the approval card. The host knows it; the assistant does not. */
 	workspaceFolder?: () => string | undefined;
 	/** System prompt for turns, supplied by the host because the core adds none of its own. A function gets the mode of the turn. */
-	systemPrompt?: string | ((mode: ModeId, options?: { mcp?: boolean }) => string);
+	systemPrompt?: string | ((mode: ModeId, options?: { mcp?: boolean; diagnostics?: boolean }) => string);
 }
 
 const MAX_RECENT_MODELS = 10;
@@ -374,7 +374,7 @@ export class ChatController {
 		const session = new ChatSession({
 			provider: resolved.provider,
 			model: this.model,
-			system: typeof this.deps.systemPrompt === 'function' ? this.deps.systemPrompt(turnMode, { mcp: mcpTools.length > 0 }) : this.deps.systemPrompt,
+			system: typeof this.deps.systemPrompt === 'function' ? this.deps.systemPrompt(turnMode, { mcp: mcpTools.length > 0, diagnostics: this.deps.tools?.get('get_diagnostics') !== undefined }) : this.deps.systemPrompt,
 			// ask_user needs a way to ask, so it exists only when the host also offers tools.
 			tools: this.offeredTools(turnMode, resolved.provider, turnEvents, mcpTools),
 			approval: this.approvalPort,
@@ -422,7 +422,7 @@ export class ChatController {
 				createDelegateTool({
 					provider,
 					model: this.model,
-					system: SUB_AGENT_PROMPT,
+					system: subAgentPromptFor(this.deps.tools.get('get_diagnostics') !== undefined),
 					tools: this.deps.tools,
 					approval: this.approvalPort,
 					events,
