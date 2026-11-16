@@ -87,6 +87,7 @@ function ApprovalCard({ pending, onApprove, onReject }: PendingCardProps & { pen
 			<div className="pending-heading">
 				{command ? 'The assistant asks to run a command' : changing ? 'The assistant asks to change a file' : 'The assistant asks your permission'}
 			</div>
+			{pending.subAgent && <div className="pending-detail">A sub-agent is asking, not the assistant itself.</div>}
 			<div className="pending-title">{pending.title}</div>
 			{pending.path && <div className="pending-detail">File: {pending.path}</div>}
 			{command?.folder && <div className="pending-detail">Folder: {command.folder}</div>}

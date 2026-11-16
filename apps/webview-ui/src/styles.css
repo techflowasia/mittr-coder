@@ -124,6 +124,12 @@ button:disabled {
 	font-size: 0.95em;
 }
 
+.item.tool.child {
+	margin-left: 18px;
+	font-size: 0.9em;
+	border-left-style: dashed;
+}
+
 .item.tool .tool-line {
 	display: flex;
 	justify-content: space-between;

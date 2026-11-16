@@ -46,7 +46,7 @@ export function MessageList({ items, running, pending, onApprove, onReject, onAn
 					);
 				}
 				if (item.kind === 'tool') {
-					return <ToolCard key={`tool-${item.id}`} summary={item.summary} state={item.state} detail={item.detail} auto={item.auto === true} />;
+					return <ToolCard key={`tool-${item.id}`} summary={item.summary} state={item.state} detail={item.detail} auto={item.auto === true} child={item.parentCallId !== undefined} />;
 				}
 				if (item.kind === 'notice') {
 					return <Notice key={item.id} text={item.text} />;

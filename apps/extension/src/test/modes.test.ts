@@ -1,6 +1,6 @@
 import * as assert from 'assert';
-import { ToolRegistry, createAskUserTool, createCommandTool, createDiagnosticsTool, createEditTools, createReadTools } from '@mittr/core';
-import { FakeDiagnostics, FakeFileSystem, FakeQuestions, FakeTerminal } from '@mittr/core/testing';
+import { ToolRegistry, createAskUserTool, createCommandTool, createDelegateTool, createDiagnosticsTool, createEditTools, createReadTools } from '@mittr/core';
+import { CollectingEventSink, FakeDiagnostics, FakeFileSystem, FakeProvider, FakeQuestions, FakeTerminal } from '@mittr/core/testing';
 import { MODE_IDS } from '@mittr/protocol';
 import { MODES, allowedToolNames, filterTools, systemPromptFor } from '../modes';
 
@@ -10,10 +10,11 @@ const all = () =>
 		...createReadTools(files),
 		createDiagnosticsTool(new FakeDiagnostics([])),
 		createAskUserTool(new FakeQuestions([])),
+		createDelegateTool({ provider: new FakeProvider([]), model: 'm', tools: new ToolRegistry(), events: new CollectingEventSink() }),
 		...createEditTools(files),
 		createCommandTool(new FakeTerminal([])),
 	]);
-const ALL_NAMES = ['read_file', 'list_files', 'search_files', 'get_diagnostics', 'ask_user', 'edit_file', 'write_file', 'run_command'];
+const ALL_NAMES = ['read_file', 'list_files', 'search_files', 'get_diagnostics', 'ask_user', 'delegate', 'edit_file', 'write_file', 'run_command'];
 
 suite('Modes', () => {
 	test('there is a mode for every id, and the table names only tools that exist', () => {
@@ -30,11 +31,11 @@ suite('Modes', () => {
 	});
 
 	test('Architect offers only reading, diagnostics and questions', () => {
-		assert.deepStrictEqual(filterTools(all(), 'architect').names(), ['read_file', 'list_files', 'search_files', 'get_diagnostics', 'ask_user']);
+		assert.deepStrictEqual(filterTools(all(), 'architect').names(), ['read_file', 'list_files', 'search_files', 'get_diagnostics', 'ask_user', 'delegate']);
 	});
 
 	test('Debug offers what Architect does, and running a command, but no edits', () => {
-		assert.deepStrictEqual(filterTools(all(), 'debug').names(), ['read_file', 'list_files', 'search_files', 'get_diagnostics', 'ask_user', 'run_command']);
+		assert.deepStrictEqual(filterTools(all(), 'debug').names(), ['read_file', 'list_files', 'search_files', 'get_diagnostics', 'ask_user', 'delegate', 'run_command']);
 	});
 
 	test('filtering leaves the registry it was given as it was', () => {

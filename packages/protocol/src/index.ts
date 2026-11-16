@@ -98,6 +98,8 @@ export interface ApprovalRequest {
 	diff?: DiffView;
 	/** For a request to run a command: what runs and its time limit. */
 	command?: Omit<CommandView, 'folder'>;
+	/** A sub-agent is asking, not the assistant itself. Set by the host, never by anything the assistant wrote. */
+	subAgent?: true;
 }
 
 export type ApprovalDecision = 'approve' | 'reject';
@@ -120,7 +122,14 @@ export interface CondenseReport {
 export type AgentEvent =
 	| { type: 'message_delta'; messageId: string; text: string }
 	| { type: 'message_done'; message: ChatMessage }
-	| { type: 'tool_call'; call: ToolCall; /** Short human-readable description, for example "Read src/app.ts". */ summary: string }
+	| {
+			type: 'tool_call';
+			call: ToolCall;
+			/** Short human-readable description, for example "Read src/app.ts". */
+			summary: string;
+			/** The call belongs to the sub-agent started by the call with this id. */
+			parentCallId?: string;
+	  }
 	| { type: 'tool_result'; result: ToolResult }
 	| { type: 'approval_request'; request: ApprovalRequest }
 	| { type: 'context_condensed'; report: CondenseReport }
@@ -198,6 +207,8 @@ export type TranscriptItem =
 			detail?: string;
 			/** The call was approved by the user's auto-approve settings, with no request shown. */
 			auto?: true;
+			/** The call was made by the sub-agent started by the call with this id, so the card is shown under that one. */
+			parentCallId?: string;
 	  }
 	| { kind: 'notice'; id: string; text: string }
 	| { kind: 'error'; id: string; text: string };
@@ -221,6 +232,8 @@ export type PendingRequest =
 			change?: ChangeKind;
 			diff?: DiffView;
 			command?: CommandView;
+			/** A sub-agent is asking, not the assistant itself. */
+			subAgent?: true;
 	  }
 	| { kind: 'question'; id: string; callId: string; question: string; options: string[]; shortened: boolean };
 
@@ -321,7 +334,7 @@ export function applyToolEvent(transcript: readonly TranscriptItem[], event: Age
 		if (transcript.some((i) => i.kind === 'tool' && i.id === event.call.id)) {
 			return [...transcript];
 		}
-		return [...transcript, { kind: 'tool', id: event.call.id, name: event.call.name, summary: event.summary, state: 'running' }];
+		return [...transcript, { kind: 'tool', id: event.call.id, name: event.call.name, summary: event.summary, state: 'running', ...(event.parentCallId ? { parentCallId: event.parentCallId } : {}) }];
 	}
 	if (event.type === 'tool_result') {
 		const state = toolStateOf(event.result);

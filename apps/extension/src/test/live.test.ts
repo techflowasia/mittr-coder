@@ -363,6 +363,25 @@ function describeTranscript(state: PanelState): string[] {
 			assert.ok(/yes/i.test(lines[lines.length - 1]) && lines[lines.length - 1].includes('greeting.txt'), lines.join('\n'));
 		});
 
+		test('the assistant hands a search to a sub-agent, the cards of the sub-agent nest under it, and the answer comes back', async function () {
+			const { controller, panel } = withTools();
+			await controller.handle({ type: 'send', text: 'Use the delegate tool to have a sub-agent read the file notes/marker.txt and find the release code in it. Then tell me the release code.' });
+			const state = panel.last();
+			const lines = describeTranscript(state);
+			console.log(lines.join('\n'));
+			const delegation = state.transcript.find((i) => i.kind === 'tool' && i.name === 'delegate');
+			if (!delegation || delegation.kind !== 'tool') {
+				console.warn('The model never used a sub-agent in this run.');
+				return this.skip();
+			}
+			assert.ok(!lines.some((l) => l.startsWith('ERROR')), lines.join('\n'));
+			const children = state.transcript.filter((i) => i.kind === 'tool' && i.parentCallId === delegation.id);
+			assert.ok(children.length > 0, `the sub-agent's cards should be under the delegation:\n${lines.join('\n')}`);
+			assert.strictEqual(delegation.state, 'done');
+			assert.ok(lines[lines.length - 1].includes(marker), `the final answer should contain the code only the file has:\n${lines.join('\n')}`);
+			assert.ok(state.transcript.every((i) => i.kind !== 'tool' || i.name !== 'delegate' || i.parentCallId === undefined), 'a delegation is never itself nested');
+		});
+
 		test('the Phase 2 exit scenario: the assistant finds and fixes a bug so a failing test passes, with approved edits', async function () {
 			fs.writeFileSync(path.join(dir, 'calc.js'), "// Adds two numbers.\nfunction add(a, b) {\n  return a - b;\n}\nmodule.exports = { add };\n");
 			fs.writeFileSync(path.join(dir, 'test.js'), "const assert = require('node:assert');\nconst { add } = require('./calc');\nassert.strictEqual(add(2, 3), 5);\nassert.strictEqual(add(-1, 1), 0);\nconsole.log('all tests passed');\n");

@@ -127,3 +127,34 @@ describe('MessageList with tool activity', () => {
 		expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 	});
 });
+
+describe('sub-agent cards', () => {
+	it('a child card is indented, named as a sub-agent step for assistive technology, and says its state in words', () => {
+		render(<ToolCard summary="Read src/a.ts" state="running" child />);
+		const card = screen.getByRole('group', { name: 'Sub-agent step: Read src/a.ts' });
+		expect(card).toHaveClass('child');
+		expect(screen.getByText('Running…')).toBeInTheDocument();
+	});
+
+	it('a card of the assistant is not marked as a child', () => {
+		render(<ToolCard summary="Read src/a.ts" state="done" />);
+		expect(screen.getByRole('group', { name: 'Tool: Read src/a.ts' })).not.toHaveClass('child');
+	});
+
+	it('the list shows the cards of a sub-agent in order under the delegation, and nothing else of the sub-agent', () => {
+		const items: TranscriptItem[] = [
+			{ kind: 'tool', id: 'd1', name: 'delegate', summary: 'Sub-agent: find the retry limit', state: 'running' },
+			{ kind: 'tool', id: 'c2', name: 'read_file', summary: 'Read src/a.ts', state: 'done', parentCallId: 'd1' },
+			{ kind: 'tool', id: 'c3', name: 'search_files', summary: 'Search "retries"', state: 'running', parentCallId: 'd1' },
+		];
+		render(<MessageList items={items} running />);
+		const groups = screen.getAllByRole('group');
+		expect(groups.map((g) => g.getAttribute('aria-label'))).toEqual([
+			'Tool: Sub-agent: find the retry limit',
+			'Sub-agent step: Read src/a.ts',
+			'Sub-agent step: Search "retries"',
+		]);
+		expect(groups[1]).toHaveClass('child');
+		expect(groups[0]).not.toHaveClass('child');
+	});
+});

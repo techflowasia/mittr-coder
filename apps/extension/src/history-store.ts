@@ -224,6 +224,8 @@ function parseTranscript(raw: unknown): Parsed<TranscriptItem[]> {
 		return { ok: false, reason: 'the transcript is not a list, or is too long' };
 	}
 	const out: TranscriptItem[] = [];
+	/** Ids of the tool cards seen so far: a card belongs to a delegation only if that card came before it. */
+	const toolIds = new Set<string>();
 	for (const item of raw) {
 		if (!isObject(item)) {
 			return { ok: false, reason: 'a transcript item is malformed' };
@@ -242,6 +244,7 @@ function parseTranscript(raw: unknown): Parsed<TranscriptItem[]> {
 				if (!text(item.id, MAX_SHORT) || !text(item.name, MAX_SHORT) || !text(item.summary, MAX_TEXT) || !CARD_STATES.includes(item.state as ToolCardState)) {
 					return { ok: false, reason: 'a tool card is malformed' };
 				}
+				toolIds.add(item.id);
 				out.push({
 					kind: 'tool',
 					id: item.id,
@@ -250,6 +253,8 @@ function parseTranscript(raw: unknown): Parsed<TranscriptItem[]> {
 					state: item.state as ToolCardState,
 					...(typeof item.detail === 'string' && item.detail.length <= MAX_SHORT ? { detail: item.detail } : {}),
 					...(item.auto === true ? { auto: true as const } : {}),
+					// A card that names a delegation that is not in the file is shown as an ordinary card.
+					...(typeof item.parentCallId === 'string' && item.parentCallId !== item.id && toolIds.has(item.parentCallId) ? { parentCallId: item.parentCallId } : {}),
 				});
 				break;
 			case 'notice':

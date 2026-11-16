@@ -196,7 +196,7 @@ suite('ChatController tool activity', () => {
 		const withTools = rig([{ text: 'hi' }]);
 		await withTools.controller.handle({ type: 'send', text: 'Hi' });
 		const request = withTools.providers[0].requests[0];
-		assert.deepStrictEqual(request.tools?.map((t) => t.name), ['read_file', 'list_files', 'search_files', 'ask_user']);
+		assert.deepStrictEqual(request.tools?.map((t) => t.name), ['read_file', 'list_files', 'search_files', 'ask_user', 'delegate']);
 		assert.strictEqual(request.system, TOOL_SYSTEM_PROMPT);
 
 		const plain = rig([{ text: 'hi' }], { tools: undefined, systemPrompt: undefined });

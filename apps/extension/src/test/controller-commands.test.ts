@@ -175,10 +175,10 @@ suite('ChatController commands', () => {
 	test('the command tool is offered with the others, and not when the host does not supply it or supplies no tools', async () => {
 		const withTool = rig([{ text: 'hi' }]);
 		await withTool.controller.handle({ type: 'send', text: 'hi' });
-		assert.deepStrictEqual(withTool.providers[0].requests[0].tools?.map((t) => t.name), ['read_file', 'list_files', 'search_files', 'ask_user', 'run_command']);
+		assert.deepStrictEqual(withTool.providers[0].requests[0].tools?.map((t) => t.name), ['read_file', 'list_files', 'search_files', 'ask_user', 'delegate', 'run_command']);
 		const without = rig([{ text: 'hi' }], [], {}, false);
 		await without.controller.handle({ type: 'send', text: 'hi' });
-		assert.deepStrictEqual(without.providers[0].requests[0].tools?.map((t) => t.name), ['read_file', 'list_files', 'search_files', 'ask_user']);
+		assert.deepStrictEqual(without.providers[0].requests[0].tools?.map((t) => t.name), ['read_file', 'list_files', 'search_files', 'ask_user', 'delegate']);
 		const plain = rig([{ text: 'hi' }], [], { tools: undefined, systemPrompt: undefined });
 		await plain.controller.handle({ type: 'send', text: 'hi' });
 		assert.strictEqual('tools' in plain.providers[0].requests[0], false);

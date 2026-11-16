@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/).
 
 ### Added
 
+- **Sub-agents.** The assistant can hand a research task to a read-only sub-agent (the `delegate` tool) that works in its own conversation with only the read tools and returns a short summary, keeping your main conversation small. It cannot edit, run commands, ask you, or delegate again; it has 10 steps and at most 5 are allowed per message. Its tool calls appear as indented cards under the delegation, a secret-file read it needs still asks you (marked as a sub-agent's, never auto-approved), and Stop ends it. Each delegation costs extra provider requests.
 - **Undo the assistant's changes.** After a reply that changed files, a bar lists them and offers **Undo**: edited files get their earlier text back and files the assistant created are deleted. A file you changed afterwards is never overwritten (it is left alone and named; the rest is still undone). It works newest reply first, between replies only; open files are restored through the editor so you can redo; the assistant is told what was undone. Commands are not undone. Changes are kept in memory only (the last 10 replies) and are gone after New chat, opening a conversation, or closing the tab.
 
 ## [0.3.0] - 2026-11-16

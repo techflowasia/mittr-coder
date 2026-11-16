@@ -17,12 +17,14 @@ interface Props {
 	detail?: string;
 	/** The user's own auto-approve settings approved this call, so no request was shown. */
 	auto?: boolean;
+	/** A step of a sub-agent: shown indented under the delegation it belongs to. */
+	child?: boolean;
 }
 
 /** A read-only card for one tool the assistant used: what it did, and how it ended. */
-export function ToolCard({ summary, state, detail, auto }: Props) {
+export function ToolCard({ summary, state, detail, auto, child }: Props) {
 	return (
-		<div className={`item tool ${state}`} role="group" aria-label={`Tool: ${summary}`}>
+		<div className={`item tool ${state}${child ? ' child' : ''}`} role="group" aria-label={`${child ? 'Sub-agent step' : 'Tool'}: ${summary}`}>
 			<div className="tool-line">
 				<span className="tool-summary">{summary}</span>
 				<span className="tool-state">
