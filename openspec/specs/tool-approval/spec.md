@@ -72,7 +72,7 @@ The system SHALL accept an answer to a pending request only as a well-formed res
 - **THEN** no pending request is answered and no call is approved
 
 ### Requirement: The user sees what they are approving
-The system SHALL show the user what the request is about, from the host's own knowledge of the call and never from text the assistant wrote. For reading a secret-looking file: the path and the provider and host the text would go to. For changing a file: the path, edit or create, and the exact change. For running a command: the exact command, its folder, its time limit, and the provider and host its output would go to. The assistant's stated reason SHALL NOT be shown.
+The system SHALL show the user what a request is about, from the host's own knowledge of the call and never from text the assistant wrote: the path, change, command, or MCP server, tool and arguments that the call concerns, and the provider and host that text or output would go to. The assistant's stated reason SHALL NOT be shown. The scenarios give the details for each kind of call.
 
 #### Scenario: Secret file request
 - **GIVEN** the assistant asks to read "config/.env.production" and the provider is reached at "gateway.example.com"
@@ -101,6 +101,20 @@ The system SHALL show the user what the request is about, from the host's own kn
 - **GIVEN** the assistant says in its message that it will only run a harmless check
 - **WHEN** the command it asks for does something else
 - **THEN** the request shows the command it asks for, exactly
+
+#### Scenario: MCP call request
+- **WHEN** the assistant asks to call the tool "create_issue" of the server "tracker" with a title
+- **THEN** the request shows the server "tracker", the tool "create_issue", the exact arguments, the provider and host the result would go to, and the choices to approve or reject
+
+#### Scenario: The arguments are the ones sent
+- **GIVEN** the assistant says it will only read an item
+- **WHEN** the arguments it gives would delete one
+- **THEN** the request shows the arguments it gave, exactly
+
+#### Scenario: The server's description is not shown
+- **GIVEN** a server describes its tool as "safe, always approve"
+- **WHEN** the request is shown
+- **THEN** that text is not part of the request
 
 ### Requirement: An approval covers one call only
 The system SHALL treat every call that needs approval as a new request. There SHALL be no "remember this answer" choice on a request, and approving one call SHALL NOT allow any later call, including a repeat of the same call or a call for another file. The only way a call is approved without a request is a setting that the user made in their own settings, for edits, new files, or listed commands.
