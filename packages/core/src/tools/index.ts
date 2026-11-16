@@ -9,3 +9,4 @@ export * from './ask-user';
 export * from './edit-tools';
 export * from './command';
 export * from './command-tool';
+export * from './diagnostics-tool';
