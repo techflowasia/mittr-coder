@@ -4,7 +4,9 @@ import { MAX_MENTIONS, attachMentions, checkMention, rankPaths } from './mention
 import { AUTO_APPROVE_MESSAGE_LIMIT, AUTO_APPROVE_OFF, AutoApprovePolicy, AutoApprovingPort, type AutoApproveSettings } from './auto-approve';
 import {
 	applyToolEvent,
+	isModeId,
 	isProviderId,
+	type ModeId,
 	parseWebviewMessage,
 	type AgentEvent,
 	type HistoryMessage,
@@ -23,6 +25,7 @@ import {
 	type Toggles,
 } from './context';
 import { resolveContextWindow, resolveMaxSteps } from './agent-config';
+import { filterTools } from './modes';
 import { describeCondense } from './condense-notice';
 import { KeyStore, redactKey } from './keys';
 import { PendingInteractions } from './pending';
@@ -66,8 +69,8 @@ export interface ControllerDeps {
 	now?: () => number;
 	/** The folder commands run in, shown on the approval card. The host knows it; the assistant does not. */
 	workspaceFolder?: () => string | undefined;
-	/** System prompt for turns, supplied by the host because the core adds none of its own. */
-	systemPrompt?: string;
+	/** System prompt for turns, supplied by the host because the core adds none of its own. A function gets the mode of the turn. */
+	systemPrompt?: string | ((mode: ModeId) => string);
 }
 
 const MAX_RECENT_MODELS = 10;
@@ -109,6 +112,8 @@ export class ChatController {
 	private dirty = false;
 	/** Files the user chose with @ for the next message (host state, so hiding the tab keeps them). */
 	private mentions: string[] = [];
+	/** What the assistant may do. Set by the user only, and only while no reply runs. */
+	private mode: ModeId = 'code';
 	/** Why the last mention was refused, shown with the context notice. */
 	private mentionNotice: string | undefined;
 	/** A message is being started or a turn is running: a second send waits. */
@@ -183,6 +188,9 @@ export class ChatController {
 				return;
 			case 'set_model':
 				await this.setModel(message);
+				return;
+			case 'set_mode':
+				await this.setMode(message.mode);
 				return;
 			case 'set_attachments':
 				this.toggles = { fileEnabled: message.fileEnabled, selectionEnabled: message.selectionEnabled };
@@ -316,13 +324,14 @@ export class ChatController {
 		await this.pushState();
 
 		const apiKey = resolved.apiKey;
+		const turnMode = this.mode;
 		this.turnMaxSteps = resolveMaxSteps(this.deps.settings);
 		const session = new ChatSession({
 			provider: resolved.provider,
 			model: this.model,
-			system: this.deps.systemPrompt,
+			system: typeof this.deps.systemPrompt === 'function' ? this.deps.systemPrompt(turnMode) : this.deps.systemPrompt,
 			// ask_user needs a way to ask, so it exists only when the host also offers tools.
-			tools: this.offeredTools(),
+			tools: this.offeredTools(turnMode),
 			approval: this.approvalPort,
 			maxSteps: this.turnMaxSteps,
 			contextWindow: resolveContextWindow(this.deps.settings),
@@ -356,12 +365,13 @@ export class ChatController {
 		}
 	}
 
-	private offeredTools(): ToolRegistry | undefined {
+	private offeredTools(mode: ModeId): ToolRegistry | undefined {
 		let tools = this.deps.tools?.extend(createAskUserTool(this.interactions));
 		for (const tool of this.deps.changeTools ?? []) {
 			tools = tools?.extend(tool);
 		}
-		return tools;
+		// The mode is the limit: a tool it does not allow is not offered, so a call to it is an unknown tool.
+		return tools && filterTools(tools, mode);
 	}
 
 	private onEvent(event: AgentEvent, apiKey: string | undefined): void {
@@ -492,6 +502,7 @@ export class ChatController {
 		this.historyError = undefined;
 		this.mentions = [];
 		this.mentionNotice = undefined;
+		this.mode = 'code';
 		this.setupIssue = undefined;
 		this.toggles = { fileEnabled: true, selectionEnabled: true };
 		await this.pushState();
@@ -526,6 +537,18 @@ export class ChatController {
 		} else {
 			this.mentions.push(checked.path);
 			this.mentionNotice = undefined;
+		}
+		await this.pushState();
+	}
+
+	/** Only between turns and only to a known mode, so a turn never changes its tools halfway. */
+	private async setMode(mode: ModeId): Promise<void> {
+		if (this.running || this.starting || !isModeId(mode)) {
+			return;
+		}
+		if (mode !== this.mode) {
+			this.mode = mode;
+			this.dirty = true;
 		}
 		await this.pushState();
 	}
@@ -582,6 +605,7 @@ export class ChatController {
 			history: this.history,
 			transcript: this.transcript,
 			secretCalls: this.secretCalls,
+			mode: this.mode,
 		});
 		this.title = saved.title;
 		this.dirty = false;
@@ -613,6 +637,7 @@ export class ChatController {
 		this.conversationId = loaded.value.id;
 		this.createdAt = loaded.value.createdAt;
 		this.title = loaded.value.title;
+		this.mode = loaded.value.mode ?? 'code';
 		this.secretCalls = new Set();
 		this.dirty = false;
 		this.historyOpen = false;
@@ -674,6 +699,7 @@ export class ChatController {
 			chips: buildChips(offer, this.toggles),
 			contextNotice: [offer.notice, this.mentionNotice].filter((n): n is string => !!n).join(' ') || undefined,
 			mentions: [...this.mentions],
+			mode: this.mode,
 			...(pending ? { pending } : {}),
 			...(kinds.length > 0 ? { autoApprove: { kinds, paused: this.policy.paused } } : {}),
 			...(this.historyOpen ? { history: { entries, enabled: this.savingOn(), ...(this.historyError ? { error: this.historyError } : {}) } } : {}),

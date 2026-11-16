@@ -2,7 +2,7 @@ import * as path from 'path';
 import * as vscode from 'vscode';
 import { createCommandTool, createEditTools } from '@mittr/core';
 import type { HostToWebview, ProviderId } from '@mittr/protocol';
-import { TOOL_SYSTEM_PROMPT } from './agent-config';
+import { systemPromptFor } from './modes';
 import { PANEL_TITLE, WAITING_MESSAGE, shouldNotify, waitingTitle } from './attention';
 import { ChatController } from './controller';
 import { ConversationStore } from './history-store';
@@ -82,7 +82,7 @@ export class ChatPanel {
 			mentions: { files: new WorkspaceFileLister(workspaceRoot), fs: files },
 			changeTools: [...createEditTools(files), ...(commandsSupported() ? [createCommandTool(new CurrentWorkspaceTerminal(workspaceRoot))] : [])],
 			workspaceFolder: workspaceRoot,
-			systemPrompt: TOOL_SYSTEM_PROMPT,
+			systemPrompt: systemPromptFor,
 		});
 
 		panel.webview.html = buildWebviewHtml({
