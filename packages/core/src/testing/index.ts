@@ -6,3 +6,4 @@ export * from './fake-interaction';
 export * from './mock-fetch';
 export * from './fake-terminal';
 export * from './fake-diagnostics';
+export * from './fake-mcp';
