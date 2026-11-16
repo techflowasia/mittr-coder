@@ -1,4 +1,4 @@
-import type { ChatMessage, ConversationSummary, HistoryMessage, SentAttachment, ToolCall, ToolCardState, TranscriptItem } from '@mittr/protocol';
+import { isModeId, type ChatMessage, type ConversationSummary, type HistoryMessage, type ModeId, type SentAttachment, type ToolCall, type ToolCardState, type TranscriptItem } from '@mittr/protocol';
 
 /** The version of the saved format. A file with another version is skipped and never changed. */
 export const CONVERSATION_VERSION = 1;
@@ -31,6 +31,8 @@ export interface StoredConversation {
 	updatedAt: number;
 	history: HistoryMessage[];
 	transcript: TranscriptItem[];
+	/** The mode the conversation was in. Absent in files saved before modes existed; those open in Code. */
+	mode?: ModeId;
 }
 
 /** The title of a conversation: its first user message on one line, cut to 60 characters. */
@@ -64,6 +66,7 @@ export interface SaveInput {
 	transcript: readonly TranscriptItem[];
 	/** Ids of the tool calls that read a secret-looking file; their results are not saved. */
 	secretCalls: ReadonlySet<string>;
+	mode?: ModeId;
 }
 
 /**
@@ -95,6 +98,7 @@ export function prepareForSave(input: SaveInput): StoredConversation {
 		updatedAt: input.updatedAt,
 		history,
 		transcript,
+		...(input.mode ? { mode: input.mode } : {}),
 	});
 }
 
@@ -284,7 +288,7 @@ export function parseConversation(raw: unknown): Parsed<StoredConversation> {
 	if (!transcript.ok) {
 		return transcript;
 	}
-	return { ok: true, value: { version: CONVERSATION_VERSION, id: raw.id, title: raw.title, createdAt: raw.createdAt, updatedAt: raw.updatedAt, history: history.value, transcript: transcript.value } };
+	return { ok: true, value: { version: CONVERSATION_VERSION, id: raw.id, title: raw.title, createdAt: raw.createdAt, updatedAt: raw.updatedAt, history: history.value, transcript: transcript.value, ...(isModeId(raw.mode) ? { mode: raw.mode } : {}) } };
 }
 
 function parseSummary(raw: unknown): ConversationSummary | undefined {

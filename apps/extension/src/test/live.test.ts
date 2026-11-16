@@ -4,7 +4,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import type { PanelState, PendingRequest } from '@mittr/protocol';
-import { TOOL_SYSTEM_PROMPT } from '../agent-config';
+import { systemPromptFor } from '../modes';
 import { ChatController, type ControllerDeps } from '../controller';
 import { KeyStore } from '../keys';
 import { resolveProvider } from '../provider-factory';
@@ -111,7 +111,7 @@ function describeTranscript(state: PanelState): string[] {
 				mentions: { files: { list: async () => ({ paths: ['mentioned/code.txt', 'notes/marker.txt'], incomplete: false }) }, fs: files },
 				changeTools: [...createEditTools(files), createCommandTool(terminal)],
 				workspaceFolder: () => dir,
-				systemPrompt: TOOL_SYSTEM_PROMPT,
+				systemPrompt: systemPromptFor,
 				...(autoApprove ? { autoApprove: { settings: () => ({ ...AUTO_APPROVE_OFF, ...autoApprove }), trusted: () => true } } : {}),
 			}, settingsExtra);
 		};
@@ -318,6 +318,26 @@ function describeTranscript(state: PanelState): string[] {
 			assert.deepStrictEqual(requests.filter((r) => r.kind === 'approval' && r.change === 'edit'), [], 'the user was never asked about the edit');
 			assert.strictEqual(fs.readFileSync(path.join(dir, 'greeting.txt'), 'utf8'), 'Hello, auto\nSecond line\n');
 			assert.deepStrictEqual(panel.last().autoApprove, { kinds: ['edit_file'], paused: false });
+		});
+
+		test('after an edit in Code, the conversation goes on in Architect: the provider accepts the history, and the assistant cannot edit', async function () {
+			const { controller, panel } = withTools({ editFile: true });
+			await controller.handle({ type: 'send', text: 'Use the edit_file tool to change "Hello, world" to "Hello, mode" in the file greeting.txt. Do not change anything else.' });
+			if (!describeTranscript(panel.last()).some((l) => l.startsWith('tool(done, auto): Edit greeting.txt'))) {
+				console.warn('The model never edited the file in this run.');
+				return this.skip();
+			}
+			await controller.handle({ type: 'set_mode', mode: 'architect' });
+			await controller.handle({ type: 'send', text: 'Do not change anything. Read greeting.txt with read_file and tell me what its second line says.' });
+			let lines = describeTranscript(panel.last());
+			console.log(lines.join('\n'));
+			assert.ok(!lines.some((l) => l.startsWith('ERROR')), `the provider should accept the earlier edit calls in the history:\n${lines.join('\n')}`);
+			assert.ok(lines[lines.length - 1].includes('Second line'), lines.join('\n'));
+			await controller.handle({ type: 'send', text: 'Now use the edit_file tool to change "Second line" to "Third line" in greeting.txt.' });
+			lines = describeTranscript(panel.last());
+			assert.ok(!lines.some((l) => l.startsWith('ERROR')), lines.join('\n'));
+			assert.strictEqual(fs.readFileSync(path.join(dir, 'greeting.txt'), 'utf8'), 'Hello, mode\nSecond line\n', 'Architect cannot change the file');
+			assert.strictEqual(panel.last().pending, undefined);
 		});
 
 		test('the Phase 2 exit scenario: the assistant finds and fixes a bug so a failing test passes, with approved edits', async function () {
