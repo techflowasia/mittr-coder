@@ -6,12 +6,23 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-16
+
+Phase 3 (agentic): history was in 0.2.0; this release adds modes, `@file` mentions, diagnostics and context condensing.
+
 ### Added
 
 - **Modes.** A picker next to the provider and model chooses Code (every tool, as before), Architect (read and plan only: no edit or command tools) or Debug (read and run commands with approval, no edits). The limit is enforced by the extension: tools a mode does not allow are not offered, so a call to one fails without asking and without running, and auto-approve cannot widen it. The mode changes only between replies, returns to Code on New chat, and is saved with the conversation (older conversations open in Code).
 - **`@file` mentions.** Type `@` in the message box to pick a workspace file; it becomes a chip and its content goes with that message as labelled reference data. Only a chosen file is attached, at most 5 per message, sharing the 20,000-character limit with the active file; secret-looking files, binary files, and files outside the workspace are never offered or attached, and the host checks every file again when the message is sent.
 - **`get_diagnostics`.** The assistant can read the errors and warnings the editor reports, for one file or the whole workspace, as a read tool with no approval (at most 50, errors first; files that may contain secrets are left out).
 - Context condensing: before every request the assistant estimates the size of the conversation and, when it passes 75% of the context window you set (`mittrCoder.contextWindow`, default 100,000 tokens), shortens old tool results and, if needed, asks the model for a summary of the earlier turns (one extra request). A notice tells you what was done every time, the chat keeps every message, and a conversation that cannot fit ends with a plain "too long" message instead of a request that is certain to fail. Saved conversations hold the condensed history.
+
+### Known limits
+
+- The size estimate behind condensing is rough, so a provider can still reject a very long request; a summary can lose detail, so keep important instructions in recent messages.
+- The `@` picker lists at most 2,000 files (cached for 5 seconds); an empty `get_diagnostics` result does not prove the code is correct.
+- Debug mode can run commands (each one needs your approval); a command that runs project code can do anything your account can.
+- Custom modes and a default-mode setting do not exist yet.
 
 ## [0.2.0] - 2026-11-16
 
