@@ -29,6 +29,18 @@ function setup(pending: PendingRequest) {
 	return { onApprove, onReject, onAnswer, ...view };
 }
 
+describe('PendingCard: approval from a sub-agent', () => {
+	it('says a sub-agent is asking only when the host marked it, and shows the same choices', () => {
+		const { unmount } = setup({ ...approval, subAgent: true });
+		expect(screen.getByText('A sub-agent is asking, not the assistant itself.')).toBeInTheDocument();
+		expect(screen.getByRole('button', { name: 'Reject' })).toBeInTheDocument();
+		expect(screen.getByRole('button', { name: 'Approve' })).toBeInTheDocument();
+		unmount();
+		setup(approval);
+		expect(screen.queryByText(/sub-agent is asking/)).not.toBeInTheDocument();
+	});
+});
+
 describe('PendingCard: approval', () => {
 	it('shows what is being approved: the title, the path, and where the text would go', () => {
 		setup(approval);

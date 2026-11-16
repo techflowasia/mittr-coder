@@ -121,3 +121,12 @@ describe('checkpoint bar styles', () => {
 		expect(block).not.toMatch(/rgba?\(/);
 	});
 });
+
+describe('sub-agent card styles', () => {
+	it('indents a child card and uses theme variables only', () => {
+		const block = css.slice(css.indexOf('.item.tool.child {'), css.indexOf('.item.tool .tool-line {'));
+		expect(block).toContain('margin-left');
+		expect(block).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+		expect(block).not.toMatch(/rgba?\(/);
+	});
+});
