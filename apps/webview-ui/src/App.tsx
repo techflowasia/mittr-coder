@@ -2,6 +2,7 @@ import { useEffect, useReducer, useState } from 'react';
 import type { HostToWebview } from '@mittr/protocol';
 import { Chips } from './components/Chips';
 import { AutoApproveBar } from './components/AutoApproveBar';
+import { CheckpointBar } from './components/CheckpointBar';
 import { Composer, type MentionResults } from './components/Composer';
 import { HistoryList } from './components/HistoryList';
 import { MentionChips } from './components/MentionChips';
@@ -82,6 +83,7 @@ export function App({ host }: { host: HostApi }) {
 			/>
 			<footer className="footer">
 				{state.autoApprove && <AutoApproveBar state={state.autoApprove} onPause={(paused) => host.post({ type: 'auto_approve', paused })} />}
+				{state.checkpoint && !state.running && <CheckpointBar checkpoint={state.checkpoint} onUndo={(id) => host.post({ type: 'undo_changes', id })} />}
 				<Chips
 					chips={state.chips}
 					notice={state.contextNotice}

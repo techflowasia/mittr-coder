@@ -230,6 +230,35 @@ button:disabled {
 	overflow-wrap: anywhere;
 }
 
+.checkpoint {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 8px;
+	margin-bottom: 6px;
+	padding: 4px 8px;
+	border: 1px solid var(--vscode-widget-border, var(--vscode-panel-border, transparent));
+	border-radius: 3px;
+	background: var(--vscode-editorWidget-background);
+	color: var(--vscode-editor-foreground);
+}
+
+.checkpoint .checkpoint-text {
+	flex: 1 1 200px;
+	overflow-wrap: anywhere;
+}
+
+.checkpoint .checkpoint-files {
+	margin: 2px 0;
+	padding-left: 18px;
+}
+
+.checkpoint .checkpoint-action,
+.checkpoint .checkpoint-note {
+	color: var(--vscode-descriptionForeground);
+}
+
 .item.tool .tool-auto {
 	color: var(--vscode-descriptionForeground);
 }

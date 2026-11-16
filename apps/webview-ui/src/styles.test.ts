@@ -111,3 +111,13 @@ describe('mode picker styles', () => {
 		expect(css).toContain('.mode-picker select:focus');
 	});
 });
+
+describe('checkpoint bar styles', () => {
+	it('uses theme variables only', () => {
+		const block = css.slice(css.indexOf('.checkpoint {'), css.indexOf('.item.tool .tool-auto {'));
+		expect(block.length).toBeGreaterThan(200);
+		expect(block).toContain('var(--vscode-');
+		expect(block).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+		expect(block).not.toMatch(/rgba?\(/);
+	});
+});

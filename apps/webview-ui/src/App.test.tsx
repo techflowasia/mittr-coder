@@ -99,6 +99,27 @@ describe('App', () => {
 		expect(screen.getByText('src/app.ts:3-9 (truncated)')).toBeInTheDocument();
 	});
 
+	describe('checkpoint', () => {
+		const checkpoint = { id: 'cp-7', files: [{ path: 'src/app.ts', action: 'restore' as const }], commandRan: false };
+
+		it('shows the bar the host reports, posts the undo with its id, and drops it when the host stops reporting it', async () => {
+			const host = fakeHost();
+			render(<App host={host} />);
+			act(() => fromHost({ type: 'snapshot', state: panelState({ checkpoint }) }));
+			await userEvent.click(screen.getByRole('button', { name: 'Undo this change' }));
+			expect(host.posted.at(-1)).toEqual({ type: 'undo_changes', id: 'cp-7' });
+			act(() => fromHost({ type: 'state', state: panelState({}) }));
+			expect(screen.queryByRole('region', { name: 'Last changes' })).not.toBeInTheDocument();
+		});
+
+		it('is not shown while a reply runs', () => {
+			const host = fakeHost();
+			render(<App host={host} />);
+			act(() => fromHost({ type: 'snapshot', state: panelState({ checkpoint, running: true }) }));
+			expect(screen.queryByRole('region', { name: 'Last changes' })).not.toBeInTheDocument();
+		});
+	});
+
 	describe('mode', () => {
 		it('shows the host\'s mode, posts a change, and keeps showing what the host reports', async () => {
 			const host = fakeHost();
