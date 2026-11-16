@@ -1,7 +1,7 @@
 # agent-modes Specification
 
 ## Purpose
-TBD - created by archiving change add-modes. Update Purpose after archive.
+Defines the modes the assistant works in (Code, Architect, Debug): which tools each one has, how the limit is enforced by the host rather than asked of the model, how the assistant is told its mode, and when the mode can change, so that the user can choose what the assistant may do in a conversation.
 
 ## Requirements
 
