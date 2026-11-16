@@ -10,3 +10,4 @@ export * from './edit-tools';
 export * from './command';
 export * from './command-tool';
 export * from './diagnostics-tool';
+export * from './delegate-tool';
