@@ -1,9 +1,10 @@
-import { useEffect, useReducer } from 'react';
+import { useEffect, useReducer, useState } from 'react';
 import type { HostToWebview } from '@mittr/protocol';
 import { Chips } from './components/Chips';
 import { AutoApproveBar } from './components/AutoApproveBar';
-import { Composer } from './components/Composer';
+import { Composer, type MentionResults } from './components/Composer';
 import { HistoryList } from './components/HistoryList';
+import { MentionChips } from './components/MentionChips';
 import { MessageList } from './components/MessageList';
 import { ModelControls } from './components/ModelControls';
 import { SetupBanner } from './components/SetupBanner';
@@ -21,10 +22,14 @@ function savedDraft(host: HostApi): string {
 
 export function App({ host }: { host: HostApi }) {
 	const [state, dispatch] = useReducer(reduce, undefined);
+	const [mentionResults, setMentionResults] = useState<MentionResults | undefined>(undefined);
 
 	useEffect(() => {
 		const onMessage = (e: MessageEvent) => {
 			if (isHostMessage(e.data)) {
+				if (e.data.type === 'mention_results') {
+					setMentionResults({ id: e.data.id, paths: e.data.paths, incomplete: e.data.incomplete });
+				}
 				dispatch(e.data);
 			}
 		};
@@ -83,6 +88,7 @@ export function App({ host }: { host: HostApi }) {
 						host.post({ type: 'set_attachments', fileEnabled, selectionEnabled })
 					}
 				/>
+				<MentionChips paths={state.mentions} onRemove={(path) => host.post({ type: 'mention_remove', path })} />
 				<Composer
 					running={state.running}
 					waiting={state.pending !== undefined}
@@ -90,6 +96,9 @@ export function App({ host }: { host: HostApi }) {
 					onDraft={(draft) => host.setState({ draft })}
 					onSend={(text) => host.post({ type: 'send', text })}
 					onStop={() => host.post({ type: 'stop' })}
+					onMentionSearch={(id, query) => host.post({ type: 'mention_search', id, query })}
+					onMentionChoose={(path) => host.post({ type: 'mention_add', path })}
+					mentionResults={mentionResults}
 				/>
 				<ModelControls
 					provider={state.provider}

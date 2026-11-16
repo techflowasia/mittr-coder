@@ -42,6 +42,19 @@ describe('diff styles', () => {
 	});
 });
 
+describe('mention styles', () => {
+	it('style the picker with theme variables only, as a box that scrolls above the message box', () => {
+		const block = css.slice(css.indexOf('.composer-box {'), css.indexOf('.item.pending .command {'));
+		expect(block).toContain('.mention-picker {');
+		expect(block).toContain('.mention-option.active {');
+		expect(block).toContain('overflow-y: auto');
+		expect(block).toContain('bottom: 100%');
+		expect(block).toContain('var(--vscode-');
+		expect(block).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+		expect(block).not.toMatch(/rgba?\(/);
+	});
+});
+
 describe('history styles', () => {
 	it('style the list with theme variables only', () => {
 		const block = css.slice(css.indexOf('.topbar-actions {'), css.indexOf('.item.pending .command {'));

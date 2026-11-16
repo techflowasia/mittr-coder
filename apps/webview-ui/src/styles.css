@@ -312,6 +312,48 @@ button:disabled {
 	margin-right: 4px;
 }
 
+.composer-box {
+	position: relative;
+	flex: 1 1 auto;
+	display: flex;
+}
+
+.composer-box textarea {
+	flex: 1 1 auto;
+}
+
+.mention-picker {
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: 100%;
+	margin-bottom: 4px;
+	max-height: 240px;
+	overflow-y: auto;
+	z-index: 10;
+	background: var(--vscode-editorSuggestWidget-background, var(--vscode-editorWidget-background));
+	color: var(--vscode-editorSuggestWidget-foreground, var(--vscode-editor-foreground));
+	border: 1px solid var(--vscode-editorSuggestWidget-border, var(--vscode-widget-border, var(--vscode-focusBorder)));
+	border-radius: 3px;
+}
+
+.mention-option {
+	padding: 3px 8px;
+	cursor: pointer;
+	overflow-wrap: anywhere;
+	font-family: var(--vscode-editor-font-family);
+}
+
+.mention-option.active {
+	background: var(--vscode-editorSuggestWidget-selectedBackground, var(--vscode-list-activeSelectionBackground));
+	color: var(--vscode-editorSuggestWidget-selectedForeground, var(--vscode-list-activeSelectionForeground));
+}
+
+.mention-note {
+	padding: 3px 8px;
+	color: var(--vscode-descriptionForeground);
+}
+
 .item.pending .command {
 	margin: 6px 0;
 	padding: 6px 8px;

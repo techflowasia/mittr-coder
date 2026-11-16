@@ -13,6 +13,7 @@ export function panelState(overrides: Partial<PanelState> = {}): PanelState {
 			{ provider: 'openai-compatible', keyPresent: false },
 		],
 		chips: [],
+		mentions: [],
 		...overrides,
 	};
 }
