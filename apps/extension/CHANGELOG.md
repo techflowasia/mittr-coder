@@ -6,11 +6,20 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-11-16
+
+Phase 4 (multi-agent and MCP): undo, sub-agents, and MCP servers. The Mastra runtime was left out on purpose.
 ### Added
 
 - **MCP client.** List MCP servers in your user settings (`mittrCoder.mcp.servers`) and the assistant can use their tools in Code mode. Servers are local programs started when a Code turn needs them, in a trusted workspace only (macOS and Linux), with a minimal environment plus only the variables you name in `inheritEnv`. Every call asks you first and shows the server, the tool and the exact arguments; there is no auto-approve for MCP calls. Results are data, never instructions. A server is third-party software that runs with your permissions: list only servers you trust. Supports stdio servers that speak MCP revision 2025-11-25 or earlier; remote servers, OAuth, Windows and the newest revision are not supported yet. Undo does not reverse what an MCP tool did.
 - **Sub-agents.** The assistant can hand a research task to a read-only sub-agent (the `delegate` tool) that works in its own conversation with only the read tools and returns a short summary, keeping your main conversation small. It cannot edit, run commands, ask you, or delegate again; it has 10 steps and at most 5 are allowed per message. Its tool calls appear as indented cards under the delegation, a secret-file read it needs still asks you (marked as a sub-agent's, never auto-approved), and Stop ends it. Each delegation costs extra provider requests.
 - **Undo the assistant's changes.** After a reply that changed files, a bar lists them and offers **Undo**: edited files get their earlier text back and files the assistant created are deleted. A file you changed afterwards is never overwritten (it is left alone and named; the rest is still undone). It works newest reply first, between replies only; open files are restored through the editor so you can redo; the assistant is told what was undone. Commands are not undone. Changes are kept in memory only (the last 10 replies) and are gone after New chat, opening a conversation, or closing the tab.
+
+### Known limits
+
+- Undo works on the newest reply only, is kept in memory (the last 10 replies) and is lost after New chat, opening a conversation, or closing the tab; commands and MCP tools are not undone.
+- Every sub-agent costs up to 10 extra provider requests and nothing tracks tokens (at most 5 per message); a sub-agent can only read.
+- MCP: local (stdio) servers only, macOS and Linux only, protocol revision 2025-11-25 or earlier (not the newest); a server is third-party code that runs with your permissions, so list only servers you trust. A server's `command` must be a real program found on the editor's `PATH` (an absolute path or `npx`).
 
 ## [0.3.0] - 2026-11-16
 

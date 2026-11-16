@@ -4,7 +4,7 @@ AI Coding Assistant Platform. The VS Code extension is the first host; the agent
 
 See [docs/architecture.md](docs/architecture.md) for the design and phased plan.
 
-**Status:** Phases 1, 2 and 3 are complete. The chat tab streams replies with editor context, reads the project (including the editor's problems), lets you mention files with `@`, asks questions, edits files and runs commands with the user's approval (opt-in auto-approve in the user's own settings), works in Code, Architect or Debug mode, condenses long conversations, and saves conversations per workspace. What each phase built: [phase 1](docs/phase-1-chat-agent-core.md), [phase 2](docs/phase-2-tools-and-editing.md), [phase 3](docs/phase-3-agentic.md). Latest release: see [Releases](https://github.com/techflowasia/mittr-coder/releases).
+**Status:** Phases 1 to 4 are complete. The chat tab streams replies with editor context, reads the project (including the editor's problems), lets you mention files with `@`, asks questions, edits files and runs commands with the user's approval (opt-in auto-approve in the user's own settings), works in Code, Architect or Debug mode, condenses long conversations, saves conversations per workspace, can undo the newest reply's file changes, can hand research to a read-only sub-agent, and can use tools from the user's own MCP servers (every call asked). What each phase built: [phase 1](docs/phase-1-chat-agent-core.md), [phase 2](docs/phase-2-tools-and-editing.md), [phase 3](docs/phase-3-agentic.md), [phase 4](docs/phase-4-multi-agent-and-mcp.md). Latest release: see [Releases](https://github.com/techflowasia/mittr-coder/releases).
 
 ## Layout
 
