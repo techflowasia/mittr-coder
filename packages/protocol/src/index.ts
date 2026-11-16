@@ -142,6 +142,15 @@ export type ProviderId = 'anthropic' | 'openai-compatible';
 
 export const PROVIDER_IDS: readonly ProviderId[] = ['anthropic', 'openai-compatible'];
 
+/** What the assistant may do in a conversation. The host decides the tools from it; the webview only shows and sets it. */
+export type ModeId = 'code' | 'architect' | 'debug';
+
+export const MODE_IDS: readonly ModeId[] = ['code', 'architect', 'debug'];
+
+export function isModeId(value: unknown): value is ModeId {
+	return typeof value === 'string' && (MODE_IDS as readonly string[]).includes(value);
+}
+
 /** A piece of editor context offered as a chip. */
 export interface ContextChip {
 	kind: 'file' | 'selection';
@@ -234,6 +243,8 @@ export interface PanelState {
 	history?: HistoryView;
 	/** Workspace files the user chose with @ for the next message. Chosen by the user, checked again by the host. */
 	mentions: string[];
+	/** What the assistant may do. Set by the user only, and only between turns. */
+	mode: ModeId;
 }
 
 /** One saved conversation, as the list shows it. */
@@ -315,6 +326,7 @@ export type WebviewToHost =
 	| { type: 'stop' }
 	| { type: 'new_chat' }
 	| { type: 'set_model'; provider: ProviderId; model: string }
+	| { type: 'set_mode'; mode: ModeId }
 	| { type: 'set_attachments'; fileEnabled: boolean; selectionEnabled: boolean }
 	| { type: 'fix_setup'; action: 'set_key' | 'open_settings'; provider?: ProviderId }
 	| { type: 'approval_response'; id: string; decision: ApprovalDecision }
@@ -364,6 +376,8 @@ export function parseWebviewMessage(raw: unknown): WebviewToHost | undefined {
 			return isProviderId(raw.provider) && typeof raw.model === 'string'
 				? { type: 'set_model', provider: raw.provider, model: raw.model }
 				: undefined;
+		case 'set_mode':
+			return isModeId(raw.mode) ? { type: 'set_mode', mode: raw.mode } : undefined;
 		case 'set_attachments':
 			return typeof raw.fileEnabled === 'boolean' && typeof raw.selectionEnabled === 'boolean'
 				? { type: 'set_attachments', fileEnabled: raw.fileEnabled, selectionEnabled: raw.selectionEnabled }
