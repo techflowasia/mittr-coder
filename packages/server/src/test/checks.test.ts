@@ -184,3 +184,9 @@ suite('Static files', () => {
 		assert.doesNotMatch(BUILT_IN_PAGE, /<script|<style|style=|on[a-z]+=|<link|<img|<iframe/i);
 	});
 });
+
+suite('scratch: deliberately failing', () => {
+	test('this test fails on purpose to prove CI goes red', () => {
+		assert.fail('deliberate failure for the CI check');
+	});
+});
