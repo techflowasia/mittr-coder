@@ -17,5 +17,5 @@
 ## 4. Docs and checks
 
 - [x] 4.1 Update `docs/architecture.md`, `docs/phase-5-other-hosts.md` (known limits) and the README; remove "no `@` completion" from the lists of what is not built
-- [ ] 4.2 Run `pnpm run check-types`, `pnpm run lint` and `pnpm test` from the repo root and verify all pass; `openspec validate add-node-mentions --strict` and `openspec validate --strict --all`; verify the CI run on the pull request is green
+- [x] 4.2 Run `pnpm run check-types`, `pnpm run lint` and `pnpm test` from the repo root and verify all pass; `openspec validate add-node-mentions --strict` and `openspec validate --strict --all`; verify the CI run on the pull request is green (CI run 44041732259 green: https://github.com/techflowasia/mittr-coder/actions/runs/44041732259)
 - [x] 4.3 Manual check from a terminal with a real `mittr` session in a temporary folder (pty, no window): `/add` with part of a name, several matches, a number, no match, an exact path; and curl against `mittr serve` for a `mention_search`; record what was seen and that the browser picker was not seen in a real browser
