@@ -1,4 +1,4 @@
-import type { ChatController } from '@mittr/host';
+import { checkMention, type ChatController } from '@mittr/host';
 import { MODE_IDS, PROVIDER_IDS, isModeId, type PendingRequest, type ProviderId } from '@mittr/protocol';
 import { INTERRUPTED, type LineSource } from './lines';
 import { describePending, type Renderer } from './render';
@@ -9,7 +9,8 @@ export const HELP = `Type a message and press Enter to send it. Commands:
   /new                        start a new chat
   /mode [code|architect|debug]   show or change the mode
   /model [provider/]name      show or change the model (providers: ${PROVIDER_IDS.join(', ')})
-  /add PATH, /drop PATH       attach a file to your next message, or take it off
+  /add NAME, /drop PATH       attach a file to your next message (NAME can be part of a name;
+                              matches are numbered, then /add N picks one), or take it off
   /undo                       put back the files the last reply changed
   /history                    list saved conversations;  /open N  opens one
   /stop                       stop a running reply (Ctrl-C does the same)
@@ -37,6 +38,9 @@ export class Repl {
 	/** Set when input ended while a request was waiting, so the session leaves after rejecting it. */
 	private inputEnded = false;
 	private lastInterrupt = 0;
+	/** The files the last `/add` listed, numbered from 1; a bare number picks one while this is set. */
+	private matches: string[] | undefined;
+	private searchId = 0;
 
 	constructor(private readonly options: ReplOptions) {}
 
@@ -120,11 +124,54 @@ export class Repl {
 	async send(text: string): Promise<void> {
 		const { controller, renderer } = this.options;
 		renderer.expectEcho(text);
+		this.matches = undefined;
 		this.running = true;
 		try {
 			await controller.handle({ type: 'send', text });
 		} finally {
 			this.running = false;
+		}
+	}
+
+	/**
+	 * `/add TEXT`: a number picks from the list shown last; otherwise the host's own file search is asked. An exact
+	 * path or a single match is attached; several are listed, numbered; none is said so. When the host's list may
+	 * be incomplete (a very large folder), the text is still handed to the host as a path, as before.
+	 */
+	private async add(arg: string): Promise<void> {
+		const { controller, renderer } = this.options;
+		if (this.matches && /^[0-9]+$/.test(arg)) {
+			const n = Number(arg);
+			if (n < 1 || n > this.matches.length) {
+				renderer.info(`Give a number from 1 to ${this.matches.length}.`);
+				return;
+			}
+			const chosen = this.matches[n - 1];
+			this.matches = undefined;
+			await controller.handle({ type: 'mention_add', path: chosen });
+			return;
+		}
+		const id = ++this.searchId;
+		await controller.handle({ type: 'mention_search', id, query: arg });
+		const answer = renderer.mentionResults?.id === id ? renderer.mentionResults : { paths: [] as string[], incomplete: true };
+		const exact = answer.paths.includes(arg) ? arg : undefined;
+		const found = exact ? [exact] : answer.paths;
+		this.matches = undefined;
+		if (found.length === 1) {
+			await controller.handle({ type: 'mention_add', path: found[0] });
+		} else if (found.length > 1) {
+			this.matches = found;
+			renderer.raw([
+				`Files matching "${stripControl(arg).slice(0, 60)}" (type /add N to attach one):`,
+				...found.map((path, i) => `  ${i + 1}) ${visible(path)}`),
+				...(answer.incomplete ? ['(The folder is large, so this list may be incomplete.)'] : []),
+			]);
+		} else if (answer.incomplete) {
+			await controller.handle({ type: 'mention_add', path: arg });
+		} else {
+			// Nothing matches. A name the host would refuse (a secret file, say) is explained as the host does.
+			const checked = checkMention(arg);
+			renderer.info(checked.ok ? `No file matches "${stripControl(arg).slice(0, 60)}".` : stripControl(checked.notice));
 		}
 	}
 
@@ -143,6 +190,7 @@ export class Repl {
 				this.quit = true;
 				return;
 			case 'new':
+				this.matches = undefined;
 				await controller.handle({ type: 'new_chat' });
 				renderer.info('Started a new chat.');
 				return;
@@ -182,7 +230,11 @@ export class Repl {
 					renderer.info(`Give a path, for example /${name} src/app.ts.`);
 					return;
 				}
-				await controller.handle({ type: name === 'add' ? 'mention_add' : 'mention_remove', path: arg });
+				if (name === 'drop') {
+					await controller.handle({ type: 'mention_remove', path: arg });
+				} else {
+					await this.add(arg);
+				}
 				return;
 			}
 			case 'undo': {

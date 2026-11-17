@@ -173,6 +173,32 @@ suite('mittr serve, end to end (a real process against a fake provider)', functi
 		events.stop();
 	});
 
+	test('the @ picker works through the HTTP calls: files found, nothing ignored or secret offered, and a chosen file goes with the message', async () => {
+		fs.writeFileSync(path.join(ws.work, '.gitignore'), 'ignored.txt\n');
+		fs.writeFileSync(path.join(ws.work, 'ignored.txt'), 'IGNORED-TEXT');
+		fs.writeFileSync(path.join(ws.work, '.env'), 'API_TOKEN=SECRET-VALUE');
+		const page = await started();
+		const events = await page.stream();
+		await events.waitFor((m) => m.type === 'snapshot', 'the snapshot');
+		await page.call('/api/message', { method: 'POST', body: { type: 'mention_search', id: 1, query: 'a.ts' } });
+		await events.waitFor((m) => m.type === 'mention_results' && m.id === 1, 'the answer to the search');
+		const found = events.messages.find((m) => m.type === 'mention_results' && m.id === 1)!;
+		assert.deepStrictEqual(found.paths, ['src/a.ts']);
+		assert.strictEqual(found.incomplete, false);
+		await page.call('/api/message', { method: 'POST', body: { type: 'mention_search', id: 2, query: '' } });
+		await events.waitFor((m) => m.type === 'mention_results' && m.id === 2, 'the answer to the empty search');
+		const all = events.messages.find((m) => m.type === 'mention_results' && m.id === 2)!.paths as string[];
+		assert.ok(all.includes('src/a.ts') && !all.includes('ignored.txt') && !all.includes('.env'), JSON.stringify(all));
+		await page.call('/api/message', { method: 'POST', body: { type: 'mention_add', path: 'src/a.ts' } });
+		await events.waitFor((m) => m.type === 'state' && JSON.stringify(m.state.mentions) === '["src/a.ts"]', 'the chip');
+		await page.call('/api/message', { method: 'POST', body: { type: 'send', text: 'what is in it?' } });
+		await events.waitFor((m) => m.type === 'event' && m.event.type === 'done', 'done');
+		const sent = JSON.stringify(provider.seen[0].body.messages);
+		assert.match(sent, /export const a = 1;/);
+		assert.ok(!sent.includes('SECRET-VALUE') && !sent.includes('IGNORED-TEXT'));
+		events.stop();
+	});
+
 	test('--port picks the port, and a port that is taken fails with a message and a non-zero exit', async () => {
 		const free = await new Promise<number>((resolve) => {
 			const s = net.createServer().listen(0, '127.0.0.1', () => {

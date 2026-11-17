@@ -404,14 +404,26 @@ describe('App', () => {
 });
 
 describe('App with a host that has no editor', () => {
-	it('shows no attach chips and no mention picker, and sends the messages that remain', async () => {
+	it('shows no attach chips, but offers the @ picker and the chosen-file chips when the host can search files', async () => {
+		const host = fakeHost(undefined, { attachments: false, mentions: true, editorSetup: false });
+		const { container } = render(<App host={host} />);
+		act(() => fromHost({ type: 'snapshot', state: panelState({ chips: [{ kind: 'file', path: 'a.ts', enabled: true, truncated: false }], mentions: ['src/b.ts'] }) }));
+		expect(container.querySelector('.chips:not(.mentions)')).toBeNull();
+		expect(screen.getByText('@src/b.ts')).toBeInTheDocument();
+		await userEvent.type(screen.getByLabelText('Message'), 'look at @sr');
+		await waitFor(() => expect(host.posted.some((m) => (m as { type: string }).type === 'mention_search')).toBe(true));
+		act(() => fromHost({ type: 'mention_results', id: 1, paths: ['src/d.ts', 'src/c.ts'], incomplete: false }));
+		await userEvent.click(await screen.findByText('src/c.ts'));
+		expect(host.posted).toContainEqual({ type: 'mention_add', path: 'src/c.ts' });
+	});
+
+	it('shows no attach chips and no mention picker when the host can do neither', async () => {
 		const host = fakeHost(undefined, { attachments: false, mentions: false, editorSetup: false });
 		const { container } = render(<App host={host} />);
 		act(() => fromHost({ type: 'snapshot', state: panelState({ chips: [{ kind: 'file', path: 'a.ts', enabled: true, truncated: false }], mentions: ['src/b.ts'] }) }));
 		expect(container.querySelector('.chips')).toBeNull();
-		expect(screen.queryByText('src/b.ts')).toBeNull();
-		const box = screen.getByLabelText('Message');
-		await userEvent.type(box, 'look at @sr');
+		expect(screen.queryByText('@src/b.ts')).toBeNull();
+		await userEvent.type(screen.getByLabelText('Message'), 'look at @sr');
 		await new Promise((r) => setTimeout(r, 200));
 		expect(host.posted.some((m) => (m as { type: string }).type === 'mention_search')).toBe(false);
 	});
