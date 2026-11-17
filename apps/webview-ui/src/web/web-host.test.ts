@@ -82,6 +82,13 @@ describe('the token', () => {
 	});
 });
 
+describe('what the host supports', () => {
+	it('offers the @ picker but not the active file or selection, and uses words for setup', () => {
+		const host = createWebHost(rig().env);
+		expect(host.features).toEqual({ attachments: false, mentions: true, editorSetup: false });
+	});
+});
+
 describe('the stream', () => {
 	it('delivers every data line in order, even when a line is split across chunks, and drops a bad one', async () => {
 		const r = rig();
