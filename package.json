@@ -3,6 +3,7 @@
   "private": true,
   "version": "0.0.1",
   "description": "Mittr Coder monorepo: AI coding assistant platform",
+  "packageManager": "pnpm@12.21.0",
   "repository": {
     "type": "git",
     "url": "https://github.com/techflowasia/mittr-coder.git"
