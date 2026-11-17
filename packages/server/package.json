@@ -1,0 +1,27 @@
+{
+  "name": "@mittr/server",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Local HTTP server for Mittr Coder: carries the controller's messages to a browser on this machine only. Not published.",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "check-types": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint src",
+    "test": "mocha --ui tdd \"dist/**/*.test.js\""
+  },
+  "dependencies": {
+    "@hono/node-server": "2.1.6",
+    "@mittr/core": "workspace:*",
+    "@mittr/host": "workspace:*",
+    "@mittr/protocol": "workspace:*",
+    "hono": "4.13.16"
+  },
+  "devDependencies": {
+    "@types/mocha": "^10.0.10",
+    "@types/node": "24.x",
+    "mocha": "^11.7.5",
+    "typescript": "^6.0.3"
+  }
+}

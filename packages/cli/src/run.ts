@@ -1,9 +1,10 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { configDir, loadConfig, resolveTrust, type Environment } from '@mittr/host';
-import { USAGE, parseArgs } from './args';
+import { configDir, loadConfig, resolveTrust, type ConfigData, type Environment } from '@mittr/host';
+import { USAGE, parseArgs, type Args } from './args';
 import { INTERRUPTED, StdinLines, type LineSource } from './lines';
 import { Repl, isYes } from './repl';
+import { serve } from './serve';
 import { createSession } from './session';
 import { stripControl } from './sanitize';
 
@@ -78,6 +79,10 @@ export async function main(argv: readonly string[], io: Io): Promise<number> {
 	} catch {
 		say(io, 'mittr: the current folder cannot be read.');
 		return 1;
+	}
+
+	if (args.command === 'serve') {
+		return runServe(args, io, { dir, configFile, config: loaded.data, folder });
 	}
 
 	const interactive = args.prompt === undefined;
@@ -173,6 +178,51 @@ export async function main(argv: readonly string[], io: Io): Promise<number> {
 		for (const off of unsubscribers) {
 			off();
 		}
+		lines.close();
+	}
+}
+
+/** `mittr serve`: the same trust decision as the terminal, then the server until a signal ends it. */
+async function runServe(args: Args, io: Io, where: { dir: string; configFile: string; config: ConfigData; folder: string }): Promise<number> {
+	const lines: LineSource = io.stdin.isTTY === true ? new StdinLines(io.stdin, io.stdout, io.stdout.isTTY === true, () => undefined) : new NoLines();
+	let stop: (signal: 'SIGINT' | 'SIGTERM' | 'SIGHUP') => void = () => undefined;
+	const stopped = new Promise<'SIGINT' | 'SIGTERM' | 'SIGHUP'>((resolve) => (stop = resolve));
+	const off = (['SIGINT', 'SIGTERM', 'SIGHUP'] as const).map((signal) => io.onSignal(signal, () => stop(signal)));
+	try {
+		const asked = io.stdin.isTTY === true;
+		const decision = await resolveTrust({
+			folder: where.folder,
+			file: path.join(where.dir, 'trusted.json'),
+			flag: args.trust,
+			uid: io.uid,
+			...(asked
+				? {
+						ask: async () => {
+							const answer = await lines.ask(`Trust this folder (${stripControl(where.folder)})? Auto-approve, MCP servers and saved history apply only in trusted folders. [y/N] `);
+							return typeof answer === 'string' && isYes(answer);
+						},
+					}
+				: {}),
+		});
+		lines.close();
+		if (decision.note) {
+			say(io, decision.note);
+		}
+		return await serve({
+			env: io.env,
+			cwd: where.folder,
+			configFile: where.configFile,
+			config: where.config,
+			overrides: { ...(args.provider ? { provider: args.provider } : {}), ...(args.model ? { model: args.model } : {}) },
+			trusted: decision.trusted,
+			...(args.mode ? { mode: args.mode } : {}),
+			...(args.port ? { port: args.port } : {}),
+			out: { write: (s) => void io.stdout.write(s) },
+			err: { write: (s) => void io.stderr.write(s) },
+			stopped,
+		});
+	} finally {
+		off.forEach((remove) => remove());
 		lines.close();
 	}
 }
