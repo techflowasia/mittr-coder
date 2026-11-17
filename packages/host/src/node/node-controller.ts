@@ -2,6 +2,7 @@ import * as fs from 'fs';
 import { createCommandTool, createEditTools } from '@mittr/core';
 import { readAutoApproveSettings } from '../auto-approve';
 import { CheckpointStore } from '../checkpoints';
+import { FileSystemLister } from '../file-lister';
 import { ChatController, type ControllerDeps } from '../controller';
 import { KeyStore } from '../keys';
 import { ConversationStore } from '../history-store';
@@ -77,7 +78,7 @@ export function createNodeController(input: NodeControllerInput): NodeController
 		tools: createWorkspaceTools(files),
 		changeTools: [...createEditTools(checkpoints.wrap(files)), ...(commandsSupported() ? [createCommandTool(new CurrentWorkspaceTerminal(() => cwd, env))] : [])],
 		checkpoints: { store: checkpoints, files },
-		mentions: { files: { list: async () => ({ paths: [], incomplete: false }) }, fs: files },
+		mentions: { files: new FileSystemLister(files), fs: files },
 		...(history ? { history } : {}),
 		autoApprove: { settings: () => readAutoApproveSettings(inspectFrom(config)), trusted: () => trusted },
 		mcp,

@@ -167,6 +167,24 @@ rl.on('close', () => process.exit(0));
 		assert.strictEqual(fs.readdirSync(dir).filter((f) => f.endsWith('.json') && f !== 'index.json').length, 1);
 		assert.deepStrictEqual(n.said, []);
 	});
+	test('the @ picker finds the folder\'s real files, and a chosen file goes with the next message as reference material', async () => {
+		fs.writeFileSync(path.join(work, '.gitignore'), 'ignored.txt\n');
+		fs.writeFileSync(path.join(work, 'ignored.txt'), 'IGNORED-TEXT');
+		fs.writeFileSync(path.join(work, '.env'), 'API_TOKEN=SECRET-VALUE');
+		const { controller, panel, provider } = build([[{ text: 'Seen.' }]]);
+		await controller.handle({ type: 'mention_search', id: 1, query: 'a.ts' });
+		const results = panel.messages.filter((m) => m.type === 'mention_results').pop() as { paths: string[]; incomplete: boolean };
+		assert.deepStrictEqual(results.paths, ['src/a.ts']);
+		assert.strictEqual(results.incomplete, false);
+		await controller.handle({ type: 'mention_search', id: 2, query: '' });
+		const everything = (panel.messages.filter((m) => m.type === 'mention_results').pop() as { paths: string[] }).paths;
+		assert.ok(!everything.includes('ignored.txt') && !everything.includes('.env'));
+		await controller.handle({ type: 'mention_add', path: 'src/a.ts' });
+		assert.deepStrictEqual(panel.last().mentions, ['src/a.ts']);
+		await controller.handle({ type: 'send', text: 'look at it' });
+		assert.match(JSON.stringify(provider.requests[0].messages), /export const a = 1;/);
+		assert.ok(!JSON.stringify(provider.requests[0].messages).includes('SECRET-VALUE'));
+	});
 });
 
 suite('describeSetupIssue', () => {
@@ -176,4 +194,5 @@ suite('describeSetupIssue', () => {
 		assert.strictEqual(describeSetupIssue({ kind: 'missing_model' }, {}, '/c.json'), 'No model is set. Use --model NAME, or set "model" in /c.json.');
 		assert.strictEqual(describeSetupIssue({ kind: 'missing_base_url', setting: 'mittrCoder.openaiCompatible.baseUrl' }, {}, '/c.json'), 'Set openaiCompatible.baseUrl in /c.json.');
 	});
+
 });

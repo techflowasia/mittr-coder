@@ -8,6 +8,7 @@ export * from './environment';
 export * from './keys';
 export * from './context';
 export * from './mentions';
+export * from './file-lister';
 export * from './modes';
 export * from './agent-config';
 export * from './auto-approve';
