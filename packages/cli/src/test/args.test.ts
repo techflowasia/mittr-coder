@@ -57,3 +57,33 @@ suite('Command line', () => {
 		assert.ok(bad(['--' + 'x'.repeat(500)]).length < 100);
 	});
 });
+
+suite('Command line: serve', () => {
+	test('serve is a command, with an optional port', () => {
+		assert.strictEqual(ok(['serve']).command, 'serve');
+		assert.strictEqual(ok(['serve']).port, undefined);
+		assert.strictEqual(ok(['serve', '--port', '8765']).port, 8765);
+		assert.strictEqual(ok(['serve', '--port=1']).port, 1);
+		assert.strictEqual(ok(['serve', '--trust', '--mode', 'debug', '--provider', 'anthropic', '--model', 'm', '--no-color']).mode, 'debug');
+	});
+
+	test('a bad port is refused', () => {
+		for (const port of ['0', '65536', '-1', 'abc', '80.5', '', '1e3', '999999', ' 80']) {
+			assert.match(bad(['serve', `--port=${port}`]), /--port must be a number from 1 to 65535/, port);
+		}
+		assert.match(bad(['serve', '--port']), /--port must be/);
+	});
+
+	test('--port without serve, a prompt with serve, and any option to pick an address are refused', () => {
+		assert.match(bad(['--port', '80']), /only for mittr serve/);
+		assert.match(bad(['serve', '-p', 'hi']), /does not take a prompt/);
+		for (const option of ['--host', '--bind', '--listen', '--address']) {
+			assert.match(bad(['serve', option, '0.0.0.0']), /Unknown option/);
+		}
+		assert.match(bad(['serve', 'now']), /Unexpected argument/);
+	});
+
+	test('serve is a command only as the first word', () => {
+		assert.match(bad(['--trust', 'serve']), /Unexpected argument: serve/);
+	});
+});
