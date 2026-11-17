@@ -7,4 +7,4 @@
 ## 2. The workaround and the checks
 
 - [x] 2.1 Remove the wait for the saved file and the sleep from `packages/cli/src/test/serve.e2e.test.ts` (send right after the idle state); run that file 10 times in a clean clone and verify every run passes
-- [ ] 2.2 Run `pnpm run check-types`, `pnpm run lint` and `pnpm test` from the repo root and verify all pass; `openspec validate fix-idle-input --strict` and `openspec validate --strict --all`; verify the CI run on the pull request is green
+- [x] 2.2 Run `pnpm run check-types`, `pnpm run lint` and `pnpm test` from the repo root and verify all pass; `openspec validate fix-idle-input --strict` and `openspec validate --strict --all`; verify the CI run on the pull request is green (CI run 44036239534 green, 2m26s: https://github.com/techflowasia/mittr-coder/actions/runs/44036239534)
