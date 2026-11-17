@@ -42,7 +42,7 @@ esbuild.buildSync({
 	logLevel: 'warning',
 });
 fs.chmodSync(path.join(pack, 'bin', 'mittr.js'), 0o755);
-for (const name of ['index.html', 'index.js', 'index.css']) {
+for (const name of ['index.js', 'index.css']) {
 	fs.copyFileSync(path.join(webSource, name), path.join(pack, 'web', name));
 }
 
