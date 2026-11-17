@@ -1,0 +1,60 @@
+name: CI
+
+# Runs the project's checks from a clean checkout on every pull request and on every push to develop.
+# Read-only on purpose: no secrets, no live tests (they need provider keys and stay opt-in on a developer's
+# machine), and no pull_request_target (it would run a change's code with elevated trust).
+on:
+  pull_request:
+  push:
+    branches: [develop]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # Actions are pinned to a full commit (the version is in the comment).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The pnpm version comes from "packageManager" in package.json, so it is the same locally and here.
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      # Fails when package.json and the lock file disagree.
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install the OpenSpec CLI
+        run: npm install --global @fission-ai/openspec@2.0.0
+
+      - name: Build the shared packages
+        run: pnpm run build:libs
+
+      # The editor bundle and the web page, with their bundle checks. The end-to-end tests use the built page.
+      - name: Build the editor bundle and the web page
+        run: pnpm run build:ui
+
+      - name: Type-check
+        run: pnpm run check-types
+
+      - name: Lint
+        run: pnpm run lint
+
+      # The extension's tests start VS Code, which needs a display.
+      - name: Test
+        run: xvfb-run --auto-servernum pnpm test
+
+      - name: Validate the OpenSpec specs and changes
+        run: openspec validate --strict --all

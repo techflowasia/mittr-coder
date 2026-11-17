@@ -113,7 +113,8 @@ suite('mittr serve, end to end (a real process against a fake provider)', functi
 
 	const started = async (args: string[] = [], env: Record<string, string> = {}) => {
 		cli = startCli(ws, ['serve', '--trust', ...args], env);
-		await cli.waitFor((out) => out.includes('\n'), 'the address');
+		// the address is printed first and the notes after it, so wait for the last note before looking at stderr
+		await cli.waitFor((out, err) => out.includes('\n') && err.includes('listens on this computer only'), 'the address and the notes');
 		return pageOf(cli.stdout().trim());
 	};
 
@@ -196,7 +197,7 @@ suite('mittr serve, end to end (a real process against a fake provider)', functi
 
 	test('without a terminal and without --trust the folder is untrusted and says so', async () => {
 		cli = startCli(ws, ['serve']);
-		await cli.waitFor((out) => out.includes('\n'), 'the address');
+		await cli.waitFor((out, err) => out.includes('\n') && err.includes('listens on this computer only'), 'the address and the notes');
 		assert.match(cli.stderr(), /not trusted/);
 	});
 
@@ -210,12 +211,22 @@ suite('mittr serve, end to end (a real process against a fake provider)', functi
 		const events = await page.stream();
 		await page.call('/api/message', { method: 'POST', body: { type: 'send', text: 'one' } });
 		await events.waitFor((m) => m.type === 'event' && m.event.type === 'done', 'the first answer');
+		// The controller drops a message sent while the finished reply is still being saved (the state says idle
+		// slightly before it accepts input), so wait for the saved conversation to appear and the save to settle.
+		await events.waitFor((m) => m.type === 'state' && m.state.running === false && m.state.transcript.length >= 2, 'the controller to be idle');
+		const stateDir = path.join(ws.state, 'mittr');
+		const saved = () => fs.existsSync(stateDir) && fs.readdirSync(stateDir).some((key) => fs.existsSync(path.join(stateDir, key, 'conversations')) && fs.readdirSync(path.join(stateDir, key, 'conversations')).some((f) => f.endsWith('.json')));
+		for (let i = 0; i < 250 && !saved(); i++) {
+			await new Promise((r) => setTimeout(r, 20));
+		}
+		assert.ok(saved(), 'the first conversation was saved');
+		await new Promise((r) => setTimeout(r, 200));
 		await page.call('/api/message', { method: 'POST', body: { type: 'send', text: 'two (this hangs)' } });
 		const deadline = Date.now() + 10_000;
 		while (provider.seen.length < 2 && Date.now() < deadline) {
 			await new Promise((r) => setTimeout(r, 20));
 		}
-		assert.strictEqual(provider.seen.length, 2, 'the second reply is running');
+		assert.strictEqual(provider.seen.length, 2, `the second reply is running\nstderr: ${cli!.stderr()}\nstates: ${JSON.stringify(events.messages.map((m) => (m.type === 'state' ? `state:${m.state.running}:${m.state.transcript.length}` : m.type === 'event' ? `event:${m.event.type}` : m.type)))}`);
 		const pid = Number(fs.readFileSync(pidFile, 'utf8'));
 		const port = Number(new URL(page.base).port);
 		cli!.child.kill('SIGTERM');
