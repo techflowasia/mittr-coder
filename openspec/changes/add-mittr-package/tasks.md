@@ -13,7 +13,7 @@
 
 ## 3. CI and docs
 
-- [ ] 3.1 Add the steps to the workflow: build the tarball and run the smoke script on Node 24, then switch to Node 22 and run it again; verify the CI run on the pull request is green on both runs, and that a deliberately broken tarball (a scratch branch that drops the page from the package) turns it red
+- [x] 3.1 Add the steps to the workflow: build the tarball and run the smoke script on Node 24, then switch to Node 22 and run it again; verify the CI run on the pull request is green on both runs, and that a deliberately broken tarball (a scratch branch that drops the page from the package) turns it red (green run 44044631360 on Node 24 and Node 22: https://github.com/techflowasia/mittr-coder/actions/runs/44044631360; scratch PR #60 closed, branch deleted: run 44045140703 went red at the Pack step with "package/web/index.html is missing from the package", the smoke runs were skipped. Because the package check catches a missing page at pack time, the smoke script's own failure on a page-less tarball was shown locally in 2.1)
 - [x] 3.2 README: how to build the tarball, how to install it, the Node requirement, and that it is not published and is attached to the release by hand; `docs/architecture.md` and `docs/phase-5-other-hosts.md` (known limits: it is installable from a file now)
 - [x] 3.3 Run `pnpm run check-types`, `pnpm run lint` and `pnpm test` from the repo root and verify all pass; `openspec validate add-mittr-package --strict` and `openspec validate --strict --all`
 - [x] 3.4 Live check with the packaged command (the repository's `.env` in a subshell): a real one-shot answer and an answer streamed through `mittr serve`, from the installed command and not from the repository's build
