@@ -135,8 +135,10 @@ export class ChatController {
 	private undoNote: string | undefined;
 	/** Why the last mention was refused, shown with the context notice. */
 	private mentionNotice: string | undefined;
-	/** A message is being started or a turn is running: a second send waits. */
+	/** A message is being started (the provider and mentions are being resolved): a second send is ignored. It ends when `running` begins. */
 	private starting = false;
+	/** Counts calls to `send`, so a late call cannot clear the guard of a newer one. */
+	private sendGeneration = 0;
 	/** Settles when the turn in progress has ended, whatever ended it. */
 	private turn: Promise<void> | undefined;
 	/** The list of saved conversations is open; `historyError` is why the last open or delete failed. */
@@ -289,10 +291,13 @@ export class ChatController {
 			return;
 		}
 		this.starting = true;
+		const generation = ++this.sendGeneration;
 		try {
 			await this.sendMessage(rawText);
 		} finally {
-			this.starting = false;
+			if (generation === this.sendGeneration) {
+				this.starting = false;
+			}
 		}
 	}
 
@@ -342,6 +347,8 @@ export class ChatController {
 		for (const notice of mentioned.notices) {
 			this.transcript.push({ kind: 'notice', id: this.newId(), text: notice });
 		}
+		// From here `running` is the guard, so the panel's idle state (when `running` ends) means input is accepted.
+		this.starting = false;
 		this.running = true;
 		this.dirty = true;
 		let endTurn!: () => void;

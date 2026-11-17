@@ -7,7 +7,7 @@ The chat tells every panel that it is idle (`running: false`) before it is ready
 ## What Changes
 
 - The controller accepts a message, a mode change and an undo from the moment it reports idle. The guard that covers the start of a reply (resolving the provider, building mentions) hands over to the "running" flag once the reply is running, instead of lasting until the reply's save has finished.
-- Saving a conversation is done one write at a time, in the order requested, so that a reply starting while the previous reply is still being saved can never leave the older text on disk.
+- Saves are already done one at a time in the order requested (by the conversation store), so a reply starting while the previous reply is still being saved cannot leave the older text on disk; tests now pin that down. No code change is needed for it (found while applying: the first plan to add a second queue in the controller was redundant and was dropped).
 - A start that is already in progress still ignores a second message, as before.
 - The workaround in the `serve` end-to-end test (waiting for the saved file and sleeping) is removed.
 
