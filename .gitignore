@@ -10,3 +10,7 @@ node_modules
 
 # the web page built into the server package
 packages/server/web
+
+# the installable command: its build folder and the tarball
+packages/cli/pack
+*.tgz
