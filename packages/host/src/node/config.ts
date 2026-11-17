@@ -1,4 +1,5 @@
-import type { Inspected, SettingsPort } from '@mittr/host';
+import type { Inspected } from '../auto-approve';
+import type { SettingsPort } from '../ports';
 import type { ProviderId } from '@mittr/protocol';
 import { readOwnedFile } from './files';
 

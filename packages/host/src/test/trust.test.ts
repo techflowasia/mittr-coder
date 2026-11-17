@@ -2,7 +2,7 @@ import * as assert from 'assert';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { loadTrust, resolveTrust, saveTrust } from '../trust';
+import { loadTrust, resolveTrust, saveTrust } from '../node/trust';
 
 let dir: string;
 let file: string;

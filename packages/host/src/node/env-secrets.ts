@@ -1,7 +1,8 @@
-import { secretName, type SecretsPort, type SetupActionsPort } from '@mittr/host';
-import type { ProviderId } from '@mittr/protocol';
+import { secretName } from '../keys';
+import type { SecretsPort, SetupActionsPort } from '../ports';
+import type { ProviderId, SetupIssue } from '@mittr/protocol';
 import { openAiKeyVariable, type ConfigData } from './config';
-import type { Environment } from './paths';
+import type { Environment } from '../environment';
 
 /** The variable a provider's key is read from. */
 export function keyVariable(provider: ProviderId, data: ConfigData): string {
@@ -48,4 +49,16 @@ export function setupActions(data: ConfigData, configFile: string, say: (line: s
 			say(`Edit ${configFile}${setting ? ` (${setting.replace(/^mittrCoder\./, '')})` : ''}.`);
 		},
 	};
+}
+
+/** What is missing, in words, the same for every host: the variable to set, or the setting and the file to edit. */
+export function describeSetupIssue(issue: SetupIssue, data: ConfigData, configFile: string): string {
+	switch (issue.kind) {
+		case 'missing_key':
+			return `No API key for ${issue.provider}. Set ${keyVariable(issue.provider, data)} in your environment.`;
+		case 'missing_model':
+			return `No model is set. Use --model NAME, or set "model" in ${configFile}.`;
+		case 'missing_base_url':
+			return `Set ${issue.setting.replace(/^mittrCoder\./, '')} in ${configFile}.`;
+	}
 }

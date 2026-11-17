@@ -1,14 +1,11 @@
 import * as fs from 'fs';
 import * as path from 'path';
+import { configDir, loadConfig, resolveTrust, type Environment } from '@mittr/host';
 import { USAGE, parseArgs } from './args';
-import { loadConfig } from './config';
 import { INTERRUPTED, StdinLines, type LineSource } from './lines';
-import { configDir } from './paths';
-import type { Environment } from './paths';
 import { Repl, isYes } from './repl';
 import { createSession } from './session';
 import { stripControl } from './sanitize';
-import { resolveTrust } from './trust';
 
 /** What the command needs from the process, so it can be run and tested without a real one. */
 export interface Io {
