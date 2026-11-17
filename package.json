@@ -18,7 +18,8 @@
     "watch": "pnpm --filter mittr-coder run watch",
     "watch:esbuild": "pnpm --filter mittr-coder run watch:esbuild",
     "watch:tsc": "pnpm --filter mittr-coder run watch:tsc",
-    "build:ui": "pnpm --filter webview-ui run build"
+    "build:ui": "pnpm --filter webview-ui run build",
+    "package:cli": "pnpm run build:libs && pnpm run build:ui && pnpm --filter @mittr/cli run package"
   },
   "devDependencies": {
     "eslint": "^10.5.0",
