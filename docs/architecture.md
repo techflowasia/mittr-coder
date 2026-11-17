@@ -141,7 +141,7 @@ The UI talks only via `postMessage` using the `protocol` types (`WebviewToHost`,
 - `run.ts`, `session.ts` — wiring and lifecycle (`session.ts` is a thin wrapper that gives `createNodeController` the terminal's renderer as its panel): no editor (no active-file chip; `/add` attaches explicit files, which the host re-checks), the overlay file system with no buffers, checkpoints for `/undo`, saved conversations under `$XDG_STATE_HOME/mittr/<hash of the folder>/` (owner-only), MCP servers over stdio. On exit and on SIGINT, SIGTERM and SIGHUP the reply is stopped, the conversation saved and every MCP server stopped.
 - One shot: the reply text on standard output and everything else on standard error; exit 0 when the reply completed, 1 on an error or an unfinished reply, 2 for bad usage, 130 after Ctrl-C. With no terminal, a request for approval is rejected (only the user's own auto-approve settings in a trusted folder approve anything); `-p -` reads the prompt from standard input.
 
-Host differences: the prompt names only offered tools (`systemPromptFor(mode, { diagnostics: false })`, and the sub-agent prompt too), because there is no editor to report problems. Not built: Windows, a full-screen UI, `@` completion, diagnostics, a keychain, publishing the package.
+Host differences: the prompt names only offered tools (`systemPromptFor(mode, { diagnostics: false })`, and the sub-agent prompt too), because there is no editor to report problems. Not built: Windows, a full-screen UI, inline `@` completion (`/add` takes part of a name, see below), diagnostics, a keychain, publishing the package.
 
 ### 3.6 Server (`packages/server`, Hono)
 
@@ -162,9 +162,13 @@ Security model (a local server is reachable from any web page, so the network al
 
 Not built: more than one session, accounts, TLS, a remote address.
 
+#### File search for Node hosts
+
+`FileSystemLister` (`packages/host/src/file-lister.ts`, ports layer: it uses only the file system port) is the `FileListPort` that `createNodeController` passes to the controller, so the terminal and the server answer `mention_search` with the workspace's real files. It walks the port breadth first, so it inherits the read tools' rules (inside the folder, real paths, `.gitignore`), skips `node_modules` and `.git`, stops at 2,000 files, 2,000 folders, depth 12 or about 2 seconds (marking the list incomplete), skips a folder it cannot enter, and reuses a finished list for 5 seconds. The ranking, the checks and the limit of 5 mentions are the controller's, unchanged. In the terminal `/add TEXT` asks that search: an exact path or a single match is attached, several are listed numbered (`/add N` picks one, the list is dropped by a new list, `/new` or a message), none says so (with a very large folder the text is still handed to the host as a path), and every path shown is cleaned for the terminal.
+
 #### Web page (`apps/webview-ui`, `src/web`)
 
-The same React app, with a browser host instead of the editor's. `HostApi` now says what the host supports (`features`: attachments, mentions, editor setup); the editor host sets all true and the web host all false, so the app hides the attach chips and `@` completion and shows words instead of buttons in the setup banner (it names the provider's key or the setting and says it is set where `mittr serve` runs, then restart).
+The same React app, with a browser host instead of the editor's. `HostApi` now says what the host supports (`features`: attachments, mentions, editor setup); the editor host sets all true and the web host sets only `mentions` (the `@` picker works there, see the file lister below), so the app hides the attach chips and shows words instead of buttons in the setup banner (it names the provider's key or the setting and says it is set where `mittr serve` runs, then restart).
 
 - `web-host.ts` — reads the token from `#token=`, removes the fragment at once (`history.replaceState`), keeps the token in a closure, sends it as a Bearer header. The stream is read with `fetch` (so the header can be sent), every `data:` line goes to the app as a `message` event, a bad line is dropped. The stream is opened again after it ends, after 1, 2, 4, 8 and then every 10 seconds; the server's snapshot on connect replaces the app's state. 401 (token) and 429 (locked or five pages open) stop retrying and show a page of their own. A message is never queued: while not connected the page is a disabled `fieldset` (a typed draft stays in the box) and `post` does nothing. Only the unsent draft is kept, in `sessionStorage` (memory if blocked); no token, key or conversation is stored.
 - `ConnectionGate.tsx` — the notice, the disabled state and the refusal pages around the app.
