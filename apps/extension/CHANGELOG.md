@@ -6,6 +6,22 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-11-17
+
+Phase 5 (other hosts): the same assistant now also runs in a terminal and in a browser tab. The editor extension itself behaves as before; the new hosts are built from the repository and are not part of this package.
+### Added
+
+- **`mittr` command (from the repository, not in the vsix).** An interactive terminal session and one-shot mode (`mittr -p "prompt"`) with the same assistant, modes, approvals, undo, history and MCP servers. Settings come from a read-only `~/.config/mittr/config.json`, API keys only from the environment, and a folder must be trusted before auto-approve, MCP servers or saved history apply. Everything printed is cleaned of terminal escape sequences.
+- **`mittr serve` (from the repository, not in the vsix).** A local server for one session with the chat page in a browser. It listens on this computer only, prints one address with a per-start token in its fragment, checks the token, `Host`, `Origin` and fetch metadata on every request, and has no CORS. Do not share the address while it runs.
+
+### Changed
+
+- The editor's host logic moved into an internal package shared with the new hosts; the extension's behavior and settings are unchanged (its 39 host tests pass unchanged).
+
+### Known limits
+
+- The terminal and the browser page support macOS and Linux only, are not published, and have no installer. One session per server, no TLS or remote access. The browser page has no attach-file or `@` completion and was not tested in a real browser.
+
 ## [0.4.0] - 2026-11-16
 
 Phase 4 (multi-agent and MCP): undo, sub-agents, and MCP servers. The Mastra runtime was left out on purpose.
