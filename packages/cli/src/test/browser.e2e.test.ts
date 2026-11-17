@@ -3,6 +3,7 @@ import * as fs from 'fs';
 import * as net from 'net';
 import * as path from 'path';
 import type { Browser, Page } from 'playwright-core';
+import { WEB_DIR } from '@mittr/server';
 import { browserPolicy, launchBrowser, watchedPage, type WatchedPage } from './browser-rig';
 import { startCli, startServer, workspace, type LiveCli, type Reply, type SeenRequest, type Workspace } from './e2e-rig';
 
@@ -26,6 +27,9 @@ const WAIT = { timeout: 15_000 };
 	suiteSetup(async () => {
 		if (policy === 'refuse') {
 			throw new Error('MITTR_SKIP_BROWSER=1 is not allowed in CI: the browser tests must run there.');
+		}
+		if (!fs.existsSync(path.join(WEB_DIR, 'index.html'))) {
+			throw new Error(`The web page is not built (${WEB_DIR}/index.html is missing). Run pnpm run build:ui first; pnpm test does it for you.`);
 		}
 		browser = await launchBrowser();
 	});
