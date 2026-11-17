@@ -63,6 +63,8 @@ Its version is always the extension's version (a test fails if they differ), so 
 
 A GitHub Actions workflow ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs on every pull request and on every push to `develop`, from a clean checkout on Linux: frozen install, `pnpm run build:libs`, `pnpm run build:ui`, `pnpm run check-types`, `pnpm run lint`, `pnpm test` (the extension's tests run under a virtual display) and `openspec validate --strict --all`. Run the same locally with those commands. It is read-only (no secrets), pins Node, pnpm and the OpenSpec CLI, and never runs the live tests: those need provider keys and stay opt-in (`MITTR_LIVE=1`, see `.env.example`). To make the workflow a required check, turn on branch protection for `develop` in the repository settings and select the `checks` job.
 
+The browser tests (`packages/cli/src/test/browser.e2e.test.ts`) open the web page in a headless Chrome against `mittr serve` with a fake provider. They need Google Chrome installed (they fail with a message if it is not found; `MITTR_SKIP_BROWSER=1` skips them loudly on your machine, and CI refuses that setting). Chrome runs with a fresh profile and no window; nothing is downloaded.
+
 ## Spec-driven workflow (OpenSpec)
 
 Features are planned and tracked with [OpenSpec](https://github.com/Fission-AI/OpenSpec) (`npm install -g @fission-ai/openspec@latest`, Node 22.12+). Project constraints are in [openspec/config.yaml](openspec/config.yaml).
