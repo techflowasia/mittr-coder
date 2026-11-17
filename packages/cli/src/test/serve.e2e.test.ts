@@ -211,16 +211,8 @@ suite('mittr serve, end to end (a real process against a fake provider)', functi
 		const events = await page.stream();
 		await page.call('/api/message', { method: 'POST', body: { type: 'send', text: 'one' } });
 		await events.waitFor((m) => m.type === 'event' && m.event.type === 'done', 'the first answer');
-		// The controller drops a message sent while the finished reply is still being saved (the state says idle
-		// slightly before it accepts input), so wait for the saved conversation to appear and the save to settle.
+		// The panel says idle only when the next message is accepted, so the second one can follow at once.
 		await events.waitFor((m) => m.type === 'state' && m.state.running === false && m.state.transcript.length >= 2, 'the controller to be idle');
-		const stateDir = path.join(ws.state, 'mittr');
-		const saved = () => fs.existsSync(stateDir) && fs.readdirSync(stateDir).some((key) => fs.existsSync(path.join(stateDir, key, 'conversations')) && fs.readdirSync(path.join(stateDir, key, 'conversations')).some((f) => f.endsWith('.json')));
-		for (let i = 0; i < 250 && !saved(); i++) {
-			await new Promise((r) => setTimeout(r, 20));
-		}
-		assert.ok(saved(), 'the first conversation was saved');
-		await new Promise((r) => setTimeout(r, 200));
 		await page.call('/api/message', { method: 'POST', body: { type: 'send', text: 'two (this hangs)' } });
 		const deadline = Date.now() + 10_000;
 		while (provider.seen.length < 2 && Date.now() < deadline) {
