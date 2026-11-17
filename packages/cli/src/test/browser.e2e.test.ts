@@ -147,7 +147,7 @@ const WAIT = { timeout: 15_000 };
 		const offered = await list.innerText();
 		assert.ok(!offered.includes('.env') && !offered.includes('ignored.txt'), offered);
 		await list.getByRole('option', { name: /src\/a\.ts/ }).click();
-		await w.page.getByText('@src/a.ts').waitFor(WAIT);
+		await w.page.getByRole('group', { name: 'Mentioned files' }).getByText('@src/a.ts').waitFor(WAIT);
 		await composer(w.page).fill('what is in it?');
 		await w.page.getByRole('button', { name: 'Send' }).click();
 		await w.page.getByText('Hello from the fake model').waitFor(WAIT);
