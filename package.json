@@ -13,7 +13,7 @@
     "compile": "pnpm run build:libs && pnpm run build:ui && pnpm --filter mittr-coder run compile",
     "check-types": "pnpm run build:libs && pnpm -r run check-types",
     "lint": "pnpm -r run lint",
-    "test": "pnpm run build:libs && pnpm -r run test",
+    "test": "pnpm run build:libs && pnpm run build:ui && pnpm -r run test",
     "package": "pnpm run build:libs && pnpm run build:ui && pnpm --filter mittr-coder run package",
     "watch": "pnpm --filter mittr-coder run watch",
     "watch:esbuild": "pnpm --filter mittr-coder run watch:esbuild",
