@@ -146,6 +146,9 @@ export class Renderer implements PanelPort {
 	constructor(private readonly options: RendererOptions) {}
 
 	/** The newest state the controller sent. */
+	/** The host's latest answer to a file search (what `/add` lists). */
+	mentionResults: { id: number; paths: string[]; incomplete: boolean } | undefined;
+
 	get state(): PanelState | undefined {
 		return this.latest;
 	}
@@ -158,6 +161,9 @@ export class Renderer implements PanelPort {
 			case 'snapshot':
 			case 'state':
 				this.onState(message.state);
+				break;
+			case 'mention_results':
+				this.mentionResults = { id: message.id, paths: message.paths, incomplete: message.incomplete };
 				break;
 			default:
 				break;

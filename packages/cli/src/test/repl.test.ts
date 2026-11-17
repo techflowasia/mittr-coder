@@ -4,6 +4,9 @@ import { HELP, Repl, isYes } from '../repl';
 import { editFile, readFile, rig, type RigOptions } from './rig';
 import type { FakeStep } from '@mittr/core/testing';
 import type { LineResult } from '../lines';
+import { FakeFileSystem } from '@mittr/core/testing';
+
+const rigFs = (files: Record<string, string>) => new FakeFileSystem({ files });
 
 /** A session with the terminal's side wired in: requests the controller reports are asked through `lines`. */
 function session(replies: FakeStep[][], lines: Array<string | null | typeof INTERRUPTED>, options: RigOptions & { canAsk?: boolean } = {}) {
@@ -176,6 +179,75 @@ suite('Commands', () => {
 		assert.deepStrictEqual(s.renderer.state?.mentions, []);
 		await s.repl.handleLine('/add');
 		assert.match(s.out(), /Give a path, for example \/add src\/app\.ts\./);
+	});
+
+	const FILES = { 'src/util/math.ts': 'm1', 'src/math/index.ts': 'm2', 'src/app.ts': 'a', 'README.md': 'r' };
+
+	test('/add with part of a name lists the matches numbered, and /add N attaches that one', async () => {
+		const s = session([[{ text: 'x' }]], [], { files: FILES });
+		await s.controller.handle({ type: 'ready' });
+		await s.repl.handleLine('/add math');
+		assert.match(s.out(), /Files matching "math" \(type \/add N to attach one\):\n {2}1\) .*math.*\n {2}2\) .*math/);
+		assert.deepStrictEqual(s.renderer.state?.mentions, [], 'nothing is attached until one is chosen');
+		const second = /2\) (\S+)/.exec(s.out())?.[1] as string;
+		await s.repl.handleLine('/add 2');
+		assert.deepStrictEqual(s.renderer.state?.mentions, [second]);
+		await s.repl.handleLine('/add 2');
+		assert.deepStrictEqual(s.renderer.state?.mentions, [second], 'the list is used up after a choice; 2 is now a name');
+		assert.match(s.out(), /No file matches "2"/);
+	});
+
+	test('/add with one match attaches it at once, and an exact path is attached as before', async () => {
+		const s = session([[{ text: 'x' }]], [], { files: FILES });
+		await s.controller.handle({ type: 'ready' });
+		await s.repl.handleLine('/add README');
+		assert.deepStrictEqual(s.renderer.state?.mentions, ['README.md']);
+		await s.repl.handleLine('/add src/util/math.ts');
+		assert.deepStrictEqual(s.renderer.state?.mentions, ['README.md', 'src/util/math.ts']);
+	});
+
+	test('/add with no match says so and attaches nothing; a name the host refuses is explained as the host does', async () => {
+		const s = session([[{ text: 'x' }]], [], { files: { ...FILES, '.env': 'KEY=1' } });
+		await s.controller.handle({ type: 'ready' });
+		await s.repl.handleLine('/add nothing-like-this');
+		assert.match(s.out(), /No file matches "nothing-like-this"\./);
+		await s.repl.handleLine('/add .env');
+		assert.match(s.out(), /\.env was not attached: it is excluded because it may contain secrets\./);
+		assert.deepStrictEqual(s.renderer.state?.mentions, []);
+	});
+
+	test('a number with no list is a name, a number out of range is refused, and the list is dropped by a new list, /new and a message', async () => {
+		const s = session([[{ text: 'x' }]], [], { files: FILES });
+		await s.controller.handle({ type: 'ready' });
+		await s.repl.handleLine('/add 3');
+		assert.match(s.out(), /No file matches "3"/);
+		await s.repl.handleLine('/add math');
+		await s.repl.handleLine('/add 9');
+		assert.match(s.out(), /Give a number from 1 to 2\./);
+		await s.repl.handleLine('/new');
+		await s.repl.handleLine('/add 1');
+		assert.match(s.out(), /No file matches "1"/, '/new dropped the list');
+		await s.repl.handleLine('/add math');
+		await s.repl.handleLine('hello');
+		await s.repl.handleLine('/add 1');
+		assert.deepStrictEqual(s.renderer.state?.mentions, [], 'sending a message dropped the list');
+	});
+
+	test('the file names shown are safe for a terminal', async () => {
+		const evil = 'src/ma\u001B[31mth\u202E.ts';
+		const s = session([[{ text: 'x' }]], [], { files: { [evil]: 'x', 'src/math2.ts': 'y' } });
+		await s.controller.handle({ type: 'ready' });
+		await s.repl.handleLine('/add ma');
+		const printed = s.out();
+		assert.ok(!printed.includes('\u001B[31m') && !printed.includes('\u202E'), 'no escape sequence or direction override reaches the terminal');
+		assert.match(printed, /\\u001b.*\\u202e/i, 'the unprintable characters are shown as escapes');
+	});
+
+	test('when the folder is too large to list completely, the text is still handed to the host as a path', async () => {
+		const s = session([[{ text: 'x' }]], [], { files: FILES, extra: { mentions: { files: { list: async () => ({ paths: [], incomplete: true }) }, fs: rigFs(FILES) } } });
+		await s.controller.handle({ type: 'ready' });
+		await s.repl.handleLine('/add src/app.ts');
+		assert.deepStrictEqual(s.renderer.state?.mentions, ['src/app.ts']);
 	});
 
 	test('an attached file goes with the next message and then the list is empty', async () => {

@@ -1,6 +1,6 @@
 import { ToolRegistry, createEditTools, createReadTools } from '@mittr/core';
 import { FakeFileSystem, FakeProvider, type FakeStep } from '@mittr/core/testing';
-import { ChatController, CheckpointStore, ConversationStore, KeyStore, systemPromptFor, type ControllerDeps, type ResolvedProvider } from '@mittr/host';
+import { ChatController, CheckpointStore, ConversationStore, FileSystemLister, KeyStore, systemPromptFor, type ControllerDeps, type ResolvedProvider } from '@mittr/host';
 import { FakeEditor, FakeSecrets, FakeSetup, FakeSettings, MemoryFiles, MemoryWorkspace } from '@mittr/host/testing';
 import type { PendingRequest } from '@mittr/protocol';
 import { Renderer } from '../render';
@@ -44,7 +44,7 @@ export function rig(replies: FakeStep[][], options: RigOptions = {}) {
 		newId: () => `id${++n}`,
 		tools: new ToolRegistry(createReadTools(options.changes ? workspace : files)),
 		...(options.changes ? { changeTools: createEditTools(store.wrap(workspace)), checkpoints: { store, files: workspace } } : {}),
-		mentions: { files: { list: async () => ({ paths: [], incomplete: false }) }, fs: options.changes ? workspace : files },
+		mentions: { files: new FileSystemLister(options.changes ? workspace : files), fs: options.changes ? workspace : files },
 		...(options.history ? { history: { store: new ConversationStore(memory), enabled: () => true, trusted: () => true } } : {}),
 		workspaceFolder: () => '/work/app',
 		systemPrompt: systemPromptFor,
