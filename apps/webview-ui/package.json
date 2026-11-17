@@ -5,7 +5,8 @@
   "description": "React chat UI for the Mittr Code tab (runs inside a VS Code webview)",
   "type": "module",
   "scripts": {
-    "build": "tsc --noEmit && vite build && node scripts/check-bundle.mjs",
+    "build": "tsc --noEmit && vite build && node scripts/check-bundle.mjs && npm run build:web",
+    "build:web": "vite build --config vite.web.config.ts && node scripts/check-bundle.mjs ../../packages/server/web --html",
     "check-types": "tsc --noEmit",
     "lint": "eslint src",
     "test": "vitest run"

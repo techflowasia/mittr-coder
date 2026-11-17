@@ -125,6 +125,27 @@ suite('mittr serve, end to end (a real process against a fake provider)', functi
 		assert.strictEqual((await page.call('/api/events', { token: null })).status, 401);
 	});
 
+	test('the web page is served when it was built, and otherwise the line says it is not', async () => {
+		const page = await started();
+		const built = fs.existsSync(path.resolve(__dirname, '..', '..', '..', 'server', 'web', 'index.html'));
+		const html = await page.call('/', { token: null });
+		assert.strictEqual(html.status, 200);
+		assert.match(html.headers.get('content-security-policy') ?? '', /script-src 'self'/);
+		const text = await html.text();
+		if (built) {
+			assert.match(text, /src="\/index\.js"/);
+			assert.doesNotMatch(cli!.stderr(), /not built/);
+			const script = await page.call('/index.js', { token: null });
+			assert.strictEqual(script.status, 200);
+			assert.match(script.headers.get('content-type') ?? '', /javascript/);
+			assert.strictEqual((await page.call('/index.css', { token: null })).status, 200);
+			assert.ok(!text.includes(page.token), 'the page does not hold the token');
+		} else {
+			assert.match(cli!.stderr(), /web page is not built/);
+			assert.match(text, /web UI is not installed/);
+		}
+	});
+
 	test('a message sent through the API is answered on the stream, in order', async () => {
 		const page = await started();
 		const events = await page.stream();

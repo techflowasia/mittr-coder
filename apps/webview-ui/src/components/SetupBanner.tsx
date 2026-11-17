@@ -4,11 +4,28 @@ export interface SetupBannerProps {
 	issue: SetupIssue | undefined;
 	onSetKey: (provider: ProviderId) => void;
 	onOpenSettings: () => void;
+	/** `false` in a browser: there are no editor buttons, so the notice says what to do in words. */
+	editorSetup?: boolean;
 }
 
-export function SetupBanner({ issue, onSetKey, onOpenSettings }: SetupBannerProps) {
+const WHERE = 'where mittr serve runs, then restart it';
+
+export function SetupBanner({ issue, onSetKey, onOpenSettings, editorSetup = true }: SetupBannerProps) {
 	if (!issue) {
 		return null;
+	}
+	if (!editorSetup) {
+		return (
+			<div className="banner" role="status">
+				{issue.kind === 'missing_key' && <span>An API key for {issue.provider} is missing. Set it in the environment {WHERE}.</span>}
+				{issue.kind === 'missing_model' && <span>No model is set. Enter one below, or set <code>model</code> in your mittr config file and restart mittr serve.</span>}
+				{issue.kind === 'missing_base_url' && (
+					<span>
+						The base URL is missing. Set <code>{issue.setting}</code> in your mittr config file and restart mittr serve.
+					</span>
+				)}
+			</div>
+		);
 	}
 	switch (issue.kind) {
 		case 'missing_key':

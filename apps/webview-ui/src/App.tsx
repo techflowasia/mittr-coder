@@ -78,20 +78,23 @@ export function App({ host }: { host: HostApi }) {
 			)}
 			<SetupBanner
 				issue={state.setupIssue}
+				editorSetup={host.features.editorSetup}
 				onSetKey={(provider) => host.post({ type: 'fix_setup', action: 'set_key', provider })}
 				onOpenSettings={() => host.post({ type: 'fix_setup', action: 'open_settings' })}
 			/>
 			<footer className="footer">
 				{state.autoApprove && <AutoApproveBar state={state.autoApprove} onPause={(paused) => host.post({ type: 'auto_approve', paused })} />}
 				{state.checkpoint && !state.running && <CheckpointBar checkpoint={state.checkpoint} onUndo={(id) => host.post({ type: 'undo_changes', id })} />}
-				<Chips
-					chips={state.chips}
-					notice={state.contextNotice}
-					onToggle={(fileEnabled, selectionEnabled) =>
-						host.post({ type: 'set_attachments', fileEnabled, selectionEnabled })
-					}
-				/>
-				<MentionChips paths={state.mentions} onRemove={(path) => host.post({ type: 'mention_remove', path })} />
+				{host.features.attachments && (
+					<Chips
+						chips={state.chips}
+						notice={state.contextNotice}
+						onToggle={(fileEnabled, selectionEnabled) =>
+							host.post({ type: 'set_attachments', fileEnabled, selectionEnabled })
+						}
+					/>
+				)}
+				{host.features.mentions && <MentionChips paths={state.mentions} onRemove={(path) => host.post({ type: 'mention_remove', path })} />}
 				<Composer
 					running={state.running}
 					waiting={state.pending !== undefined}
@@ -99,8 +102,12 @@ export function App({ host }: { host: HostApi }) {
 					onDraft={(draft) => host.setState({ draft })}
 					onSend={(text) => host.post({ type: 'send', text })}
 					onStop={() => host.post({ type: 'stop' })}
-					onMentionSearch={(id, query) => host.post({ type: 'mention_search', id, query })}
-					onMentionChoose={(path) => host.post({ type: 'mention_add', path })}
+					{...(host.features.mentions
+						? {
+								onMentionSearch: (id: number, query: string) => host.post({ type: 'mention_search', id, query }),
+								onMentionChoose: (path: string) => host.post({ type: 'mention_add', path }),
+							}
+						: {})}
 					mentionResults={mentionResults}
 				/>
 				<ModePicker mode={state.mode} disabled={state.running} onChange={(mode) => host.post({ type: 'set_mode', mode })} />
