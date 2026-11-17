@@ -20,10 +20,10 @@ Stack: TypeScript, VS Code Extension API, React + Vite (webview), Hono (local se
 mittr-coder/
 ├─ packages/
 │  ├─ core/            # agent loop, providers, tools, session (no vscode import); context builder planned
-│  ├─ protocol/        # shared message/event types and hand-written validators (used by core, host, ui; server later)
+│  ├─ protocol/        # shared message/event types and hand-written validators (used by core, host, ui, server)
 │  ├─ host/            # host logic with no editor: controller, modes, checkpoints, history, mentions, MCP host (src/);
 │  │                   # Node adapters for files, commands, history, MCP (src/node/). Must not import vscode
-│  ├─ server/          # not built yet (Phase 5): Hono app exposing core over HTTP/SSE
+│  ├─ server/          # local HTTP server (Hono): serves the controller's messages over an event stream; used by `mittr serve`
 │  └─ cli/             # terminal host (`mittr`): config, trust, renderer, REPL and one-shot mode over packages/host
 ├─ apps/
 │  ├─ extension/       # VS Code host: activation, webview panel, VS Code adapters (everything else comes from packages/host)
@@ -37,10 +37,10 @@ Dependency direction is one-way:
 webview-ui ───────────────────────────► protocol
 extension ─► host ─► core ─────────────► protocol
 cli ─► host
-(server later) ─► host
+cli ─► server ─► host
 ```
 
-`protocol` has no dependencies on other packages. `core` depends only on `protocol`. `host` depends on `core` and `protocol`, and is layered inside: everything in `src/` outside `src/node/` uses only ports and the shared packages (no Node built-ins, no `vscode`), so a host that is not VS Code supplies its own adapters and reuses it all; `src/node/` holds the Node adapters and what any Node host shares: the user-level configuration file (`config.ts`, `files.ts`, `paths.ts`), keys from the environment (`env-secrets.ts`), the trusted-folders list (`trust.ts`), and `createNodeController`, which builds the controller from them for any panel (the CLI passes its terminal renderer; the server will pass its event stream). A test (`layering.test.ts`) and an ESLint rule keep this true. `extension` adds only what is VS Code specific.
+`protocol` has no dependencies on other packages. `core` depends only on `protocol`. `host` depends on `core` and `protocol`, and is layered inside: everything in `src/` outside `src/node/` uses only ports and the shared packages (no Node built-ins, no `vscode`), so a host that is not VS Code supplies its own adapters and reuses it all; `src/node/` holds the Node adapters and what any Node host shares: the user-level configuration file (`config.ts`, `files.ts`, `paths.ts`), keys from the environment (`env-secrets.ts`), the trusted-folders list (`trust.ts`), and `createNodeController`, which builds the controller from them for any panel (the CLI passes its terminal renderer; `mittr serve` passes the server's event stream). A test (`layering.test.ts`) and an ESLint rule keep this true. `extension` adds only what is VS Code specific.
 
 ## 3. Components
 
@@ -145,13 +145,22 @@ Host differences: the prompt names only offered tools (`systemPromptFor(mode, { 
 
 ### 3.6 Server (`packages/server`, Hono)
 
-Wraps `core` behind HTTP:
+A local HTTP server that puts one `ChatController` behind a browser. It is a library (`startServer`); `mittr serve` runs it. It carries the same messages the editor's webview uses: the strictly validated `WebviewToHost` messages come in, and `snapshot`, `state` and `event` messages go out.
 
-- `POST /sessions`, `POST /sessions/:id/messages`
-- `GET /sessions/:id/events` (SSE)
-- `POST /approvals/:id`
+- `GET /api/events` (token) — a `text/event-stream`: one `data:` line of JSON per controller message, a comment every 15 seconds, a fresh snapshot sent on connect. At most 5 streams; a stream that cannot keep up (more than 1,000 waiting messages) is dropped.
+- `POST /api/message` (token) — one message, `application/json`, at most 256 KiB, checked by `parseWebviewMessage`; answered 202 at once (the reply arrives on the stream). Errors are logged without the body.
+- `GET /`, `/index.html`, `/index.js`, `/index.css` — a fixed allow-list of static files (no token, no path built from the request); with no web page installed, `/` is a small built-in page.
 
-In the MVP the extension can call `core` directly in-process, so the server is **not on the critical path**. It exists so web hosts reuse the same contract (the CLI uses `packages/host` in process and does not need it). It binds to `127.0.0.1` only, with a per-launch token.
+Security model (a local server is reachable from any web page, so the network alone is not trusted):
+
+- It listens on `127.0.0.1` only; there is no option for another address.
+- A random token is made at each start, held in memory, and printed once in the URL **fragment** (`http://127.0.0.1:PORT/#token=…`), which a browser never sends in a request or a Referer. The API wants it as `Authorization: Bearer`, compared in constant time; ten wrong tokens in a minute lock the API for a minute (429), even for the right token.
+- Every request must have `Host` exactly `127.0.0.1:PORT` or `localhost:PORT` (so a DNS-rebound name is refused), an `Origin` (if any) of the same, and `Sec-Fetch-Site` (if any) `same-origin` or `none`; otherwise 403. There is no CORS and no preflight (OPTIONS is 405).
+- Every response is `no-store`, `nosniff`, `Cross-Origin-Resource-Policy: same-origin`, with no referrer and no framing; pages carry a content security policy (`default-src 'none'`, scripts and styles from itself only, `connect-src 'self'`).
+- One session per process; the folder trust rules are the CLI's (an untrusted folder has no auto-approve, MCP servers or saved history). No key, token or message body is logged.
+- On SIGINT, SIGTERM or SIGHUP the listener and streams are closed, then the reply is stopped, the conversation saved and every MCP server stopped.
+
+Not built: more than one session, accounts, TLS, a remote address, the web page itself (the next change).
 
 ## 4. Data flow (one user turn)
 
@@ -222,7 +231,7 @@ Introduce through `AgentRuntime` so the host does not change:
 | **2 — Tools & editing** | Tool registry, read/search tools, `edit_file`/`write_file` with diff + approval, `run_command` with approval, step limit, cancel | The agent completes "fix this failing test" with approved edits. **Status:** done, five changes merged and archived; specs synced to `openspec/specs/`. Tool-call plumbing for both providers, the agent loop with step limit and cancellation, the read tools; the approval flow, asking before reading a secret-looking file, and `ask_user`; `edit_file` and `write_file` with diffs; `run_command` for macOS and Linux; opt-in auto-approve settings. A live test with each provider runs the exit scenario (a failing test the assistant finds, fixes with approved edits, and confirms by running it). Summary, safeguards, known limits: [phase-2-tools-and-editing.md](phase-2-tools-and-editing.md) |
 | **3 — Agentic** | Modes (Code/Architect/Debug), context condensing, history persistence, `@file` mentions, diagnostics tool | Multi-step tasks run reliably across a long session. **Status:** done, four changes merged and archived; summary, safeguards, known limits: [phase-3-agentic.md](phase-3-agentic.md). The changes: `add-history-persistence` (done: conversations are saved per workspace and can be opened again), `add-context-condensing` (done: a long conversation is shortened and summarized before it overflows, and the user is told), `add-mentions-and-diagnostics` (done: `@file` mentions and the `get_diagnostics` tool), `add-modes` (done: Code, Architect and Debug modes enforced by the tool set) |
 | **4 — Multi-agent & MCP** | Sub-agents, MCP client, checkpoints/rollback (Mastra runtime deferred until a loop limitation needs it) | Orchestrator delegates to sub-agents; MCP tools usable. **Status:** done, three changes merged and archived: `add-checkpoints` (the newest reply's file changes can be undone), `add-sub-agents` (a read-only sub-agent returns a summary), `add-mcp-client` (the user's stdio MCP servers, every call asked). The Mastra runtime was not adopted. Summary, safeguards, known limits: [phase-4-multi-agent-and-mcp.md](phase-4-multi-agent-and-mcp.md) |
-| **5 — Other hosts** | Host package, CLI, Hono server, web UI | Same `core` runs outside VS Code. **Status:** in progress: `extract-host-package` (done: the editor-free host logic is in `packages/host`), `add-cli` (done: the `mittr` terminal host, see 3.5a), then the server and the web UI |
+| **5 — Other hosts** | Host package, CLI, Hono server, web UI | Same `core` runs outside VS Code. **Status:** in progress: `extract-host-package` (done: the editor-free host logic is in `packages/host`), `add-cli` (done: the `mittr` terminal host, see 3.5a), `extract-node-session` (done), `add-server` (the local server and `mittr serve`, see 3.6), then the web UI |
 
 Phases 1–2 are the MVP, and they are complete: a single-agent assistant that reads the project, edits files, and runs commands with the user's approval (see [phase-2-tools-and-editing.md](phase-2-tools-and-editing.md)). Phase 3 (agentic: history, condensing, mentions and diagnostics, modes) and Phase 4 (checkpoints, sub-agents, MCP client) are complete too; see [phase-3-agentic.md](phase-3-agentic.md) and [phase-4-multi-agent-and-mcp.md](phase-4-multi-agent-and-mcp.md). Phase 5 (other hosts) is next.
 
