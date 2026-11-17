@@ -36,3 +36,21 @@ describe('SetupBanner', () => {
 		expect(screen.getByText(/model name/)).toBeInTheDocument();
 	});
 });
+
+describe('SetupBanner without an editor', () => {
+	it('says what to do in words and has no button', () => {
+		const { container, rerender } = render(<SetupBanner issue={{ kind: 'missing_key', provider: 'anthropic' }} onSetKey={vi.fn()} onOpenSettings={vi.fn()} editorSetup={false} />);
+		expect(container.textContent).toMatch(/API key for anthropic is missing.*environment where mittr serve runs, then restart it/);
+		expect(container.querySelector('button')).toBeNull();
+		rerender(<SetupBanner issue={{ kind: 'missing_model' }} onSetKey={vi.fn()} onOpenSettings={vi.fn()} editorSetup={false} />);
+		expect(container.textContent).toMatch(/No model is set.*config file/);
+		rerender(<SetupBanner issue={{ kind: 'missing_base_url', setting: 'openaiCompatible.baseUrl' }} onSetKey={vi.fn()} onOpenSettings={vi.fn()} editorSetup={false} />);
+		expect(container.textContent).toMatch(/openaiCompatible\.baseUrl.*config file/);
+		expect(container.querySelector('button')).toBeNull();
+	});
+
+	it('keeps the buttons when the host has an editor', () => {
+		const { container } = render(<SetupBanner issue={{ kind: 'missing_key', provider: 'anthropic' }} onSetKey={vi.fn()} onOpenSettings={vi.fn()} />);
+		expect(container.querySelector('button')).not.toBeNull();
+	});
+});

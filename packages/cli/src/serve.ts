@@ -1,5 +1,7 @@
 import { createNodeController, type ConfigData, type Environment, type Overrides, type ControllerDeps } from '@mittr/host';
-import { Broadcaster, startServer, type RunningServer } from '@mittr/server';
+import * as fs from 'fs';
+import * as path from 'path';
+import { Broadcaster, WEB_DIR, startServer, type RunningServer } from '@mittr/server';
 import type { ModeId } from '@mittr/protocol';
 import { stripControl } from './sanitize';
 
@@ -25,6 +27,11 @@ export interface ServeInput {
 	staticDir?: string;
 }
 
+/** The folder of the built web page, or the words for the user when it is not built. */
+export function webPage(dir: string = WEB_DIR): { staticDir?: string; note?: string } {
+	return fs.existsSync(path.join(dir, 'index.html')) ? { staticDir: dir } : { note: 'mittr: the web page is not built (run pnpm run build); the address serves a notice page instead.' };
+}
+
 const line = (sink: { write(text: string): void }, text: string) => sink.write(`${stripControl(text)}\n`);
 
 /** Runs the local server for one session until a signal arrives. Returns the exit code. */
@@ -42,6 +49,7 @@ export async function serve(input: ServeInput): Promise<number> {
 		...(input.controllerOverrides ? { controllerOverrides: input.controllerOverrides } : {}),
 	});
 	let server: RunningServer | undefined;
+	const page = input.staticDir ? { staticDir: input.staticDir } : webPage();
 	try {
 		await node.controller.handle({ type: 'ready' });
 		if (input.mode) {
@@ -51,10 +59,13 @@ export async function serve(input: ServeInput): Promise<number> {
 			handle: (message) => node.controller.handle(message),
 			broadcaster,
 			...(input.port ? { port: input.port } : {}),
-			...(input.staticDir ? { staticDir: input.staticDir } : {}),
+			...(page.staticDir ? { staticDir: page.staticDir } : {}),
 			log: (text) => line(input.err, `mittr: ${text}`),
 		});
 		input.out.write(`${server.url}\n`);
+		if (page.note) {
+			line(input.err, page.note);
+		}
 		line(input.err, 'mittr: the server listens on this computer only. The token is in the address above; do not share it.');
 		const signal = await input.stopped;
 		return signal === 'SIGINT' ? 130 : 0;

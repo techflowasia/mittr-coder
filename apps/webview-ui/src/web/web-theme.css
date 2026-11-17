@@ -1,0 +1,91 @@
+/* The editor supplies these variables inside VS Code; in a browser they come from here, light or dark by the browser's setting. */
+:root {
+	color-scheme: light dark;
+	--vscode-font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+	--vscode-font-size: 14px;
+	--vscode-editor-font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	--vscode-editor-font-size: 13px;
+	--vscode-editor-background: #ffffff;
+	--vscode-editor-foreground: #1f2328;
+	--vscode-descriptionForeground: #59636e;
+	--vscode-errorForeground: #b3261e;
+	--vscode-focusBorder: #0969da;
+	--vscode-panel-border: #d1d9e0;
+	--vscode-widget-border: #d1d9e0;
+	--vscode-textLink-foreground: #0969da;
+	--vscode-textCodeBlock-background: #eff1f3;
+	--vscode-badge-background: #0969da;
+	--vscode-badge-foreground: #ffffff;
+	--vscode-button-background: #0969da;
+	--vscode-button-foreground: #ffffff;
+	--vscode-button-hoverBackground: #0757b8;
+	--vscode-button-secondaryBackground: #e6e9ed;
+	--vscode-button-secondaryForeground: #1f2328;
+	--vscode-button-secondaryHoverBackground: #d8dce1;
+	--vscode-input-background: #ffffff;
+	--vscode-input-foreground: #1f2328;
+	--vscode-input-border: #b8c0c9;
+	--vscode-dropdown-background: #ffffff;
+	--vscode-dropdown-foreground: #1f2328;
+	--vscode-dropdown-border: #b8c0c9;
+	--vscode-editorWidget-background: #f6f8fa;
+	--vscode-editorSuggestWidget-background: #f6f8fa;
+	--vscode-editorSuggestWidget-foreground: #1f2328;
+	--vscode-editorSuggestWidget-border: #d1d9e0;
+	--vscode-editorSuggestWidget-selectedBackground: #dbe7f6;
+	--vscode-editorSuggestWidget-selectedForeground: #1f2328;
+	--vscode-editorWarning-foreground: #9a6700;
+	--vscode-inputValidation-warningBackground: #fff8c5;
+	--vscode-inputValidation-warningBorder: #d4a72c;
+	--vscode-list-activeSelectionBackground: #dbe7f6;
+	--vscode-list-activeSelectionForeground: #1f2328;
+	--vscode-testing-iconPassed: #1a7f37;
+	--vscode-diffEditor-insertedLineBackground: #dafbe1;
+	--vscode-diffEditor-insertedTextBackground: #aceebb;
+	--vscode-diffEditor-removedLineBackground: #ffebe9;
+	--vscode-diffEditor-removedTextBackground: #ffcecb;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root {
+		--vscode-editor-background: #1e1e1e;
+		--vscode-editor-foreground: #d4d4d4;
+		--vscode-descriptionForeground: #9da5ae;
+		--vscode-errorForeground: #f48771;
+		--vscode-focusBorder: #4daafc;
+		--vscode-panel-border: #3c3c3c;
+		--vscode-widget-border: #454545;
+		--vscode-textLink-foreground: #4daafc;
+		--vscode-textCodeBlock-background: #2a2d2e;
+		--vscode-badge-background: #4d4d4d;
+		--vscode-badge-foreground: #ffffff;
+		--vscode-button-background: #0e639c;
+		--vscode-button-foreground: #ffffff;
+		--vscode-button-hoverBackground: #1177bb;
+		--vscode-button-secondaryBackground: #3a3d41;
+		--vscode-button-secondaryForeground: #ffffff;
+		--vscode-button-secondaryHoverBackground: #45494e;
+		--vscode-input-background: #2b2b2b;
+		--vscode-input-foreground: #d4d4d4;
+		--vscode-input-border: #5a5a5a;
+		--vscode-dropdown-background: #2b2b2b;
+		--vscode-dropdown-foreground: #d4d4d4;
+		--vscode-dropdown-border: #5a5a5a;
+		--vscode-editorWidget-background: #252526;
+		--vscode-editorSuggestWidget-background: #252526;
+		--vscode-editorSuggestWidget-foreground: #d4d4d4;
+		--vscode-editorSuggestWidget-border: #454545;
+		--vscode-editorSuggestWidget-selectedBackground: #04395e;
+		--vscode-editorSuggestWidget-selectedForeground: #ffffff;
+		--vscode-editorWarning-foreground: #cca700;
+		--vscode-inputValidation-warningBackground: #352a05;
+		--vscode-inputValidation-warningBorder: #b89500;
+		--vscode-list-activeSelectionBackground: #04395e;
+		--vscode-list-activeSelectionForeground: #ffffff;
+		--vscode-testing-iconPassed: #73c991;
+		--vscode-diffEditor-insertedLineBackground: #0b3a1a;
+		--vscode-diffEditor-insertedTextBackground: #1c5a30;
+		--vscode-diffEditor-removedLineBackground: #4b1818;
+		--vscode-diffEditor-removedTextBackground: #7a2a2a;
+	}
+}

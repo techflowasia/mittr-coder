@@ -402,3 +402,24 @@ describe('App', () => {
 		});
 	});
 });
+
+describe('App with a host that has no editor', () => {
+	it('shows no attach chips and no mention picker, and sends the messages that remain', async () => {
+		const host = fakeHost(undefined, { attachments: false, mentions: false, editorSetup: false });
+		const { container } = render(<App host={host} />);
+		act(() => fromHost({ type: 'snapshot', state: panelState({ chips: [{ kind: 'file', path: 'a.ts', enabled: true, truncated: false }], mentions: ['src/b.ts'] }) }));
+		expect(container.querySelector('.chips')).toBeNull();
+		expect(screen.queryByText('src/b.ts')).toBeNull();
+		const box = screen.getByLabelText('Message');
+		await userEvent.type(box, 'look at @sr');
+		await new Promise((r) => setTimeout(r, 200));
+		expect(host.posted.some((m) => (m as { type: string }).type === 'mention_search')).toBe(false);
+	});
+
+	it('shows the attach chips when the host has an editor', () => {
+		const host = fakeHost();
+		const { container } = render(<App host={host} />);
+		act(() => fromHost({ type: 'snapshot', state: panelState({ chips: [{ kind: 'file', path: 'a.ts', enabled: true, truncated: false }] }) }));
+		expect(container.querySelector('.chips')).not.toBeNull();
+	});
+});

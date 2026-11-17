@@ -1,0 +1,29 @@
+.web-gate {
+	border: 0;
+	padding: 0;
+	margin: 0;
+	min-width: 0;
+	height: 100%;
+}
+
+.web-notice {
+	position: fixed;
+	left: 0;
+	right: 0;
+	top: 0;
+	padding: 6px 12px;
+	text-align: center;
+	background: var(--vscode-inputValidation-warningBackground);
+	border-bottom: 1px solid var(--vscode-inputValidation-warningBorder);
+	color: var(--vscode-editor-foreground);
+}
+
+.web-refused {
+	max-width: 560px;
+	margin: 0 auto;
+	padding: 32px 16px;
+}
+
+.web-refused h1 {
+	font-size: 1.25em;
+}

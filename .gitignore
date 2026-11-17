@@ -7,3 +7,6 @@ node_modules
 .env
 .env.*
 !.env.example
+
+# the web page built into the server package
+packages/server/web
