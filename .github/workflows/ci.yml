@@ -58,3 +58,19 @@ jobs:
 
       - name: Validate the OpenSpec specs and changes
         run: openspec validate --strict --all
+
+      # The installable command: bundle it, install the tarball into an empty folder and run the installed command
+      # (version, help, and `mittr serve` serving the page), first on Node 24 and then on Node 22, the versions the
+      # package says it supports. Nothing is uploaded: the owner attaches the file to a release by hand.
+      - name: Pack the installable command
+        run: pnpm --filter @mittr/cli run package
+
+      - name: Run the installed command on Node 24
+        run: pnpm --filter @mittr/cli run smoke
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+
+      - name: Run the installed command on Node 22
+        run: node packages/cli/scripts/smoke.js

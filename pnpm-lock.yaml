@@ -307,6 +307,9 @@ importers:
       '@types/node':
         specifier: 24.x
         version: 24.19.2
+      esbuild:
+        specifier: ^0.28.1
+        version: 0.28.2
       mocha:
         specifier: ^11.7.5
         version: 11.8.0

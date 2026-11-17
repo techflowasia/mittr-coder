@@ -101,7 +101,8 @@ export interface Run {
 	stderr: string;
 }
 
-const BIN = path.resolve(__dirname, '..', 'bin.js');
+// MITTR_BIN runs the same tests against another build of the command, such as the packed single file.
+const BIN = process.env.MITTR_BIN ? path.resolve(process.env.MITTR_BIN) : path.resolve(__dirname, '..', 'bin.js');
 
 /** Runs the built `mittr` with the given arguments and standard input, and waits for it to end. */
 export function runCli(ws: Workspace, args: string[], options: { stdin?: string; env?: Record<string, string>; cwd?: string; timeoutMs?: number } = {}): Promise<Run> {

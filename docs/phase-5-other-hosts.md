@@ -55,7 +55,7 @@ Unit tests in every package; real HTTP tests of the server with a fake provider 
 ## 6. Known limits
 
 - macOS and Linux only; Windows is not supported.
-- `mittr` is private and not published; there is no installer. Build it from the repository.
+- `mittr` is not published to a registry. It can be packed into one installable tarball (`pnpm run package:cli`, see the README) that the owner attaches to a release by hand; the package needs Node 22 or newer.
 - One session per server process; no accounts, TLS, remote or shared access. The address with its token is a secret for as long as the server runs.
 - The terminal has no full-screen UI, no inline `@` completion (`/add` finds a file by part of its name instead), no diagnostics, and no keychain; keys come from the environment.
 - The browser page has the `@` picker but no attach-active-file or selection (there is no editor), and the setup notice tells the user what to change in words; it does not change settings.

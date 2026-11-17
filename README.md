@@ -47,6 +47,18 @@ Settings are read from `~/.config/mittr/config.json` (the CLI never writes it, a
 
 `mittr serve [--port N]` starts a local server for the current folder (same settings, keys and folder trust as above) and prints one address on standard output, `http://127.0.0.1:PORT/#token=…`, until Ctrl-C. Security notes: it listens on this computer only and cannot be told otherwise; the token is in the address's fragment and is needed for every API call, so do not share or paste the address; requests with a foreign `Host` or `Origin` are refused; one session per server. Open that address in a browser to use the same chat page as the editor's tab (build it first with `pnpm run build:ui`, which also writes the page into `packages/server/web`; without it the address shows a notice page). The page reads the token from the address and removes it from the address bar at once, keeps it in memory only, and stores nothing but your unsent draft (for that tab). It has the `@` file picker but no attach-active-file or selection (no editor), and if the token is wrong or the server is locked it says so instead of retrying. The API (`GET /api/events`, `POST /api/message`) can also be driven with curl.
 
+## Installing `mittr` from a file
+
+`mittr` (the terminal and `mittr serve`) can be packed into one tarball that needs no clone and no build to install: the command as one bundled file plus the web page, with no dependencies and no install scripts (installing it fetches and runs nothing). It needs Node 22 or newer on macOS or Linux, and it is not published to any registry; the owner attaches the file to a release next to the `.vsix`.
+
+```sh
+pnpm run package:cli                    # build the libraries and the page, bundle and pack: packages/cli/mittr-<version>.tgz
+npm install -g ./mittr-<version>.tgz    # install it
+mittr --version
+```
+
+Its version is always the extension's version (a test fails if they differ), so one release carries both files. CI builds the tarball on every change, installs it into an empty folder and runs the installed command on Node 22 and Node 24 (`pnpm --filter @mittr/cli run smoke` does the same locally).
+
 ## Checks
 
 A GitHub Actions workflow ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs on every pull request and on every push to `develop`, from a clean checkout on Linux: frozen install, `pnpm run build:libs`, `pnpm run build:ui`, `pnpm run check-types`, `pnpm run lint`, `pnpm test` (the extension's tests run under a virtual display) and `openspec validate --strict --all`. Run the same locally with those commands. It is read-only (no secrets), pins Node, pnpm and the OpenSpec CLI, and never runs the live tests: those need provider keys and stay opt-in (`MITTR_LIVE=1`, see `.env.example`). To make the workflow a required check, turn on branch protection for `develop` in the repository settings and select the `checks` job.
