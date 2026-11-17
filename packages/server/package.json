@@ -19,6 +19,7 @@
     "hono": "4.13.16"
   },
   "devDependencies": {
+    "is-odd": "3.0.1",
     "@types/mocha": "^10.0.10",
     "@types/node": "24.x",
     "mocha": "^11.7.5",
