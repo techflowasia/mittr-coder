@@ -2,10 +2,12 @@ import * as assert from 'assert';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { readAutoApproveSettings, readMcpConfig, secretName } from '@mittr/host';
-import { historyEnabled, inspectFrom, loadConfig, lookup, openAiKeyVariable, settingsFrom } from '../config';
-import { EnvSecrets, keyVariable, setupActions } from '../env-secrets';
-import { configDir, historyDir, stateDir } from '../paths';
+import { readAutoApproveSettings } from '../auto-approve';
+import { secretName } from '../keys';
+import { readMcpConfig } from '../mcp-config';
+import { historyEnabled, inspectFrom, loadConfig, lookup, openAiKeyVariable, settingsFrom } from '../node/config';
+import { EnvSecrets, keyVariable, setupActions } from '../node/env-secrets';
+import { configDir, historyDir, stateDir } from '../node/paths';
 
 let dir: string;
 const write = (name: string, text: string, mode = 0o600) => {

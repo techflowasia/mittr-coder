@@ -2,7 +2,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { createHash } from 'crypto';
 
-export type Environment = Record<string, string | undefined>;
+import type { Environment } from '../environment';
 
 const absolute = (value: string | undefined): string | undefined => (value && path.isAbsolute(value) ? value : undefined);
 
