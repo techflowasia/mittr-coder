@@ -6,6 +6,24 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-11-17
+
+Follow-ups to Phase 5: the terminal command can now be installed from one file, the terminal and the browser page can find files by name, the browser page is checked in a real browser, and one editor bug is fixed.
+### Fixed
+
+- **A message, mode change or undo sent right after a reply finished could be silently dropped.** The chat reported "idle" a moment before it accepted input (while the finished reply's conversation was still being saved), so a fast client could lose a message. Now idle means ready. A person typing could not normally hit the gap; this mostly affects the browser page and scripts.
+
+### Added
+
+- **`mittr` as one installable file (not in the vsix).** `mittr-0.6.0.tgz` installs with `npm install -g ./mittr-0.6.0.tgz` and needs Node 22 or newer on macOS or Linux. It holds the command and the web page, has no dependencies and no install scripts, and is not published anywhere; it is attached to the GitHub release next to the extension.
+- **Find a file by part of its name (terminal and browser).** In the terminal, `/add math` lists the matching files, numbered, and `/add 2` attaches one (an exact path or a single match is attached at once). In the browser page the `@` picker now works too. The search honors `.gitignore`, never offers secret-looking files, and stays inside the folder. The editor's own `@` picker is unchanged.
+- **Checks on every change.** A GitHub Actions workflow runs the type-check, lint, all test suites, the web build, the OpenSpec validation, and installs and runs the packed command on Node 22 and 24. The web page is now also tested in a headless Chrome (it loads under its real content policy, the token leaves the address, a reply streams, an edit is made only after Approve is clicked, the picker, the refusal pages, draft-only storage, light and dark).
+
+### Known limits
+
+- The terminal and the browser page support macOS and Linux only, are not published to any registry, and the page was checked in Chrome only (not Firefox or Safari). A plain reload of the browser page asks you to open the address `mittr serve` printed again, because the token is removed from the address and kept only in memory.
+- No inline `@` completion in the terminal (`/add` is the way); no attach-active-file or selection in the browser.
+
 ## [0.5.0] - 2026-11-17
 
 Phase 5 (other hosts): the same assistant now also runs in a terminal and in a browser tab. The editor extension itself behaves as before; the new hosts are built from the repository and are not part of this package.
