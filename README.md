@@ -49,7 +49,7 @@ Settings are read from `~/.config/mittr/config.json` (the CLI never writes it, a
 
 ## Installing `mittr` from a file
 
-`mittr` (the terminal and `mittr serve`) can be packed into one tarball that needs no clone and no build to install: the command as one bundled file plus the web page, with no dependencies and no install scripts (installing it fetches and runs nothing). It needs Node 22 or newer on macOS or Linux, and it is not published to any registry; the owner attaches the file to a release next to the `.vsix`.
+`mittr` (the terminal and `mittr serve`) can be packed into one tarball that needs no clone and no build to install: the command as one bundled file plus the web page, with no dependencies and no install scripts (installing it fetches and runs nothing). It needs Node 22 or newer on macOS or Linux (on Windows, through WSL, see below), and it is not published to any registry; the owner attaches the file to a release next to the `.vsix`.
 
 ```sh
 pnpm run package:cli                    # build the libraries and the page, bundle and pack: packages/cli/mittr-<version>.tgz
@@ -58,6 +58,15 @@ mittr --version
 ```
 
 Its version is always the extension's version (a test fails if they differ), so one release carries both files. CI builds the tarball on every change, installs it into an empty folder and runs the installed command on Node 22 and Node 24 (`pnpm --filter @mittr/cli run smoke` does the same locally).
+
+## Windows
+
+`mittr` does not run natively on Windows: it refuses to start there, because shell commands, MCP servers, the file-permission checks and the settings folder are written for macOS and Linux. The Linux build is the supported route on a Windows machine:
+
+- **The terminal command and `mittr serve` through WSL (Windows Subsystem for Linux).** Inside a WSL distribution (Node 22 or newer) it is an ordinary Linux install: `npm install -g ./mittr-<version>.tgz`. Keep your projects and `~/.config/mittr` inside the WSL file system rather than under `/mnt/c`: mounted Windows drives by default report every file as writable by everyone, which the settings-file check refuses, and file access there is slow. For `mittr serve`, open the printed address in a browser on Windows; WSL 2 normally forwards `localhost`, and if it does not, use the address from inside WSL.
+- **The VS Code extension** runs on Windows without the command tool and MCP servers. Use VS Code's *WSL* remote window (the extension then runs on the Linux side) to get them.
+
+This route is expected to work because it is the Linux build, which is what CI tests (Ubuntu), but the project has no Windows or WSL machine and has not run it there. Native Windows support is not planned; it would be several changes (the settings folder and permission check, shell commands, MCP servers, signals, and a Windows CI job), see `docs/phase-5-other-hosts.md`.
 
 ## Checks
 
