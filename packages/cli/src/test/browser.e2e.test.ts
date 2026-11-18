@@ -258,3 +258,128 @@ const WAIT = { timeout: 15_000 };
 		assert.ok((await brightness('light')) > 200, 'light scheme: a light background');
 	});
 });
+
+(policy === 'skip' ? suite.skip : suite)('The web page at the width of a sidebar (headless Chrome)', function () {
+	this.timeout(60_000);
+	let browser: Browser;
+	let ws: Workspace;
+	let provider: Awaited<ReturnType<typeof startServer>>;
+	let scenario: (request: SeenRequest, count: number) => Reply;
+	let cli: LiveCli | undefined;
+	const pages: WatchedPage[] = [];
+	const LONG_WORD = 'unbrokenwordunbrokenword'.repeat(12);
+	// A file name cannot be as long as the other long words (255 bytes at most).
+	const LONG_NAME = 'unbrokenwordunbrokenword'.repeat(6);
+	const WIDTHS = [320, 400];
+
+	suiteSetup(async () => {
+		if (policy === 'refuse') {
+			throw new Error('MITTR_SKIP_BROWSER=1 is not allowed in CI: the browser tests must run there.');
+		}
+		if (!fs.existsSync(path.join(WEB_DIR, 'index.html'))) {
+			throw new Error(`The web page is not built (${WEB_DIR}/index.html is missing). Run pnpm run build:ui first; pnpm test does it for you.`);
+		}
+		browser = await launchBrowser();
+	});
+	suiteTeardown(async () => {
+		await browser?.close();
+	});
+	setup(async () => {
+		scenario = () => ({ text: ['Hello ', 'from the fake model'] });
+		provider = await startServer((request, count) => scenario(request, count));
+		ws = workspace(provider.port);
+		ws.writeConfig({});
+		fs.writeFileSync(path.join(ws.work, 'src', `${LONG_NAME}.ts`), `export const wide = '${LONG_WORD}'; // ${LONG_WORD}\n`);
+		fs.writeFileSync(path.join(ws.work, 'src', 'a.ts'), `export const a = 1; // ${LONG_WORD}\n`);
+	});
+	teardown(async () => {
+		await Promise.all(pages.splice(0).map((p) => p.close().catch(() => undefined)));
+		cli?.child.kill('SIGKILL');
+		cli = undefined;
+		await provider.close();
+		ws.cleanup();
+	});
+
+	const open = async (width: number) => {
+		const started = startCli(ws, ['serve', '--trust']);
+		cli = started;
+		await started.waitFor((out, err) => out.includes('\n') && err.includes('listens on this computer only'), 'the address');
+		const url = new URL(started.stdout().trim());
+		const watched = await watchedPage(browser, url.origin, { width });
+		pages.push(watched);
+		await watched.page.goto(url.href);
+		await watched.page.getByLabel('Message').waitFor(WAIT);
+		return watched;
+	};
+	/** How far the page reaches past the window sideways, and which elements stick out (for the message). */
+	const overflow = async (page: Page) =>
+		(await page.evaluate(`(() => {
+			const width = document.documentElement.clientWidth;
+			const out = [];
+			for (const el of document.querySelectorAll('body *')) {
+				const r = el.getBoundingClientRect();
+				if (r.width > 0 && r.right > width + 1) {
+					let scrolls = false;
+					for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+						const o = getComputedStyle(p).overflowX;
+						if ((o === 'auto' || o === 'scroll' || o === 'hidden') && p.getBoundingClientRect().right <= width + 1) { scrolls = true; break; }
+					}
+					if (!scrolls) out.push(el.tagName.toLowerCase() + (el.className ? '.' + String(el.className).split(' ').join('.') : ''));
+				}
+			}
+			return { page: document.documentElement.scrollWidth - width, width, sticking: [...new Set(out)].slice(0, 8) };
+		})()`)) as { page: number; width: number; sticking: string[] };
+	const assertFits = async (w: WatchedPage, what: string) => {
+		const o = await overflow(w.page);
+		assert.ok(o.page <= 0 && o.sticking.length === 0, `${what} at ${o.width}px: the page is ${o.page}px too wide; sticking out: ${o.sticking.join(', ')}`);
+	};
+
+	for (const width of WIDTHS) {
+		test(`${width}px: the empty chat, a long streamed reply with an unbroken word and a wide code block, and the picker fit`, async () => {
+			scenario = () => ({ text: [`${LONG_WORD}\n\n`, '```\n', `const x = '${LONG_WORD}';\n`, '```\n'] });
+			const w = await open(width);
+			await assertFits(w, 'the empty chat');
+			await w.page.getByLabel('Message').fill('go');
+			await w.page.getByRole('button', { name: 'Send' }).click();
+			await w.page.getByRole('button', { name: 'Send' }).waitFor(WAIT);
+			await w.page.getByText(/unbrokenword/).first().waitFor(WAIT);
+			await assertFits(w, 'a long reply');
+			await w.page.getByLabel('Message').fill('see @');
+			await w.page.getByRole('listbox', { name: 'Files' }).waitFor(WAIT);
+			await assertFits(w, 'the picker with long file names');
+			await w.assertClean();
+		});
+
+		test(`${width}px: an approval card with a wide diff fits and its buttons can be clicked`, async () => {
+			scenario = (_request, count) => (count === 0 ? { tool: { name: 'edit_file', args: { path: 'src/a.ts', search: 'a = 1', replace: `a = 2 /* ${LONG_WORD} */` } } } : { text: ['Done.'] });
+			const w = await open(width);
+			await w.page.getByLabel('Message').fill('change it');
+			await w.page.getByRole('button', { name: 'Send' }).click();
+			const card = w.page.getByRole('group', { name: 'Approval needed' });
+			await card.waitFor(WAIT);
+			await assertFits(w, 'the approval card');
+			await card.getByRole('button', { name: 'Reject' }).click();
+			await w.page.getByRole('button', { name: 'Send' }).waitFor(WAIT);
+			await w.assertClean();
+		});
+
+		test(`${width}px: the history list and the footer controls fit`, async () => {
+			const w = await open(width);
+			await w.page.getByLabel('Message').fill(`${LONG_WORD} a very long first message with an unbroken word`);
+			await w.page.getByRole('button', { name: 'Send' }).click();
+			await w.page.getByText('Hello from the fake model').waitFor(WAIT);
+			await assertFits(w, 'the chat with the footer controls');
+			await w.page.getByRole('button', { name: 'History' }).click();
+			await w.page.getByRole('button', { name: /Delete all/ }).waitFor(WAIT);
+			await assertFits(w, 'the history list');
+			await w.assertClean();
+		});
+	}
+
+	test('the wide layout is unchanged: at 1000px the chat is still centered with a readable width', async () => {
+		const w = await open(1000);
+		const box = (await w.page.evaluate(`(() => { const r = document.querySelector('.app').getBoundingClientRect(); return { left: r.left, width: r.width }; })()`)) as { left: number; width: number };
+		assert.ok(box.width <= 900 && box.left > 0, `the app is ${box.width}px wide at left ${box.left}`);
+		await assertFits(w, 'the wide chat');
+	});
+});
