@@ -2,7 +2,7 @@ import * as assert from 'assert';
 import * as fs from 'fs';
 import * as net from 'net';
 import * as path from 'path';
-import { hasToolResult, runCli, startCli, startServer, workspace, type LiveCli, type Reply, type SeenRequest, type Workspace } from './e2e-rig';
+import { hasToolResult, mcpServerScript, runCli, startCli, startServer, workspace, type LiveCli, type Reply, type SeenRequest, type Workspace } from './e2e-rig';
 
 const edit = { name: 'edit_file', args: { path: 'src/a.ts', search: 'a = 1', replace: 'a = 2' } };
 
@@ -78,17 +78,6 @@ const portOpen = (port: number) =>
 		socket.once('connect', () => (socket.destroy(), resolve(true)));
 		socket.once('error', () => resolve(false));
 	});
-
-const MCP = (pidFile: string) => `require('fs').writeFileSync(${JSON.stringify(pidFile)}, String(process.pid));
-const rl = require('readline').createInterface({ input: process.stdin });
-const send = (m) => process.stdout.write(JSON.stringify(m) + '\\n');
-rl.on('line', (line) => {
-  const m = JSON.parse(line);
-  if (m.method === 'initialize') return send({ jsonrpc: '2.0', id: m.id, result: { protocolVersion: '2025-11-25', capabilities: { tools: {} }, serverInfo: { name: 'x' } } });
-  if (m.method === 'tools/list') return send({ jsonrpc: '2.0', id: m.id, result: { tools: [] } });
-});
-setInterval(() => {}, 1000);
-`;
 
 suite('mittr serve, end to end (a real process against a fake provider)', function () {
 	this.timeout(40_000);
@@ -230,7 +219,7 @@ suite('mittr serve, end to end (a real process against a fake provider)', functi
 	test('SIGTERM with a reply running and an MCP server started: exit 0, server stopped, conversation saved, nothing left listening', async () => {
 		const pidFile = path.join(ws.root, 'mcp.pid');
 		const script = path.join(ws.root, 'mcp.js');
-		fs.writeFileSync(script, MCP(pidFile));
+		fs.writeFileSync(script, mcpServerScript(pidFile));
 		ws.writeConfig({ mcp: { servers: { demo: { command: 'node', args: [script] } } } });
 		scenario = (_request, count) => (count === 0 ? { text: ['First answer.'] } : { hang: true });
 		const page = await started();

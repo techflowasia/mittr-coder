@@ -164,6 +164,32 @@ export function runCli(ws: Workspace, args: string[], options: { stdin?: string;
 	});
 }
 
+export interface McpFixtureTool {
+	name: string;
+	description: string;
+	inputSchema: { type: 'object' };
+}
+
+/**
+ * The text of a tiny MCP server (stdio, newline-delimited JSON) for tests. It writes its pid to `pidFile`, answers the
+ * handshake and `tools/list`, and can never outlive a test run: it exits when its input closes (which the system does
+ * when the process that started it dies, even by SIGKILL) and, whatever happens, after `lifetimeMs`.
+ */
+export function mcpServerScript(pidFile: string, options: { tools?: McpFixtureTool[]; lifetimeMs?: number } = {}): string {
+	const tools = options.tools ?? [];
+	return `require('fs').writeFileSync(${JSON.stringify(pidFile)}, String(process.pid));
+const rl = require('readline').createInterface({ input: process.stdin });
+const send = (m) => process.stdout.write(JSON.stringify(m) + '\\n');
+rl.on('line', (line) => {
+  const m = JSON.parse(line);
+  if (m.method === 'initialize') return send({ jsonrpc: '2.0', id: m.id, result: { protocolVersion: '2025-11-25', capabilities: { tools: {} }, serverInfo: { name: 'x' } } });
+  if (m.method === 'tools/list') return send({ jsonrpc: '2.0', id: m.id, result: { tools: ${JSON.stringify(tools)} } });
+});
+rl.on('close', () => process.exit(0));
+setTimeout(() => process.exit(0), ${options.lifetimeMs ?? 120_000});
+`;
+}
+
 export const lastUserText = (request: SeenRequest): string => {
 	const users = (request.body.messages ?? []).filter((m) => m.role === 'user');
 	const content = users[users.length - 1]?.content;
