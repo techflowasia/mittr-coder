@@ -6,6 +6,28 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-11-18
+
+The chat moves from an editor tab to a sidebar view with its own icon in the Activity Bar.
+### Changed
+
+- **The chat is a sidebar view, not an editor tab.** After installing, click the new **Mittr Code** icon in the Activity Bar, or run **Mittr Code: Open Chat** (same name as before; it now opens the sidebar and puts the cursor in the chat). The button in the editor title bar is gone. To get more room, drag the Mittr Code view to the Secondary Side Bar on the right.
+- **Closing the sidebar no longer cancels a reply that is running.** The sidebar is only hidden; the conversation, a running reply, your draft and any request that is waiting for you are kept, and the page keeps its scroll position. Use **Stop** or **New chat** to end a reply. Closing the window still ends the conversation.
+- **A request that waits for you shows as a number on the icon** (a badge), and the notification that offers to show the chat appears when the sidebar is not visible. The tab-title count is gone.
+- The chat now fits a narrow sidebar (320 pixels and wider): the model box no longer pushes the page sideways. This also helps the browser page on a narrow screen.
+
+### Added
+
+- An Activity Bar icon and an icon for the Extensions list.
+- Windows: `mittr` does not run natively on Windows, but the README now says how to use it through WSL (the Linux build), and what native support would need.
+- The browser page is now tested in a real headless Chrome as part of the repository's checks (not part of the vsix).
+
+### Known limits
+
+- The new sidebar was checked by automated tests (a real VS Code test instance for opening, hiding and showing it, and Chrome for the narrow layout); how the icon and the badge look, restoring after a window reload and dragging the view to the Secondary Side Bar were not checked by the maintainers' tests.
+- Below about 320 pixels (for example 240) the Send button can stick out past the edge.
+- `mittr` and the browser page: unchanged limits from 0.6.0 (macOS and Linux, Node 22 or newer, not published, checked in Chrome only).
+
 ## [0.6.0] - 2026-11-17
 
 Follow-ups to Phase 5: the terminal command can now be installed from one file, the terminal and the browser page can find files by name, the browser page is checked in a real browser, and one editor bug is fixed.
