@@ -68,7 +68,7 @@ tool_call
 - Opt-in live tests (`MITTR_LIVE=1`, `MITTR_PROVIDER=anthropic|openai-compatible`) for reading, approval, `ask_user`, edits, commands, auto-approve, and the exit scenario.
 - Manual checks in an isolated VS Code window against a scripted model: the approval, diff, and command cards; Reject focus; Stop while a command runs; hide and show while waiting; the auto-approve bar, pause, resume, and the workspace-settings-are-ignored case. Each change's `tasks.md` (archived) records what was seen and what was not.
 
-**Not seen by eye** (covered by automated tests only): the notification when a request starts while the tab is behind, a command past its time limit, a command printing its environment, the 20-per-message notice, and an untrusted workspace.
+**Not seen by eye** (covered by automated tests only): the notification when a request starts while the tab is behind (the chat has since moved to a sidebar view, see architecture 3.1), a command past its time limit, a command printing its environment, the 20-per-message notice, and an untrusted workspace.
 
 ## 7. Known limits
 
