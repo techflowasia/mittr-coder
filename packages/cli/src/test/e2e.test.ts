@@ -1,7 +1,7 @@
 import * as assert from 'assert';
 import * as fs from 'fs';
 import * as path from 'path';
-import { hasToolResult, runCli, startCli, startServer, workspace, type Reply, type SeenRequest, type Workspace } from './e2e-rig';
+import { hasToolResult, mcpServerScript, runCli, startCli, startServer, workspace, type Reply, type SeenRequest, type Workspace } from './e2e-rig';
 
 const ESC = '\u001B';
 const edit = { name: 'edit_file', args: { path: 'src/a.ts', search: 'a = 1', replace: 'a = 2' } };
@@ -217,19 +217,7 @@ suite('mittr command, end to end (a real process against a fake provider)', func
 	test('the servers the user listed are stopped when the session ends', async function () {
 		const pidFile = path.join(ws.root, 'mcp.pid');
 		const script = path.join(ws.root, 'mcp.js');
-		fs.writeFileSync(
-			script,
-			`require('fs').writeFileSync(${JSON.stringify(pidFile)}, String(process.pid));
-const rl = require('readline').createInterface({ input: process.stdin });
-const send = (m) => process.stdout.write(JSON.stringify(m) + '\\n');
-rl.on('line', (line) => {
-  const m = JSON.parse(line);
-  if (m.method === 'initialize') return send({ jsonrpc: '2.0', id: m.id, result: { protocolVersion: '2025-11-25', capabilities: { tools: {} }, serverInfo: { name: 'x' } } });
-  if (m.method === 'tools/list') return send({ jsonrpc: '2.0', id: m.id, result: { tools: [{ name: 'ping', description: 'p', inputSchema: { type: 'object' } }] } });
-});
-setInterval(() => {}, 1000);
-`
-		);
+		fs.writeFileSync(script, mcpServerScript(pidFile, { tools: [{ name: 'ping', description: 'p', inputSchema: { type: 'object' } }] }));
 		ws.writeConfig({ mcp: { servers: { demo: { command: 'node', args: [script] } } } });
 		const run = await runCli(ws, ['-p', 'hi', '--trust']);
 		assert.match(run.stderr, /MCP server "demo" connected: 1 tool/);
@@ -241,19 +229,7 @@ setInterval(() => {}, 1000);
 	test('SIGTERM while a session is open stops the servers, saves the conversation, and exits 143', async () => {
 		const pidFile = path.join(ws.root, 'mcp.pid');
 		const script = path.join(ws.root, 'mcp.js');
-		fs.writeFileSync(
-			script,
-			`require('fs').writeFileSync(${JSON.stringify(pidFile)}, String(process.pid));
-const rl = require('readline').createInterface({ input: process.stdin });
-const send = (m) => process.stdout.write(JSON.stringify(m) + '\\n');
-rl.on('line', (line) => {
-  const m = JSON.parse(line);
-  if (m.method === 'initialize') return send({ jsonrpc: '2.0', id: m.id, result: { protocolVersion: '2025-11-25', capabilities: { tools: {} }, serverInfo: { name: 'x' } } });
-  if (m.method === 'tools/list') return send({ jsonrpc: '2.0', id: m.id, result: { tools: [] } });
-});
-setInterval(() => {}, 1000);
-`
-		);
+		fs.writeFileSync(script, mcpServerScript(pidFile));
 		ws.writeConfig({ mcp: { servers: { demo: { command: 'node', args: [script] } } } });
 		const cli = startCli(ws, ['--trust']);
 		await cli.waitFor((out) => out.includes('code> '), 'the prompt');
