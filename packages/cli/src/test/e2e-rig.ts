@@ -1,4 +1,4 @@
-import { spawn } from 'child_process';
+import { execFileSync, spawn } from 'child_process';
 import * as fs from 'fs';
 import * as http from 'http';
 import type { AddressInfo } from 'net';
@@ -60,6 +60,44 @@ export interface Workspace {
 	cleanup(): void;
 }
 
+/** The processes `startCli` left running, per workspace, so that `cleanup` can end them. */
+const liveChildren = new WeakMap<object, Set<import('child_process').ChildProcess>>();
+
+/** True when the process with this pid has `root` in its command line, so a pid the system has reused for something else is left alone. */
+function runsFrom(pid: number, root: string): boolean {
+	try {
+		return execFileSync('ps', ['-p', String(pid), '-o', 'args='], { encoding: 'utf8' }).includes(root);
+	} catch {
+		return false;
+	}
+}
+
+/** Ends what a test may have left behind: the commands still running and the MCP servers they started (each writes its pid to a `*.pid` file in the root). */
+function killLeftovers(ws: Workspace): void {
+	for (const child of liveChildren.get(ws) ?? []) {
+		if (child.exitCode === null && child.signalCode === null) {
+			child.kill('SIGKILL');
+		}
+	}
+	liveChildren.delete(ws);
+	let names: string[] = [];
+	try {
+		names = fs.readdirSync(ws.root).filter((name) => name.endsWith('.pid'));
+	} catch {
+		return;
+	}
+	for (const name of names) {
+		const pid = Number(fs.readFileSync(path.join(ws.root, name), 'utf8'));
+		if (Number.isInteger(pid) && pid > 0 && runsFrom(pid, ws.root)) {
+			try {
+				process.kill(pid, 'SIGKILL');
+			} catch {
+				// already gone
+			}
+		}
+	}
+}
+
 /** A temporary home, config directory, state directory and project folder. */
 export function workspace(port: number): Workspace {
 	const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mittr-e2e-')));
@@ -89,6 +127,7 @@ export function workspace(port: number): Workspace {
 			return { PATH: process.env.PATH ?? '', HOME: home, XDG_CONFIG_HOME: config, XDG_STATE_HOME: state, ...extra };
 		},
 		cleanup() {
+			killLeftovers(ws);
 			fs.rmSync(root, { recursive: true, force: true });
 		},
 	};
@@ -145,6 +184,9 @@ export interface LiveCli {
 /** Starts `mittr` and leaves it running, so a test can type to it and send it signals. */
 export function startCli(ws: Workspace, args: string[], env: Record<string, string> = {}): LiveCli {
 	const child = spawn(process.execPath, [BIN, ...args], { cwd: ws.work, env: ws.env(env), stdio: ['pipe', 'pipe', 'pipe'] });
+	const live = liveChildren.get(ws) ?? new Set();
+	live.add(child);
+	liveChildren.set(ws, live);
 	let stdout = '';
 	let stderr = '';
 	child.stdout.on('data', (d) => (stdout += d));
