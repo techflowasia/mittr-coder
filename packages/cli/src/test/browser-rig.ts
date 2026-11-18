@@ -38,8 +38,11 @@ export interface WatchedPage {
 }
 
 /** A page in its own context (own storage), that blocks and records any request outside `origin`. */
-export async function watchedPage(browser: Browser, origin: string, options: { colorScheme?: 'light' | 'dark' } = {}): Promise<WatchedPage> {
-	const context = await browser.newContext({ ...(options.colorScheme ? { colorScheme: options.colorScheme } : {}) });
+export async function watchedPage(browser: Browser, origin: string, options: { colorScheme?: 'light' | 'dark'; width?: number; height?: number } = {}): Promise<WatchedPage> {
+	const context = await browser.newContext({
+		...(options.colorScheme ? { colorScheme: options.colorScheme } : {}),
+		...(options.width ? { viewport: { width: options.width, height: options.height ?? 700 } } : {}),
+	});
 	const errors: string[] = [];
 	const outside: string[] = [];
 	const api: string[] = [];

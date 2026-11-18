@@ -620,6 +620,7 @@ button:disabled {
 
 .model-controls {
 	display: flex;
+	flex-wrap: wrap;
 	gap: 8px;
 	margin-top: 8px;
 }
@@ -636,4 +637,6 @@ button:disabled {
 
 .model-controls input {
 	flex: 1;
+	/* An input's own minimum width would push the row past a narrow sidebar. */
+	min-width: 0;
 }

@@ -1,19 +1,18 @@
 import * as assert from 'assert';
-import { PANEL_TITLE, WAITING_MESSAGE, shouldNotify, waitingTitle } from '../attention';
+import { WAITING_MESSAGE, shouldNotify, waitingBadge } from '../attention';
 
 suite('Waiting alert', () => {
-	test('the tab title shows a count while something waits and the plain name otherwise', () => {
-		assert.strictEqual(waitingTitle(0), 'Mittr Code');
-		assert.strictEqual(waitingTitle(1), 'Mittr Code (1)');
-		assert.strictEqual(waitingTitle(2), 'Mittr Code (2)');
-		assert.strictEqual(PANEL_TITLE, 'Mittr Code');
+	test('the icon shows how many requests wait, and nothing when none do', () => {
+		assert.strictEqual(waitingBadge(0), undefined);
+		assert.deepStrictEqual(waitingBadge(1), { value: 1, tooltip: 'Mittr Code is waiting for you.' });
+		assert.strictEqual(waitingBadge(3)?.value, 3);
 	});
 
-	test('a notification is shown when a request starts waiting and the tab is behind', () => {
+	test('a notification is shown when a request starts waiting and the chat is not visible', () => {
 		assert.strictEqual(shouldNotify(0, 1, false), true);
 	});
 
-	test('no notification when the tab is already in front', () => {
+	test('no notification when the chat is already visible', () => {
 		assert.strictEqual(shouldNotify(0, 1, true), false);
 	});
 
