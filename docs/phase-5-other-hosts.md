@@ -54,7 +54,7 @@ Unit tests in every package; real HTTP tests of the server with a fake provider 
 
 ## 6. Known limits
 
-- macOS and Linux only; Windows is not supported.
+- macOS and Linux only. The command refuses to start on native Windows. The supported route is WSL (the Linux build; documented in the README, not run by the project on Windows). What native support would need: the settings folder (`%APPDATA%` instead of `~/.config`) and a permission check that does not rely on Unix mode bits and `uid`, shell commands (cmd or PowerShell semantics and killing the process tree instead of a process group), MCP servers (`npx` is a `.cmd` file that needs a shell on current Node, which conflicts with the no-shell rule), signals (`SIGHUP` and `SIGTERM` do not exist there), line endings in the tests, and a Windows CI job; with no local Windows machine every fix would be checked only by that job.
 - `mittr` is not published to a registry. It can be packed into one installable tarball (`pnpm run package:cli`, see the README) that the owner attaches to a release by hand; the package needs Node 22 or newer.
 - One session per server process; no accounts, TLS, remote or shared access. The address with its token is a secret for as long as the server runs.
 - The terminal has no full-screen UI, no inline `@` completion (`/add` finds a file by part of its name instead), no diagnostics, and no keychain; keys come from the environment.
