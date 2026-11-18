@@ -2,21 +2,25 @@
 
 ## Purpose
 
-Defines the Mittr Code editor tab where the user chats with the agent: opening it, showing and controlling a streaming conversation, choosing the provider and model, and the security rules the webview runs under.
+Defines the Mittr Code chat, a sidebar view with its own Activity Bar icon, where the user chats with the agent: opening it, showing and controlling a streaming conversation, choosing the provider and model, and the security rules the webview runs under.
 
 ## Requirements
 
-### Requirement: Open the Mittr Code tab
-The system SHALL provide a command and an editor-title button that open a tab named "Mittr Code" in the editor area. Opening it while it already exists SHALL reveal the existing tab instead of creating another.
+### Requirement: Open the Mittr Code chat view
+The system SHALL show the chat in a view named "Mittr Code" in its own container in the Activity Bar, and SHALL provide a command that opens the Activity Bar container and puts the keyboard focus in the chat. There SHALL be only one chat: running the command while the chat is already shown only focuses it.
 
 #### Scenario: Open from the command palette
 - **WHEN** the user runs the "Mittr Code: Open Chat" command
-- **THEN** a "Mittr Code" tab opens in the editor area showing an empty chat with a message box
+- **THEN** the Mittr Code view opens in the sidebar showing an empty chat with a message box
+
+#### Scenario: Open from the Activity Bar
+- **WHEN** the user clicks the Mittr Code icon in the Activity Bar
+- **THEN** the same chat view opens
 
 #### Scenario: Already open
-- **GIVEN** the tab is open but in the background
+- **GIVEN** the chat view is open but another sidebar view is in front
 - **WHEN** the user runs the open command again
-- **THEN** the existing tab is brought to the front and no second tab is created
+- **THEN** the existing chat is brought to the front and no second chat is created
 
 ### Requirement: Show the conversation as it streams
 The system SHALL render the user's messages and the assistant's reply in order, updating the reply as text arrives, and SHALL render the reply as markdown with fenced code shown as code blocks with a copy button.
@@ -55,7 +59,7 @@ The system SHALL let the user send the text in the message box with Enter (Shift
 - **THEN** no new message is sent
 
 ### Requirement: Show failures
-The system SHALL show a provider or configuration failure in the conversation as a readable error message, and SHALL leave the tab usable for the next message.
+The system SHALL show a provider or configuration failure in the conversation as a readable error message, and SHALL leave the chat usable for the next message.
 
 #### Scenario: Provider error
 - **WHEN** the provider fails with an authentication error
@@ -74,21 +78,21 @@ The system SHALL provide a New chat button that clears the conversation and its 
 - **WHEN** the user presses New chat
 - **THEN** the conversation it left is in the list of saved conversations
 
-### Requirement: Conversation survives hiding the tab
-The system SHALL keep the conversation, a running reply, and the unsent draft when the tab is hidden and shown again, and SHALL end the conversation and any running reply when the tab is closed.
+### Requirement: Conversation survives hiding the chat view
+The system SHALL keep the conversation, a running reply, and the unsent draft when the chat view is hidden and shown again (another sidebar view in front, the sidebar collapsed, or the view moved), and SHALL end the conversation and any running reply when the editor window is closed.
 
-#### Scenario: Switch tabs mid-reply
+#### Scenario: Switch views mid-reply
 - **GIVEN** a reply is streaming
-- **WHEN** the user switches to another editor tab and comes back
+- **WHEN** the user switches to another sidebar view and comes back
 - **THEN** the full conversation is shown, including the text that arrived while hidden, and the reply keeps streaming if not finished
 
-#### Scenario: Close the tab
+#### Scenario: Close the window
 - **GIVEN** a reply is streaming
-- **WHEN** the user closes the tab
-- **THEN** the reply is cancelled and the next open starts an empty chat
+- **WHEN** the editor window is closed
+- **THEN** the reply is cancelled and the next window starts an empty chat
 
 ### Requirement: Choose provider and model
-The system SHALL show the current provider and model in the tab and let the user change them from the tab. The choice SHALL apply to the next message and SHALL keep the conversation so far. Provider options are the supported providers; the model is entered as text with the previously used values offered as suggestions.
+The system SHALL show the current provider and model in the chat and let the user change them from the chat. The choice SHALL apply to the next message and SHALL keep the conversation so far. Provider options are the supported providers; the model is entered as text with the previously used values offered as suggestions.
 
 #### Scenario: Switch model between turns
 - **GIVEN** a completed turn with model "m1"
@@ -97,7 +101,7 @@ The system SHALL show the current provider and model in the tab and let the user
 
 #### Scenario: Defaults from settings
 - **GIVEN** settings define provider and model
-- **WHEN** the tab opens
+- **WHEN** the chat view opens
 - **THEN** it shows those values
 
 #### Scenario: Cannot change during a reply
@@ -106,27 +110,27 @@ The system SHALL show the current provider and model in the tab and let the user
 - **THEN** they are disabled until the reply ends
 
 ### Requirement: Setup guidance
-The system SHALL, when the selected provider cannot be used because the API key is missing, the model is empty, or a required base URL is missing, show what is missing in the tab with an action to fix it, and SHALL NOT send the message.
+The system SHALL, when the selected provider cannot be used because the API key is missing, the model is empty, or a required base URL is missing, show what is missing in the chat with an action to fix it, and SHALL NOT send the message.
 
 #### Scenario: Missing key
 - **GIVEN** the Anthropic provider is selected and no key is stored
 - **WHEN** the user sends a message
-- **THEN** the tab shows that an API key is needed with a button that starts the set-key flow, and no request goes to the provider
+- **THEN** the chat shows that an API key is needed with a button that starts the set-key flow, and no request goes to the provider
 
 #### Scenario: Missing base URL
 - **GIVEN** the OpenAI-compatible provider is selected and no base URL is configured anywhere
 - **WHEN** the user sends a message
-- **THEN** the tab says the base URL is missing and names the setting to fill in
+- **THEN** the chat says the base URL is missing and names the setting to fill in
 
 ### Requirement: Webview isolation
-The system SHALL load only the extension's own bundled scripts and styles in the tab, with no remote scripts, no inline scripts, and file access limited to the bundled UI. The host SHALL ignore any message from the tab that does not match the defined message shapes.
+The system SHALL load only the extension's own bundled scripts and styles in the chat view, with no remote scripts, no inline scripts, and file access limited to the bundled UI. The host SHALL ignore any message from the chat view that does not match the defined message shapes.
 
 #### Scenario: Remote content blocked
 - **WHEN** the page tries to load a script or style from a remote address
 - **THEN** the load is blocked
 
 #### Scenario: Malformed message ignored
-- **WHEN** the tab posts a message with an unknown type or wrong field types
+- **WHEN** the chat view posts a message with an unknown type or wrong field types
 - **THEN** the host ignores it, runs nothing, and the conversation is unaffected
 
 ### Requirement: Follow the editor theme
@@ -134,7 +138,7 @@ The system SHALL use the editor's current theme colors and fonts and update when
 
 #### Scenario: Theme change
 - **WHEN** the user switches between a light and a dark theme
-- **THEN** the tab colors change to match without reloading the conversation
+- **THEN** the chat colors change to match without reloading the conversation
 
 ### Requirement: Show tool activity
 The system SHALL show each tool the assistant uses as a read-only card in the conversation, in the order it happened between the assistant's messages. A card SHALL show a short summary of what the tool does (for example which file is read or what text is searched) and its state: running, waiting for the user, done, failed, refused, declined, or cancelled. A failed, refused, or declined card SHALL show the reason. The card SHALL NOT show the content a tool returned.
@@ -169,12 +173,12 @@ The system SHALL show each tool the assistant uses as a read-only card in the co
 - **WHEN** a read tool returns the text of a file
 - **THEN** the card shows no file text
 
-### Requirement: Tool cards survive hiding the tab
-The system SHALL keep tool cards and their states when the tab is hidden and shown again, the same as the rest of the conversation, and SHALL clear them with New chat.
+### Requirement: Tool cards survive hiding the chat view
+The system SHALL keep tool cards and their states when the chat view is hidden and shown again, the same as the rest of the conversation, and SHALL clear them with New chat.
 
-#### Scenario: Switch tabs during tool use
+#### Scenario: Switch views during tool use
 - **GIVEN** a turn is using tools
-- **WHEN** the user switches to another editor tab and comes back
+- **WHEN** the user switches to another sidebar view and comes back
 - **THEN** all cards are shown with their current states and the turn keeps going if not finished
 
 #### Scenario: New chat clears cards
@@ -229,32 +233,32 @@ The system SHALL disable the message box while an approval or question is pendin
 - **WHEN** the card is gone
 - **THEN** the message box is enabled and ready for the next message
 
-### Requirement: A waiting request survives hiding the tab
-The system SHALL keep a pending approval or question, with its details, when the tab is hidden and shown again, and SHALL show it exactly as before.
+### Requirement: A waiting request survives hiding the chat view
+The system SHALL keep a pending approval or question, with its details, when the chat view is hidden and shown again, and SHALL show it exactly as before.
 
-#### Scenario: Switch tabs while waiting
+#### Scenario: Switch views while waiting
 - **GIVEN** a request is pending
-- **WHEN** the user switches to another editor tab and comes back
+- **WHEN** the user switches to another sidebar view and comes back
 - **THEN** the same card is shown and can still be answered
 
 ### Requirement: Alert the user when the assistant is waiting
-The system SHALL, when a request is pending and the tab is not in front, show a count in the tab title and a notification that does not block the editor and offers to bring the tab to the front. The title count SHALL go away when the request ends.
+The system SHALL, when a request is pending and the chat view is not visible, show the number of pending requests as a badge on the chat's Activity Bar icon and show a notification that does not block the editor and offers to show the chat. The badge SHALL go away when the request ends.
 
 #### Scenario: Waiting in the background
-- **GIVEN** a request is pending and another editor tab is in front
-- **THEN** the tab title shows that one request is waiting and a notification offers to show it
+- **GIVEN** a request is pending and another sidebar view is in front, or the sidebar is collapsed
+- **THEN** the Mittr Code icon shows a badge with the count and a notification offers to show the chat
 
 #### Scenario: Go to the request
 - **WHEN** the user chooses to show it
-- **THEN** the tab comes to the front with the card visible
+- **THEN** the chat opens with the card visible
 
-#### Scenario: Tab already in front
-- **GIVEN** the tab is in front when a request appears
+#### Scenario: Chat already visible
+- **GIVEN** the chat is visible when a request appears
 - **THEN** no notification is shown
 
 #### Scenario: Request ends
 - **WHEN** the request is answered or ends
-- **THEN** the count disappears from the tab title
+- **THEN** the badge disappears
 
 ### Requirement: Show the change in the approval card
 The system SHALL show the diff of a requested change inside the approval card: removed lines and added lines marked in a way that does not depend on colour alone, with a few unchanged lines around them, the path, and whether the file is edited or created. A cut diff SHALL say how much was left out. The card SHALL follow the editor theme and SHALL keep Reject first and focused.
@@ -275,9 +279,9 @@ The system SHALL show the diff of a requested change inside the approval card: r
 - **WHEN** a changed line contains text that looks like HTML or markdown
 - **THEN** it is shown as plain text
 
-#### Scenario: Survives hiding the tab
+#### Scenario: Survives hiding the chat view
 - **GIVEN** an approval card with a diff is waiting
-- **WHEN** the user hides the tab and shows it again
+- **WHEN** the user hides the chat view and shows it again
 - **THEN** the same diff is shown and the request can still be answered
 
 ### Requirement: Show the command in the approval card
@@ -299,9 +303,9 @@ The system SHALL show a requested command inside the approval card as plain text
 - **WHEN** the command is longer than the block is tall
 - **THEN** the block scrolls and the whole command can be read
 
-#### Scenario: Survives hiding the tab
+#### Scenario: Survives hiding the chat view
 - **GIVEN** an approval card for a command is waiting
-- **WHEN** the user hides the tab and shows it again
+- **WHEN** the user hides the chat view and shows it again
 - **THEN** the same command is shown and the request can still be answered
 
 #### Scenario: Output is not shown
@@ -327,9 +331,9 @@ The system SHALL show, while any auto-approve setting is on, a bar above the mes
 - **WHEN** a command is approved automatically
 - **THEN** its card shows "Approved automatically" next to its state
 
-#### Scenario: Survives hiding the tab
+#### Scenario: Survives hiding the chat view
 - **GIVEN** auto-approve is paused
-- **WHEN** the user hides the tab and shows it again
+- **WHEN** the user hides the chat view and shows it again
 - **THEN** the bar still says it is paused
 
 ### Requirement: Show and use the saved conversations
@@ -366,9 +370,9 @@ The system SHALL provide a History button next to New chat that shows the saved 
 - **GIVEN** the assistant is replying
 - **THEN** conversations cannot be opened or deleted from the list until it finishes or is stopped
 
-#### Scenario: Survives hiding the tab
+#### Scenario: Survives hiding the chat view
 - **GIVEN** the list is open
-- **WHEN** the user hides the tab and shows it again
+- **WHEN** the user hides the chat view and shows it again
 - **THEN** the list is still open
 
 ### Requirement: Tell the user when the conversation was condensed
@@ -390,7 +394,7 @@ The system SHALL, when a turn ends because the conversation cannot fit the conte
 - **THEN** a message says it is too long and offers a new chat or a larger `mittrCoder.contextWindow`
 
 ### Requirement: The user picks the mode in the chat
-The system SHALL show the current mode in the chat panel and let the user choose Code, Architect or Debug. The choice SHALL be disabled while a reply is running, SHALL survive hiding and showing the tab, and SHALL return to Code on New chat. The control SHALL be usable with the keyboard and SHALL have an accessible name.
+The system SHALL show the current mode in the chat panel and let the user choose Code, Architect or Debug. The choice SHALL be disabled while a reply is running, SHALL survive hiding and showing the chat view, and SHALL return to Code on New chat. The control SHALL be usable with the keyboard and SHALL have an accessible name.
 
 #### Scenario: Choose a mode
 - **WHEN** the user chooses Architect
@@ -400,9 +404,9 @@ The system SHALL show the current mode in the chat panel and let the user choose
 - **GIVEN** a reply is running
 - **THEN** the mode control is disabled
 
-#### Scenario: Tab hidden and shown
+#### Scenario: View hidden and shown
 - **GIVEN** the mode is Debug
-- **WHEN** the tab is hidden and shown again
+- **WHEN** the chat view is hidden and shown again
 - **THEN** the mode is still Debug
 
 #### Scenario: New chat
@@ -458,3 +462,14 @@ Once the panel has been told that no reply is running, the system SHALL accept t
 #### Scenario: A start already in progress
 - **WHEN** a second message arrives while the first one is still being started
 - **THEN** only one reply starts
+
+### Requirement: The chat has an icon and is usable at sidebar width
+The extension SHALL have an icon in the Activity Bar for the chat and an icon for the Extensions list, and the chat SHALL be usable at the width of a sidebar, about 320 pixels and up: no horizontal scrolling of the page, every control reachable, and long text, paths and code wrapped or scrolled inside their own blocks.
+
+#### Scenario: The Activity Bar icon
+- **WHEN** the extension is installed
+- **THEN** the Mittr Code icon is in the Activity Bar, and it follows the theme's icon colors
+
+#### Scenario: A narrow sidebar
+- **WHEN** the chat is shown at a width of 320 pixels
+- **THEN** the page does not scroll sideways and the top bar, the message box, the mode and model controls, an approval card with a diff, and the history list are all fully usable
