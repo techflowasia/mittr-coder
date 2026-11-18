@@ -1,6 +1,6 @@
 import * as assert from 'assert';
 import * as vscode from 'vscode';
-import { CLEAR_API_KEY_COMMAND, HELLO_WORLD_COMMAND, OPEN_CHAT_COMMAND, SET_API_KEY_COMMAND } from '../extension';
+import { CLEAR_API_KEY_COMMAND, HELLO_WORLD_COMMAND, OPEN_CHAT_COMMAND, SET_API_KEY_COMMAND, type ExtensionApi } from '../extension';
 
 suite('Extension Test Suite', () => {
 	function findExtension() {
@@ -61,13 +61,18 @@ suite('Extension Test Suite', () => {
 	});
 });
 
-suite('Mittr Code tab', () => {
-	function chatTabs() {
-		return vscode.window.tabGroups.all.flatMap((g) => g.tabs).filter((t) => t.label === 'Mittr Code');
-	}
+suite('Mittr Code chat view', () => {
+	const extension = () => vscode.extensions.all.find((e) => e.packageJSON?.name === 'mittr-coder')!;
+	const chat = async () => ((await extension().activate()) as ExtensionApi).chatView;
+	const until = async (what: string, ok: () => boolean) => {
+		for (let i = 0; i < 100 && !ok(); i++) {
+			await new Promise((r) => setTimeout(r, 50));
+		}
+		assert.ok(ok(), `timed out waiting for ${what}`);
+	};
 
 	test('chat and key commands are registered', async () => {
-		await vscode.extensions.all.find((e) => e.packageJSON?.name === 'mittr-coder')?.activate();
+		await extension().activate();
 		const commands = await vscode.commands.getCommands(true);
 		for (const id of [OPEN_CHAT_COMMAND, SET_API_KEY_COMMAND, CLEAR_API_KEY_COMMAND]) {
 			assert.ok(commands.includes(id), id);
@@ -82,21 +87,31 @@ suite('Mittr Code tab', () => {
 		assert.strictEqual(config.get('openaiCompatible.baseUrl'), '');
 	});
 
-	async function waitForTabs(count: number): Promise<number> {
-		for (let i = 0; i < 40 && chatTabs().length !== count; i++) {
-			await new Promise((r) => setTimeout(r, 50));
-		}
-		return chatTabs().length;
-	}
-
-	test('opening twice reveals the same tab instead of creating another', async () => {
-		await vscode.extensions.all.find((e) => e.packageJSON?.name === 'mittr-coder')?.activate();
+	test('Open Chat shows the view, and running it again creates no second chat', async () => {
+		const state = await chat();
 		await vscode.commands.executeCommand(OPEN_CHAT_COMMAND);
-		assert.strictEqual(await waitForTabs(1), 1);
+		await until('the view to be resolved', () => state.resolved());
+		assert.strictEqual(state.controllersCreated(), 1);
 		await vscode.commands.executeCommand(OPEN_CHAT_COMMAND);
 		await new Promise((r) => setTimeout(r, 200));
-		assert.strictEqual(chatTabs().length, 1, 'a second open must not create a second tab');
-		await vscode.commands.executeCommand('workbench.action.closeAllEditors');
-		assert.strictEqual(await waitForTabs(0), 0);
+		assert.strictEqual(state.controllersCreated(), 1, 'a second open must not create a second chat');
+	});
+
+	test('hiding the sidebar and showing the chat again keeps the same chat', async () => {
+		const state = await chat();
+		await vscode.commands.executeCommand(OPEN_CHAT_COMMAND);
+		await until('the view to be resolved', () => state.resolved());
+		await vscode.commands.executeCommand('workbench.action.closeSidebar');
+		await new Promise((r) => setTimeout(r, 200));
+		await vscode.commands.executeCommand(OPEN_CHAT_COMMAND);
+		await new Promise((r) => setTimeout(r, 300));
+		assert.strictEqual(state.controllersCreated(), 1, 'hiding and showing must not start a new chat');
+	});
+
+	test('no editor tab is opened for the chat any more', async () => {
+		await vscode.commands.executeCommand(OPEN_CHAT_COMMAND);
+		await new Promise((r) => setTimeout(r, 200));
+		const tabs = vscode.window.tabGroups.all.flatMap((g) => g.tabs).filter((t) => t.label === 'Mittr Code');
+		assert.deepStrictEqual(tabs, []);
 	});
 });

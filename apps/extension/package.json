@@ -10,6 +10,7 @@
   "engines": {
     "vscode": "^1.146.0"
   },
+  "icon": "media/icon.png",
   "categories": [
     "Other"
   ],
@@ -23,8 +24,7 @@
       },
       {
         "command": "mittr-coder.openChat",
-        "title": "Mittr Code: Open Chat",
-        "icon": "$(comment-discussion)"
+        "title": "Mittr Code: Open Chat"
       },
       {
         "command": "mittr-coder.setApiKey",
@@ -35,11 +35,21 @@
         "title": "Mittr Code: Clear API Key"
       }
     ],
-    "menus": {
-      "editor/title": [
+    "viewsContainers": {
+      "activitybar": [
         {
-          "command": "mittr-coder.openChat",
-          "group": "navigation"
+          "id": "mittr",
+          "title": "Mittr Code",
+          "icon": "media/mittr.svg"
+        }
+      ]
+    },
+    "views": {
+      "mittr": [
+        {
+          "type": "webview",
+          "id": "mittrCoder.chat",
+          "name": "Chat"
         }
       ]
     },

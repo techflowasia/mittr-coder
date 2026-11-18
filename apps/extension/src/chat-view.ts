@@ -2,7 +2,8 @@ import * as path from 'path';
 import * as vscode from 'vscode';
 import { createCommandTool, createEditTools } from '@mittr/core';
 import type { HostToWebview, ProviderId } from '@mittr/protocol';
-import { PANEL_TITLE, WAITING_MESSAGE, shouldNotify, waitingTitle } from './attention';
+import { WAITING_MESSAGE, shouldNotify, waitingBadge } from './attention';
+import { ForwardingPort, type ViewTarget } from './forwarding-port';
 import {
 	ChatController,
 	CheckpointStore,
@@ -25,60 +26,98 @@ export const OPEN_CHAT_COMMAND = 'mittr-coder.openChat';
 export const SET_API_KEY_COMMAND = 'mittr-coder.setApiKey';
 export const CLEAR_API_KEY_COMMAND = 'mittr-coder.clearApiKey';
 
-const VIEW_TYPE = 'mittrCoder.chat';
-const TITLE = PANEL_TITLE;
+export const VIEW_ID = 'mittrCoder.chat';
 
-/** The single Mittr Code editor tab. Opening again reveals it instead of creating another. */
-export class ChatPanel {
-	private static current: ChatPanel | undefined;
+/** What a test may ask of the running chat view; nothing here can change anything. */
+export interface ChatViewState {
+	/** How many chats (controllers) were created in this window: it must stay at one. */
+	controllersCreated(): number;
+	/** Whether VS Code has asked for the view's page at least once. */
+	resolved(): boolean;
+}
 
+/**
+ * The Mittr Code chat as a sidebar view. One controller is made the first time the view is shown and lives until the
+ * window ends; the view only shows it. VS Code may hide, move or recreate the view without ending the conversation.
+ */
+export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disposable {
 	private readonly disposables: vscode.Disposable[] = [];
+	private readonly port = new ForwardingPort((count) => this.onWaiting(count));
+	private controller: ChatController | undefined;
+	private view: vscode.WebviewView | undefined;
 	private refreshTimer: ReturnType<typeof setTimeout> | undefined;
 	/** How many requests the assistant was last waiting on, to tell when waiting starts. */
 	private waitingCount = 0;
+	private created = 0;
+	private wasResolved = false;
 
-	static open(context: vscode.ExtensionContext, keys: KeyStore): void {
-		if (ChatPanel.current) {
-			ChatPanel.current.panel.reveal();
-			return;
+	constructor(
+		private readonly context: vscode.ExtensionContext,
+		private readonly keys: KeyStore
+	) {}
+
+	state(): ChatViewState {
+		return { controllersCreated: () => this.created, resolved: () => this.wasResolved };
+	}
+
+	/** Opens the Mittr Code container and puts the focus in the chat. */
+	async focus(): Promise<void> {
+		await vscode.commands.executeCommand(`${VIEW_ID}.focus`);
+	}
+
+	/** Re-reads state (key status, settings) for the chat, if it exists. */
+	refresh(): void {
+		void this.controller?.refresh();
+	}
+
+	resolveWebviewView(view: vscode.WebviewView): void {
+		this.wasResolved = true;
+		const webviewRoot = vscode.Uri.joinPath(this.context.extensionUri, 'dist', 'webview');
+		const webview = view.webview;
+		webview.options = { enableScripts: true, localResourceRoots: [webviewRoot] };
+		webview.html = buildWebviewHtml({
+			cspSource: webview.cspSource,
+			scriptUri: webview.asWebviewUri(vscode.Uri.joinPath(webviewRoot, 'index.js')).toString(),
+			styleUri: webview.asWebviewUri(vscode.Uri.joinPath(webviewRoot, 'index.css')).toString(),
+		});
+		const controller = this.ensureController();
+		const target: ViewTarget = { post: (message: HostToWebview) => void Promise.resolve(webview.postMessage(message)).catch(() => undefined) };
+		this.view = view;
+		this.port.attach(target);
+		view.badge = waitingBadge(this.waitingCount);
+		const listeners = [
+			webview.onDidReceiveMessage((raw: unknown) => void controller.handle(raw)),
+			view.onDidChangeVisibility(() => {
+				if (view.visible) {
+					this.scheduleRefresh();
+				}
+			}),
+			view.onDidDispose(() => {
+				this.port.detach(target);
+				if (this.view === view) {
+					this.view = undefined;
+				}
+				listeners.forEach((l) => l.dispose());
+			}),
+		];
+	}
+
+	/** The one controller, made on first use. */
+	private ensureController(): ChatController {
+		if (this.controller) {
+			return this.controller;
 		}
-		const webviewRoot = vscode.Uri.joinPath(context.extensionUri, 'dist', 'webview');
-		const panel = vscode.window.createWebviewPanel(
-			VIEW_TYPE,
-			TITLE,
-			{ viewColumn: vscode.ViewColumn.Beside, preserveFocus: false },
-			{ enableScripts: true, localResourceRoots: [webviewRoot] }
-		);
-		ChatPanel.current = new ChatPanel(panel, context, keys, webviewRoot);
-	}
-
-	/** Re-reads state (key status, settings) for the open tab, if any. */
-	static refresh(): void {
-		void ChatPanel.current?.controller.refresh();
-	}
-
-	private readonly controller: ChatController;
-
-	private constructor(
-		private readonly panel: vscode.WebviewPanel,
-		context: vscode.ExtensionContext,
-		keys: KeyStore,
-		webviewRoot: vscode.Uri
-	) {
+		const context = this.context;
+		const keys = this.keys;
 		const editor = new EditorTracker();
 		this.disposables.push(editor);
-		const post = (message: HostToWebview) => {
-			void Promise.resolve(this.panel.webview.postMessage(message)).catch(() => undefined);
-		};
 		const workspaceRoot = () => vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
-		const files = new CurrentWorkspaceFileSystem(
-			workspaceRoot,
-			(root) => new EditorBuffers(root)
-		);
+		const files = new CurrentWorkspaceFileSystem(workspaceRoot, (root) => new EditorBuffers(root));
 		const checkpoints = new CheckpointStore(() => `cp-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`);
 		const recorded = checkpoints.wrap(files);
+		this.created += 1;
 		this.controller = new ChatController({
-			panel: { post, waiting: (count: number) => this.onWaiting(count) },
+			panel: this.port,
 			keys,
 			settings: settingsAdapter(),
 			autoApprove: { settings: autoApproveSettings, trusted: () => vscode.workspace.isTrusted },
@@ -104,20 +143,7 @@ export class ChatPanel {
 			workspaceFolder: workspaceRoot,
 			systemPrompt: systemPromptFor,
 		});
-
-		panel.webview.html = buildWebviewHtml({
-			cspSource: panel.webview.cspSource,
-			scriptUri: panel.webview.asWebviewUri(vscode.Uri.joinPath(webviewRoot, 'index.js')).toString(),
-			styleUri: panel.webview.asWebviewUri(vscode.Uri.joinPath(webviewRoot, 'index.css')).toString(),
-		});
-
 		this.disposables.push(
-			panel.webview.onDidReceiveMessage((raw: unknown) => void this.controller.handle(raw)),
-			panel.onDidChangeViewState(() => {
-				if (panel.visible) {
-					this.scheduleRefresh();
-				}
-			}),
 			vscode.window.onDidChangeActiveTextEditor(() => this.scheduleRefresh()),
 			vscode.window.onDidChangeTextEditorSelection(() => this.scheduleRefresh()),
 			context.secrets.onDidChange(() => this.scheduleRefresh()),
@@ -126,20 +152,22 @@ export class ChatPanel {
 				if (e.affectsConfiguration('mittrCoder')) {
 					this.scheduleRefresh();
 				}
-			}),
-			panel.onDidDispose(() => this.dispose())
+			})
 		);
+		return this.controller;
 	}
 
-	/** The assistant is waiting for the user (or no longer is): show it in the tab title and, if needed, a notification. */
+	/** The assistant is waiting for the user (or no longer is): show it on the icon and, if needed, in a notification. */
 	private onWaiting(count: number): void {
 		const previous = this.waitingCount;
 		this.waitingCount = count;
-		this.panel.title = waitingTitle(count);
-		if (shouldNotify(previous, count, this.panel.active)) {
+		if (this.view) {
+			this.view.badge = waitingBadge(count);
+		}
+		if (shouldNotify(previous, count, this.view?.visible ?? false)) {
 			void Promise.resolve(vscode.window.showInformationMessage(WAITING_MESSAGE, 'Show')).then((choice) => {
 				if (choice === 'Show') {
-					this.panel.reveal();
+					void this.focus();
 				}
 			});
 		}
@@ -149,18 +177,18 @@ export class ChatPanel {
 		if (this.refreshTimer) {
 			clearTimeout(this.refreshTimer);
 		}
-		this.refreshTimer = setTimeout(() => void this.controller.refresh(), 150);
+		this.refreshTimer = setTimeout(() => void this.controller?.refresh(), 150);
 	}
 
-	private dispose(): void {
+	dispose(): void {
 		if (this.refreshTimer) {
 			clearTimeout(this.refreshTimer);
 		}
-		this.controller.dispose();
+		this.controller?.dispose();
+		this.controller = undefined;
 		for (const d of this.disposables) {
 			d.dispose();
 		}
-		ChatPanel.current = undefined;
 	}
 }
 
