@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-11-18
+
+The chat moves to the Secondary Side Bar, beside other AI chats such as Claude Code.
+
+### Changed
+
+- **Mittr Code lives in the Secondary Side Bar.** Its icon is no longer in the Activity Bar. Open the chat from the Secondary Side Bar on the right, or run **Mittr Code: Open Chat** (shows the bar if it is hidden). You can still drag the view to the Primary Side Bar. Needs VS Code 1.146 or newer (as before).
+
 ## [0.7.0] - 2026-11-18
 
 The chat moves from an editor tab to a sidebar view with its own icon in the Activity Bar.

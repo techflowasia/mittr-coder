@@ -2,7 +2,7 @@
   "name": "mittr-coder",
   "displayName": "Mittr Coder",
   "description": "Mittr Assistant for Developer",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "repository": {
     "type": "git",
     "url": "https://github.com/techflowasia/mittr-coder.git"
@@ -36,7 +36,7 @@
       }
     ],
     "viewsContainers": {
-      "activitybar": [
+      "secondarySidebar": [
         {
           "id": "mittr",
           "title": "Mittr Code",
