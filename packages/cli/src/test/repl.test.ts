@@ -366,7 +366,8 @@ suite('/skill', () => {
 	test('/skill NAME attaches the skill to the next message and says so; the message carries it', async () => {
 		const s = session([[{ text: 'x' }]], [], { files: SKILL_FILES });
 		await s.repl.handleLine('/skill openspec-propose');
-		assert.match(s.out(), /Skill openspec-propose will go with your next message\./);
+		assert.match(s.out(), /Skill attached to your next message: openspec-propose/);
+		assert.ok(!s.out().includes('will go with your next message'), 'one line, not two');
 		assert.deepStrictEqual(s.renderer.state?.skill, { name: 'openspec-propose' });
 		await s.repl.handleLine('add dark mode');
 		assert.ok(sentText(s).includes('PROPOSE-STEPS'));
@@ -391,6 +392,14 @@ suite('/skill', () => {
 		assert.strictEqual(s.shared.requests.length, 0);
 		await s.repl.handleLine('/skill ../../src/a');
 		assert.strictEqual(s.renderer.state?.skill, undefined);
+	});
+
+	test('the name must match exactly: a different case is not a listed skill and attaches nothing', async () => {
+		const s = session([[{ text: 'x' }]], [], { files: SKILL_FILES });
+		await s.repl.handleLine('/skill OpenSpec-Propose');
+		assert.match(s.out(), /There is no skill named OpenSpec-Propose\. Type \/skill to list them\./);
+		assert.strictEqual(s.renderer.state?.skill, undefined);
+		assert.strictEqual(s.shared.requests.length, 0);
 	});
 
 	test('a skill name typed as a command is an unknown command: nothing is attached and nothing is sent', async () => {
