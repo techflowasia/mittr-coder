@@ -21,8 +21,8 @@
 
 ## 4. The editor and the browser
 
-- [ ] 4.1 In `apps/webview-ui` add the `/` picker to `Composer.tsx` as an accessible combobox that opens only when `/` is the first character (not for paths, URLs or text in the middle), with arrow keys, Enter or Tab, Escape without losing text, "no skill matches", and the "needs a trusted workspace" line; add a skill chip with a remove button beside `MentionChips`; verify with `Composer.skills.test.tsx` and `SkillChip.test.tsx` for each scenario in the spec, plus the keyboard and accessible names
-- [ ] 4.2 Handle `skill_results` in `state.ts` and `App.tsx` the way `mention_results` is handled, behind a `features.skills` flag that the extension host and the web host turn on; verify with `state.test.ts` and `App.test.tsx`, and that the 320 px and 400 px layout checks in the browser suite still show no sideways scrolling with the chip
+- [x] 4.1 In `apps/webview-ui` add the `/` picker to `Composer.tsx` as an accessible combobox that opens only when `/` is the first character (not for paths, URLs or text in the middle), with arrow keys, Enter or Tab, Escape without losing text, "no skill matches", and the "needs a trusted workspace" line; add a skill chip with a remove button beside `MentionChips`; verify with `Composer.skills.test.tsx` and `SkillChip.test.tsx` for each scenario in the spec, plus the keyboard and accessible names
+- [x] 4.2 Handle `skill_results` in `state.ts` and `App.tsx` the way `mention_results` is handled, behind a `features.skills` flag that the extension host and the web host turn on; verify with `state.test.ts` and `App.test.tsx`, and that the 320 px and 400 px layout checks in the browser suite still show no sideways scrolling with the chip
 - [ ] 4.3 Turn `features.skills` on in `apps/extension` and in the web host of `packages/server` and `packages/cli`; verify with a test per host that it reports the flag, and that `packages/server` passes the new messages through the same message validation as the others and rejects a malformed one
 
 ## 5. The terminal

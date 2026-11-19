@@ -3,13 +3,14 @@ import type { HostToWebview } from '@mittr/protocol';
 import { Chips } from './components/Chips';
 import { AutoApproveBar } from './components/AutoApproveBar';
 import { CheckpointBar } from './components/CheckpointBar';
-import { Composer, type MentionResults } from './components/Composer';
+import { Composer, type MentionResults, type SkillResults } from './components/Composer';
 import { HistoryList } from './components/HistoryList';
 import { MentionChips } from './components/MentionChips';
 import { MessageList } from './components/MessageList';
 import { ModelControls } from './components/ModelControls';
 import { ModePicker } from './components/ModePicker';
 import { SetupBanner } from './components/SetupBanner';
+import { SkillChip } from './components/SkillChip';
 import type { HostApi } from './host';
 import { reduce } from './state';
 
@@ -25,12 +26,16 @@ function savedDraft(host: HostApi): string {
 export function App({ host }: { host: HostApi }) {
 	const [state, dispatch] = useReducer(reduce, undefined);
 	const [mentionResults, setMentionResults] = useState<MentionResults | undefined>(undefined);
+	const [skillResults, setSkillResults] = useState<SkillResults | undefined>(undefined);
 
 	useEffect(() => {
 		const onMessage = (e: MessageEvent) => {
 			if (isHostMessage(e.data)) {
 				if (e.data.type === 'mention_results') {
 					setMentionResults({ id: e.data.id, paths: e.data.paths, incomplete: e.data.incomplete });
+				}
+				if (e.data.type === 'skill_results') {
+					setSkillResults({ id: e.data.id, skills: e.data.skills, ...(typeof e.data.reason === 'string' ? { reason: e.data.reason } : {}) });
 				}
 				dispatch(e.data);
 			}
@@ -95,6 +100,7 @@ export function App({ host }: { host: HostApi }) {
 					/>
 				)}
 				{host.features.mentions && <MentionChips paths={state.mentions} onRemove={(path) => host.post({ type: 'mention_remove', path })} />}
+				{host.features.skills && <SkillChip skill={state.skill} onRemove={() => host.post({ type: 'skill_remove' })} />}
 				<Composer
 					running={state.running}
 					waiting={state.pending !== undefined}
@@ -109,6 +115,13 @@ export function App({ host }: { host: HostApi }) {
 							}
 						: {})}
 					mentionResults={mentionResults}
+					{...(host.features.skills
+						? {
+								onSkillSearch: (id: number, query: string) => host.post({ type: 'skill_search', id, query }),
+								onSkillChoose: (name: string) => host.post({ type: 'skill_add', name }),
+							}
+						: {})}
+					skillResults={skillResults}
 				/>
 				<ModePicker mode={state.mode} disabled={state.running} onChange={(mode) => host.post({ type: 'set_mode', mode })} />
 				<ModelControls

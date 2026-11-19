@@ -134,6 +134,22 @@ describe('reduce', () => {
 		expect(s?.mentions).toEqual([]);
 	});
 
+	it('the chosen skill follows the host, and a skill search answer does not change the conversation state', () => {
+		let s = reduce(undefined, { type: 'snapshot', state: panelState({ skill: { name: 'alpha' } }) });
+		expect(s?.skill).toEqual({ name: 'alpha' });
+		const before = s;
+		s = reduce(s, { type: 'skill_results', id: 3, skills: [{ name: 'beta', description: 'x' }] });
+		expect(s).toBe(before);
+		s = reduce(s, { type: 'skill_results', id: 4, skills: [], reason: 'Skills need a trusted workspace.' });
+		expect(s).toBe(before);
+		s = reduce(s, { type: 'state', state: panelState({}) });
+		expect(s?.skill).toBeUndefined();
+	});
+
+	it('a skill search answer before the first snapshot changes nothing', () => {
+		expect(reduce(undefined, { type: 'skill_results', id: 1, skills: [] })).toBeUndefined();
+	});
+
 	it('a done event does not clear a request the host still shows: only the host decides', () => {
 		const pending = { kind: 'question' as const, id: 'q1', callId: 'c1', question: 'Which?', options: [], shortened: false };
 		let s = reduce(undefined, { type: 'snapshot', state: panelState({ running: true, pending }) });

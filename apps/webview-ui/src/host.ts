@@ -6,6 +6,8 @@ export interface HostFeatures {
 	attachments: boolean;
 	/** The host can complete `@` file mentions. */
 	mentions: boolean;
+	/** The host can offer skills with a leading `/`. */
+	skills: boolean;
 	/** The setup buttons act in the editor (set a key, open settings); without it the banner says what to do in words. */
 	editorSetup: boolean;
 }
@@ -29,7 +31,7 @@ declare function acquireVsCodeApi(): VsCodeApi;
 export function acquireHost(): HostApi {
 	const api = acquireVsCodeApi();
 	return {
-		features: { attachments: true, mentions: true, editorSetup: true },
+		features: { attachments: true, mentions: true, skills: true, editorSetup: true },
 		post: (message) => api.postMessage(message),
 		getState: () => api.getState(),
 		setState: (state) => api.setState(state),

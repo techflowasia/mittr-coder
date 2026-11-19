@@ -221,7 +221,7 @@ suite('Server: messages', () => {
 
 	test('a message the strict parser refuses is 400 and never reaches the controller, and the reply does not repeat it', async () => {
 		const r = await start([]);
-		const bad: unknown[] = [{}, { type: 'frobnicate' }, { type: 'send' }, { type: 'send', text: 5 }, { type: 'set_mode', mode: 'admin' }, { type: 'approval_response', id: '', decision: 'approve' }, [], 'text', 5, null];
+		const bad: unknown[] = [{}, { type: 'frobnicate' }, { type: 'send' }, { type: 'send', text: 5 }, { type: 'set_mode', mode: 'admin' }, { type: 'approval_response', id: '', decision: 'approve' }, [], 'text', 5, null, { type: 'skill_add' }, { type: 'skill_add', name: '../../etc/passwd' }, { type: 'skill_add', name: 'Alpha' }, { type: 'skill_add', name: 'a/b' }, { type: 'skill_add', name: 5 }, { type: 'skill_search', id: -1, query: 'x' }, { type: 'skill_search', id: 1 }, { type: 'skill_search', id: 'one', query: 'x' }];
 		for (const message of bad) {
 			const res = await r.post(message);
 			assert.strictEqual(res.status, 400, JSON.stringify(message));
@@ -232,6 +232,14 @@ suite('Server: messages', () => {
 			assert.strictEqual(res.status, 400, JSON.stringify(text));
 		}
 		assert.deepStrictEqual(r.handled, []);
+	});
+
+	test('the skill messages pass the same check: a well-formed one reaches the controller with only its known fields', async () => {
+		const r = await start([]);
+		for (const message of [{ type: 'skill_search', id: 1, query: 'ver', limit: 99 }, { type: 'skill_add', name: 'openspec-propose', path: '../x' }, { type: 'skill_remove', name: 'x' }]) {
+			assert.strictEqual((await r.post(message)).status, 202, JSON.stringify(message));
+		}
+		assert.deepStrictEqual(r.handled, [{ type: 'skill_search', id: 1, query: 'ver' }, { type: 'skill_add', name: 'openspec-propose' }, { type: 'skill_remove' }]);
 	});
 
 	test('an error inside the controller is logged without the message, and the call is still 202', async () => {

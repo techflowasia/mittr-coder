@@ -291,6 +291,10 @@ const WAIT = { timeout: 15_000 };
 		ws.writeConfig({});
 		fs.writeFileSync(path.join(ws.work, 'src', `${LONG_NAME}.ts`), `export const wide = '${LONG_WORD}'; // ${LONG_WORD}\n`);
 		fs.writeFileSync(path.join(ws.work, 'src', 'a.ts'), `export const a = 1; // ${LONG_WORD}\n`);
+		// A skill with a long name and a long description, to see that the / picker and the chip stay inside the window.
+		const skillName = `long-${'x'.repeat(50)}`;
+		fs.mkdirSync(path.join(ws.work, '.agents', 'skills', skillName), { recursive: true });
+		fs.writeFileSync(path.join(ws.work, '.agents', 'skills', skillName, 'SKILL.md'), `---\nname: ${skillName}\ndescription: ${LONG_WORD} and a description that goes on and on for far more than one line of the window\n---\n\nSteps.\n`);
 	});
 	teardown(async () => {
 		await Promise.all(pages.splice(0).map((p) => p.close().catch(() => undefined)));
@@ -347,6 +351,12 @@ const WAIT = { timeout: 15_000 };
 			await w.page.getByLabel('Message').fill('see @');
 			await w.page.getByRole('listbox', { name: 'Files' }).waitFor(WAIT);
 			await assertFits(w, 'the picker with long file names');
+			await w.page.getByLabel('Message').fill('/');
+			await w.page.getByRole('listbox', { name: 'Skills' }).waitFor(WAIT);
+			await assertFits(w, 'the skill picker with a long name and description');
+			await w.page.getByRole('listbox', { name: 'Skills' }).getByRole('option').first().click();
+			await w.page.getByRole('group', { name: 'Chosen skill' }).waitFor(WAIT);
+			await assertFits(w, 'the skill chip with a long name');
 			await w.assertClean();
 		});
 
