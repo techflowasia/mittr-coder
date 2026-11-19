@@ -33,7 +33,7 @@
 ## 6. Docs and integration checks
 
 - [x] 6.1 Update `docs/architecture.md` (section 3.4 host logic, the layout comment for `host/`, and a line saying the work follows Phase 5) and the README, and say what is not built (the assistant choosing a skill, user-level folders, files next to `SKILL.md`, `allowed-tools`); verify by reading that no sentence says the opposite of the specs
-- [ ] 6.2 End to end: spawn `mittr serve` in a temporary folder with `.agents/skills/`, send `skill_search`, `skill_add` and a message over the HTTP calls, and check the fake provider received the skill's text as the labelled block; also an unlisted name and an untrusted run attach nothing
+- [x] 6.2 End to end: spawn `mittr serve` in a temporary folder with `.agents/skills/`, send `skill_search`, `skill_add` and a message over the HTTP calls, and check the fake provider received the skill's text as the labelled block; also an unlisted name and an untrusted run attach nothing
 - [ ] 6.3 Run `pnpm run check-types`, `pnpm run lint` and `pnpm test` from the repo root and verify all pass; run `openspec validate add-skill-loading --strict` and `openspec validate --strict --all`; verify the CI run on the pull request is green
 - [ ] 6.4 Manual check in a real terminal session (pty, no window) in a temporary folder with the repository's own 12 skills: `/skill`, `/skill openspec-explore`, replace, unknown name, untrusted folder, then a message; record what was seen and say plainly that the picker was not seen in a real VS Code or browser window if that is the case
 
