@@ -130,6 +130,8 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
 			}),
 			tools: createWorkspaceTools(files, diagnosticsAdapter(workspaceRoot)),
 			mentions: { files: new WorkspaceFileLister(workspaceRoot), fs: files },
+			// Skills are read through the same file system as the read tools, and only while the workspace is trusted.
+			skills: { fs: files, trusted: () => vscode.workspace.isTrusted },
 			changeTools: [...createEditTools(recorded), ...(commandsSupported() ? [createCommandTool(new CurrentWorkspaceTerminal(workspaceRoot))] : [])],
 			checkpoints: { store: checkpoints, files },
 			mcp: new McpHost({

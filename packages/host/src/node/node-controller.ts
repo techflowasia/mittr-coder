@@ -79,6 +79,7 @@ export function createNodeController(input: NodeControllerInput): NodeController
 		changeTools: [...createEditTools(checkpoints.wrap(files)), ...(commandsSupported() ? [createCommandTool(new CurrentWorkspaceTerminal(() => cwd, env))] : [])],
 		checkpoints: { store: checkpoints, files },
 		mentions: { files: new FileSystemLister(files), fs: files },
+		skills: { fs: files, trusted: () => trusted },
 		...(history ? { history } : {}),
 		autoApprove: { settings: () => readAutoApproveSettings(inspectFrom(config)), trusted: () => trusted },
 		mcp,

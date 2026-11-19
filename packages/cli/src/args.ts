@@ -37,7 +37,8 @@ Options:
 
 Settings come from ~/.config/mittr/config.json (read only). API keys come from the environment:
 ANTHROPIC_API_KEY, and OPENAI_API_KEY (or the variable named by openaiCompatible.apiKeyEnv).
-In one-shot mode with no terminal, anything that needs your approval is rejected.`;
+In a session, /help lists the commands, including /skill to attach one of the skills in .agents/skills/ to your next message.
+In one-shot mode with no terminal, anything that needs your approval is rejected, and no skill is attached.`;
 
 const fail = (message: string): ParsedArgs => ({ ok: false, message });
 

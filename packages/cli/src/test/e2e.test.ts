@@ -28,6 +28,8 @@ suite('mittr command, end to end (a real process against a fake provider)', func
 		const help = await runCli(ws, ['--help']);
 		assert.strictEqual(help.code, 0);
 		assert.match(help.stdout, /Usage:\n {2}mittr/);
+		assert.match(help.stdout, /\/skill to attach one of the skills in \.agents\/skills\//);
+		assert.match(help.stdout, /no skill is attached/);
 		const version = await runCli(ws, ['--version']);
 		assert.match(version.stdout, /^mittr \d+\.\d+\.\d+\n$/);
 		const bad = await runCli(ws, ['--frobnicate']);

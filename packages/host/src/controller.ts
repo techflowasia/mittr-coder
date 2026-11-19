@@ -1,6 +1,7 @@
 import { ChatSession, createAskUserTool, createDelegateTool, defaultIdGenerator, isSecretFileName, type ApprovalPort, type EventSink, type FileSystemPort, type IdGenerator, type LLMProvider, type Tool, type ToolRegistry } from '@mittr/core';
 import { ConversationStore, prepareForSave } from './history-store';
 import { MAX_MENTIONS, attachMentions, checkMention, rankPaths } from './mentions';
+import { attachSkill, composeSkill, listSkills } from './skills';
 import { AUTO_APPROVE_MESSAGE_LIMIT, AUTO_APPROVE_OFF, AutoApprovePolicy, AutoApprovingPort, type AutoApproveSettings } from './auto-approve';
 import {
 	applyToolEvent,
@@ -22,6 +23,7 @@ import {
 	composeMessage,
 	offerContext,
 	toSentAttachments,
+	type Attachment,
 	type Toggles,
 } from './context';
 import { resolveContextWindow, resolveMaxSteps } from './agent-config';
@@ -66,6 +68,12 @@ export interface ControllerDeps {
 	 * read tools use, so a mentioned file is read the way a tool would read it. Without it nothing can be mentioned.
 	 */
 	mentions?: { files: FileListPort; fs: FileSystemPort };
+	/**
+	 * Skills the user can choose with /. `fs` is the same file system the read tools use, so a skill is read the way a
+	 * tool would read a file. `trusted` is asked every time: in a workspace that is not trusted nothing is listed or
+	 * attached. Without this dep no skill is offered.
+	 */
+	skills?: { fs: FileSystemPort; trusted: () => boolean };
 	/**
 	 * What the assistant changed, kept so the newest reply can be undone. `files` is the file system undo writes
 	 * through (the same one the tools use); the tools must be given `store.wrap(files)` so their writes are noted.
@@ -123,6 +131,10 @@ export class ChatController {
 	private dirty = false;
 	/** Files the user chose with @ for the next message (host state, so hiding the tab keeps them). */
 	private mentions: string[] = [];
+	/** The skill the user chose with / for the next message: only its name (host state, so hiding the tab keeps it). */
+	private skill: string | undefined;
+	/** Why the last skill was refused or replaced, shown with the context notice. */
+	private skillNotice: string | undefined;
 	/** What the assistant may do. Set by the user only, and only while no reply runs. */
 	private mode: ModeId = 'code';
 	/** A command ran in the reply in progress, so the bar can say that undo does not reverse it. */
@@ -250,6 +262,17 @@ export class ChatController {
 				this.mentionNotice = undefined;
 				await this.pushState();
 				return;
+			case 'skill_search':
+				await this.searchSkills(message.id, message.query);
+				return;
+			case 'skill_add':
+				await this.addSkill(message.name);
+				return;
+			case 'skill_remove':
+				this.skill = undefined;
+				this.skillNotice = undefined;
+				await this.pushState();
+				return;
 			case 'undo_changes':
 				await this.undoChanges(message.id);
 				return;
@@ -334,17 +357,35 @@ export class ChatController {
 		this.mentions = [];
 		this.mentionNotice = undefined;
 		const attachments = [...context, ...mentioned.attachments];
+		// The skill the user chose is read here too, after the name and the trust are checked again. It has its own size
+		// limit and goes after everything else, so a large file does not cut it and it does not use up the context room.
+		const chosenSkill = this.skill;
+		this.skill = undefined;
+		this.skillNotice = undefined;
+		let skillNotices: string[] = [];
+		let skillAttachment: Attachment | undefined;
+		if (chosenSkill !== undefined && this.deps.skills) {
+			if (!this.deps.skills.trusted()) {
+				skillNotices = ['Skills need a trusted workspace, so the skill was not attached.'];
+			} else {
+				const read = await attachSkill(chosenSkill, this.deps.skills.fs);
+				skillAttachment = read.attachment;
+				skillNotices = read.notice ? [read.notice] : [];
+			}
+		}
 		// What an undo did is told to the assistant once, in the host's own words.
 		const note = this.undoNote;
 		this.undoNote = undefined;
-		const composed = note ? `${composeMessage(text, attachments)}\n\n<editor_note>\n${note}\n</editor_note>` : composeMessage(text, attachments);
+		const body = note ? `${composeMessage(text, attachments)}\n\n<editor_note>\n${note}\n</editor_note>` : composeMessage(text, attachments);
+		const composed = composeSkill(body, skillAttachment);
+		const shown = skillAttachment ? [...attachments, skillAttachment] : attachments;
 		const userItem: TranscriptItem = {
 			kind: 'message',
 			message: { id: this.newId(), role: 'user', content: text },
-			attachments: attachments.length ? toSentAttachments(attachments) : undefined,
+			attachments: shown.length ? toSentAttachments(shown) : undefined,
 		};
 		this.transcript.push(userItem);
-		for (const notice of mentioned.notices) {
+		for (const notice of [...mentioned.notices, ...skillNotices]) {
 			this.transcript.push({ kind: 'notice', id: this.newId(), text: notice });
 		}
 		// From here `running` is the guard, so the panel's idle state (when `running` ends) means input is accepted.
@@ -583,6 +624,8 @@ export class ChatController {
 		this.historyError = undefined;
 		this.mentions = [];
 		this.mentionNotice = undefined;
+		this.skill = undefined;
+		this.skillNotice = undefined;
 		this.mode = 'code';
 		this.clearCheckpoints();
 		this.setupIssue = undefined;
@@ -619,6 +662,53 @@ export class ChatController {
 		} else {
 			this.mentions.push(checked.path);
 			this.mentionNotice = undefined;
+		}
+		await this.pushState();
+	}
+
+	/** Answers a `/` search. In a workspace that is not trusted nothing is listed and the reason is given; the listing is read fresh every time. */
+	private async searchSkills(id: number, query: string): Promise<void> {
+		const skills = this.deps.skills;
+		if (!skills) {
+			this.deps.panel.post({ type: 'skill_results', id, skills: [] });
+			return;
+		}
+		if (!skills.trusted()) {
+			this.deps.panel.post({ type: 'skill_results', id, skills: [], reason: 'Skills need a trusted workspace.' });
+			return;
+		}
+		try {
+			const needle = query.trim().toLowerCase();
+			const all = await listSkills(skills.fs);
+			this.deps.panel.post({ type: 'skill_results', id, skills: all.filter((s) => s.name.includes(needle)) });
+		} catch {
+			this.deps.panel.post({ type: 'skill_results', id, skills: [] });
+		}
+	}
+
+	/**
+	 * Adds the skill the user chose. The name is checked again against the host's own listing (the same check that runs
+	 * when the message is sent), so a name the UI should never have offered is refused here and never shown as a chip.
+	 * A second skill replaces the first and the user is told.
+	 */
+	private async addSkill(name: string): Promise<void> {
+		const skills = this.deps.skills;
+		if (!skills) {
+			return;
+		}
+		if (!skills.trusted()) {
+			this.skillNotice = 'Skills need a trusted workspace, so nothing was attached.';
+		} else {
+			const checked = await attachSkill(name, skills.fs);
+			if (!checked.attachment) {
+				this.skillNotice = checked.notice;
+			} else if (this.skill !== undefined && this.skill !== name) {
+				this.skillNotice = `The skill ${this.skill} was replaced by ${name}.`;
+				this.skill = name;
+			} else {
+				this.skill = name;
+				this.skillNotice = undefined;
+			}
 		}
 		await this.pushState();
 	}
@@ -804,8 +894,9 @@ export class ChatController {
 			providers,
 			setupIssue: this.setupIssue,
 			chips: buildChips(offer, this.toggles),
-			contextNotice: [offer.notice, this.mentionNotice].filter((n): n is string => !!n).join(' ') || undefined,
+			contextNotice: [offer.notice, this.mentionNotice, this.skillNotice].filter((n): n is string => !!n).join(' ') || undefined,
 			mentions: [...this.mentions],
+			...(this.skill !== undefined ? { skill: { name: this.skill } } : {}),
 			mode: this.mode,
 			...(checkpoint ? { checkpoint } : {}),
 			...(pending ? { pending } : {}),

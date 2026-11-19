@@ -2,6 +2,7 @@ import * as assert from 'node:assert';
 import { test } from 'node:test';
 import {
 	applyToolEvent,
+	isSkillName,
 	isToolResultMessage,
 	toolStateOf,
 	parseWebviewMessage,
@@ -45,6 +46,11 @@ const valid: WebviewToHost[] = [
 	{ type: 'mention_search', id: 0, query: '' },
 	{ type: 'mention_add', path: 'src/app.ts' },
 	{ type: 'mention_remove', path: 'src/app.ts' },
+	{ type: 'skill_search', id: 3, query: 'ver' },
+	{ type: 'skill_search', id: 0, query: '' },
+	{ type: 'skill_add', name: 'openspec-propose' },
+	{ type: 'skill_add', name: 'a' },
+	{ type: 'skill_remove' },
 	{ type: 'undo_changes', id: 'cp-1' },
 ];
 
@@ -99,6 +105,28 @@ const invalid: Array<[string, unknown]> = [
 	['mention_add with an empty path', { type: 'mention_add', path: '' }],
 	['mention_add with a non-text path', { type: 'mention_add', path: 5 }],
 	['mention_remove with a null path', { type: 'mention_remove', path: null }],
+	['skill_search without an id', { type: 'skill_search', query: 'a' }],
+	['skill_search with a text id', { type: 'skill_search', id: '1', query: 'a' }],
+	['skill_search with a fractional id', { type: 'skill_search', id: 1.5, query: 'a' }],
+	['skill_search with a negative id', { type: 'skill_search', id: -1, query: 'a' }],
+	['skill_search without a query', { type: 'skill_search', id: 1 }],
+	['skill_search with a non-text query', { type: 'skill_search', id: 1, query: 5 }],
+	['skill_add without a name', { type: 'skill_add' }],
+	['skill_add with an empty name', { type: 'skill_add', name: '' }],
+	['skill_add with a non-text name', { type: 'skill_add', name: 5 }],
+	['skill_add with a null name', { type: 'skill_add', name: null }],
+	['skill_add with a path instead of a name', { type: 'skill_add', path: '.agents/skills/openspec-propose/SKILL.md' }],
+	['skill_add with a parent path', { type: 'skill_add', name: '../../etc/passwd' }],
+	['skill_add with a slash', { type: 'skill_add', name: 'a/b' }],
+	['skill_add with a backslash', { type: 'skill_add', name: 'a\\b' }],
+	['skill_add with upper case', { type: 'skill_add', name: 'Openspec' }],
+	['skill_add with a leading hyphen', { type: 'skill_add', name: '-a' }],
+	['skill_add with a trailing hyphen', { type: 'skill_add', name: 'a-' }],
+	['skill_add with a double hyphen', { type: 'skill_add', name: 'a--b' }],
+	['skill_add with a space', { type: 'skill_add', name: 'a b' }],
+	['skill_add with a newline', { type: 'skill_add', name: 'a\nb' }],
+	['skill_add with a trailing newline', { type: 'skill_add', name: 'a\n' }],
+	['skill_add with a name over 64 characters', { type: 'skill_add', name: 'a'.repeat(65) }],
 	['undo_changes without an id', { type: 'undo_changes' }],
 	['undo_changes with an empty id', { type: 'undo_changes', id: '' }],
 	['undo_changes with a number id', { type: 'undo_changes', id: 3 }],
@@ -326,6 +354,26 @@ test('mention messages keep only their known fields', () => {
 	assert.deepStrictEqual(parseWebviewMessage({ type: 'mention_add', path: 'a.ts', content: 'secret' }), { type: 'mention_add', path: 'a.ts' });
 	assert.deepStrictEqual(parseWebviewMessage({ type: 'mention_remove', path: 'a.ts', all: true }), { type: 'mention_remove', path: 'a.ts' });
 	assert.deepStrictEqual(parseWebviewMessage({ type: 'undo_changes', id: 'cp-1', force: true }), { type: 'undo_changes', id: 'cp-1' });
+});
+
+test('skill messages keep only their known fields', () => {
+	assert.deepStrictEqual(parseWebviewMessage({ type: 'skill_search', id: 2, query: 'x', limit: 9999 }), { type: 'skill_search', id: 2, query: 'x' });
+	assert.deepStrictEqual(parseWebviewMessage({ type: 'skill_add', name: 'openspec-propose', path: '../x', content: 'secret' }), { type: 'skill_add', name: 'openspec-propose' });
+	assert.deepStrictEqual(parseWebviewMessage({ type: 'skill_remove', name: 'x', all: true }), { type: 'skill_remove' });
+});
+
+test('a skill name of exactly 64 characters is accepted and one of 65 is not', () => {
+	assert.strictEqual(isSkillName('a'.repeat(64)), true);
+	assert.strictEqual(isSkillName('a'.repeat(65)), false);
+	assert.strictEqual(isSkillName('a1-b2-c3'), true);
+	assert.strictEqual(isSkillName(undefined), false);
+});
+
+test('skill results survive JSON unchanged', () => {
+	const message = { type: 'skill_results' as const, id: 4, skills: [{ name: 'openspec-propose', description: 'Propose a change' }] };
+	assert.deepStrictEqual(JSON.parse(JSON.stringify(message)), message);
+	const off = { type: 'skill_results' as const, id: 5, skills: [], reason: 'Skills need a trusted workspace.' };
+	assert.deepStrictEqual(JSON.parse(JSON.stringify(off)), off);
 });
 
 test('mention results survive JSON unchanged', () => {

@@ -389,6 +389,21 @@ button:disabled {
 	color: var(--vscode-descriptionForeground);
 }
 
+.skill-name {
+	display: block;
+}
+
+/* A description is cut to one line with an ellipsis, so a long one never widens the picker or scrolls sideways. */
+.skill-description {
+	display: block;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	font-family: var(--vscode-font-family);
+	font-size: 0.9em;
+	opacity: 0.8;
+}
+
 .item.pending .command {
 	margin: 6px 0;
 	padding: 6px 8px;
@@ -555,6 +570,14 @@ button:disabled {
 	background: var(--vscode-badge-background);
 	color: var(--vscode-badge-foreground);
 	font-size: 0.9em;
+	/* A long name wraps inside the chip instead of pushing the page wider than the window. */
+	max-width: 100%;
+	min-width: 0;
+}
+
+.chip-label {
+	min-width: 0;
+	overflow-wrap: anywhere;
 }
 
 .chip.off {

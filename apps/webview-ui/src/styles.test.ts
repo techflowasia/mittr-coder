@@ -55,6 +55,19 @@ describe('mention styles', () => {
 	});
 });
 
+describe('skill picker styles', () => {
+	it('cut a description to one line with an ellipsis and use theme variables only', () => {
+		const block = css.slice(css.indexOf('.skill-name {'), css.indexOf('.item.pending .command {'));
+		expect(block).toContain('.skill-description {');
+		expect(block).toContain('text-overflow: ellipsis');
+		expect(block).toContain('white-space: nowrap');
+		expect(block).toContain('overflow: hidden');
+		expect(block).toContain('var(--vscode-');
+		expect(block).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+		expect(block).not.toMatch(/rgba?\(/);
+	});
+});
+
 describe('history styles', () => {
 	it('style the list with theme variables only', () => {
 		const block = css.slice(css.indexOf('.topbar-actions {'), css.indexOf('.item.pending .command {'));

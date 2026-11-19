@@ -14,6 +14,8 @@ export interface RigOptions {
 	history?: boolean;
 	/** Give the controller undo (the checkpoint store) and a workspace that can be changed. */
 	changes?: boolean;
+	/** Whether the folder is trusted for skills (default true). */
+	trusted?: boolean;
 }
 
 /** A real controller, a fake provider, and the renderer, with everything printed collected. */
@@ -45,6 +47,7 @@ export function rig(replies: FakeStep[][], options: RigOptions = {}) {
 		tools: new ToolRegistry(createReadTools(options.changes ? workspace : files)),
 		...(options.changes ? { changeTools: createEditTools(store.wrap(workspace)), checkpoints: { store, files: workspace } } : {}),
 		mentions: { files: new FileSystemLister(options.changes ? workspace : files), fs: options.changes ? workspace : files },
+		skills: { fs: options.changes ? workspace : files, trusted: () => options.trusted ?? true },
 		...(options.history ? { history: { store: new ConversationStore(memory), enabled: () => true, trusted: () => true } } : {}),
 		workspaceFolder: () => '/work/app',
 		systemPrompt: systemPromptFor,

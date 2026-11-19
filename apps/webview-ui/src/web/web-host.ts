@@ -126,7 +126,7 @@ export function createWebHost(env: WebEnv): WebHost {
 
 	let memory: string | undefined;
 	return {
-		features: { attachments: false, mentions: true, editorSetup: false },
+		features: { attachments: false, mentions: true, skills: true, editorSetup: false },
 		post(message: WebviewToHost) {
 			if (state !== 'connected' || token === undefined) {
 				return; // the page is disabled while not connected; a message is never queued

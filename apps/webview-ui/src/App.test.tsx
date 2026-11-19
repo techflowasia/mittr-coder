@@ -428,6 +428,65 @@ describe('App with a host that has no editor', () => {
 		expect(host.posted.some((m) => (m as { type: string }).type === 'mention_search')).toBe(false);
 	});
 
+	it('offers the / picker and the skill chip when the host offers skills, and posts the choice and the removal', async () => {
+		const host = fakeHost();
+		render(<App host={host} />);
+		act(() => fromHost({ type: 'snapshot', state: panelState() }));
+		await userEvent.type(screen.getByLabelText('Message'), '/');
+		await waitFor(() => expect(host.posted.some((m) => (m as { type: string }).type === 'skill_search')).toBe(true));
+		const search = host.posted.filter((m) => (m as { type: string }).type === 'skill_search').at(-1) as { id: number; query: string };
+		expect(search.query).toBe('');
+		act(() => fromHost({ type: 'skill_results', id: search.id, skills: [{ name: 'alpha', description: 'Say hello' }] }));
+		await userEvent.click(await screen.findByRole('option', { name: /alpha/ }));
+		expect(host.posted).toContainEqual({ type: 'skill_add', name: 'alpha' });
+		expect((screen.getByLabelText('Message') as HTMLTextAreaElement).value).toBe('/alpha ');
+		act(() => fromHost({ type: 'state', state: panelState({ skill: { name: 'alpha' } }) }));
+		expect(screen.getByRole('group', { name: 'Chosen skill' })).toHaveTextContent('/alpha');
+		await userEvent.click(screen.getByRole('button', { name: 'Remove skill alpha' }));
+		expect(host.posted.at(-1)).toEqual({ type: 'skill_remove' });
+	});
+
+	it('shows the reason the host gave when skills are off', async () => {
+		const host = fakeHost();
+		render(<App host={host} />);
+		act(() => fromHost({ type: 'snapshot', state: panelState() }));
+		await userEvent.type(screen.getByLabelText('Message'), '/');
+		await waitFor(() => expect(host.posted.some((m) => (m as { type: string }).type === 'skill_search')).toBe(true));
+		const search = host.posted.filter((m) => (m as { type: string }).type === 'skill_search').at(-1) as { id: number };
+		act(() => fromHost({ type: 'skill_results', id: search.id, skills: [], reason: 'Skills need a trusted workspace.' }));
+		expect(await screen.findByText('Skills need a trusted workspace.')).toBeInTheDocument();
+	});
+
+	it('shows the chip of a skill the host kept, even after the view was shown again', () => {
+		const host = fakeHost();
+		render(<App host={host} />);
+		act(() => fromHost({ type: 'snapshot', state: panelState({ skill: { name: 'beta' } }) }));
+		expect(screen.getByRole('group', { name: 'Chosen skill' })).toHaveTextContent('/beta');
+	});
+
+	it('shows the skill on the sent message as a chip with a slash', () => {
+		const host = fakeHost();
+		render(<App host={host} />);
+		act(() =>
+			fromHost({
+				type: 'snapshot',
+				state: panelState({ transcript: [{ kind: 'message', message: { id: 'u1', role: 'user', content: 'go' }, attachments: [{ kind: 'skill', path: 'alpha', truncated: true }] }] }),
+			})
+		);
+		expect(screen.getByText('/alpha (truncated)')).toBeInTheDocument();
+	});
+
+	it('shows no skill chip and no / picker when the host does not offer skills', async () => {
+		const host = fakeHost(undefined, { skills: false });
+		const { container } = render(<App host={host} />);
+		act(() => fromHost({ type: 'snapshot', state: panelState({ skill: { name: 'alpha' } }) }));
+		expect(screen.queryByRole('group', { name: 'Chosen skill' })).toBeNull();
+		expect(container.querySelector('.skills')).toBeNull();
+		await userEvent.type(screen.getByLabelText('Message'), '/');
+		await new Promise((r) => setTimeout(r, 200));
+		expect(host.posted.some((m) => (m as { type: string }).type === 'skill_search')).toBe(false);
+	});
+
 	it('shows the attach chips when the host has an editor', () => {
 		const host = fakeHost();
 		const { container } = render(<App host={host} />);

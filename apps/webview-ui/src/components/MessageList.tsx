@@ -6,7 +6,8 @@ import { Notice, ToolCard } from './ToolCard';
 
 function label(a: SentAttachment): string {
 	const lines = a.kind === 'selection' ? `:${a.startLine}-${a.endLine}` : '';
-	return `${a.path}${lines}${a.truncated ? ' (truncated)' : ''}`;
+	const name = a.kind === 'skill' ? `/${a.path}` : a.path;
+	return `${name}${lines}${a.truncated ? ' (truncated)' : ''}`;
 }
 
 export interface MessageListProps {

@@ -113,6 +113,34 @@ suite('Renderer: what is printed, once', () => {
 	});
 });
 
+suite('Renderer: skills', () => {
+	const files = { 'src/a.ts': 'x', '.agents/skills/alpha/SKILL.md': '---\nname: alpha\ndescription: Say hello\n---\n\nALPHA-STEPS\n' };
+
+	test('the latest skill search answer is kept, and a chosen skill is announced once, by name only', async () => {
+		const r = rig([[{ text: 'ok' }]], { files });
+		await r.controller.handle({ type: 'skill_search', id: 7, query: '' });
+		assert.deepStrictEqual(r.renderer.skillResults, { id: 7, skills: [{ name: 'alpha', description: 'Say hello' }] });
+		await r.controller.handle({ type: 'skill_add', name: 'alpha' });
+		await r.controller.handle({ type: 'ready' });
+		assert.strictEqual(countOf(r.out(), 'Skill attached to your next message: alpha'), 1);
+		assert.ok(!r.out().includes('ALPHA-STEPS'));
+	});
+
+	test('after the message is sent the chip is gone, and choosing the same name again is announced again', async () => {
+		const r = rig([[{ text: 'ok' }]], { files });
+		await r.controller.handle({ type: 'skill_add', name: 'alpha' });
+		await r.send('go');
+		await r.controller.handle({ type: 'skill_add', name: 'alpha' });
+		assert.strictEqual(countOf(r.out(), 'Skill attached to your next message: alpha'), 2);
+	});
+
+	test('the reason an answer carries is kept as the host gave it', async () => {
+		const r = rig([], { files, trusted: false });
+		await r.controller.handle({ type: 'skill_search', id: 1, query: '' });
+		assert.strictEqual(r.renderer.skillResults?.reason, 'Skills need a trusted workspace.');
+	});
+});
+
 suite('Renderer: colors and streams', () => {
 	test('with colors off there is no escape character anywhere', async () => {
 		const r = rig([[readFile('src/a.ts')], [{ text: 'It exports a.' }]], { color: false });
