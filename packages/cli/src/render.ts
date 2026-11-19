@@ -8,6 +8,7 @@ import {
 	type PanelState,
 	type PendingRequest,
 	type SetupIssue,
+	type SkillSummary,
 	type ToolCardState,
 	type TranscriptItem,
 } from '@mittr/protocol';
@@ -137,6 +138,7 @@ export class Renderer implements PanelPort {
 	private shownHistory: string | undefined;
 	private shownContext: string | undefined;
 	private shownMentions: string | undefined;
+	private shownSkill: string | undefined;
 	private latest: PanelState | undefined;
 	/** The id of the first item of the conversation being shown: when it changes, the conversation was replaced. */
 	private conversationKey = '';
@@ -148,6 +150,8 @@ export class Renderer implements PanelPort {
 	/** The newest state the controller sent. */
 	/** The host's latest answer to a file search (what `/add` lists). */
 	mentionResults: { id: number; paths: string[]; incomplete: boolean } | undefined;
+	/** The host's latest answer to a skill search (what `/skill` lists). Not yet cleaned: the reader prints it with `stripControl`. */
+	skillResults: { id: number; skills: SkillSummary[]; reason?: string } | undefined;
 
 	get state(): PanelState | undefined {
 		return this.latest;
@@ -164,6 +168,9 @@ export class Renderer implements PanelPort {
 				break;
 			case 'mention_results':
 				this.mentionResults = { id: message.id, paths: message.paths, incomplete: message.incomplete };
+				break;
+			case 'skill_results':
+				this.skillResults = { id: message.id, skills: message.skills, ...(message.reason !== undefined ? { reason: message.reason } : {}) };
 				break;
 			default:
 				break;
@@ -334,6 +341,13 @@ export class Renderer implements PanelPort {
 			this.shownMentions = mentions;
 			if (state.mentions.length > 0) {
 				this.info(`Attached to your next message: ${state.mentions.map((m) => visible(m)).join(', ')}`);
+			}
+		}
+		const skill = state.skill?.name;
+		if (skill !== this.shownSkill) {
+			this.shownSkill = skill;
+			if (skill !== undefined) {
+				this.info(`Skill attached to your next message: ${visible(skill)}`);
 			}
 		}
 		if (state.pending && state.pending.id !== this.lastPending) {

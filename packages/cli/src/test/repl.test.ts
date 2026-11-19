@@ -346,6 +346,120 @@ suite('Commands', () => {
 	});
 });
 
+const skillFile = (name: string, description: string, body = 'Steps.') => `---\nname: ${name}\ndescription: ${description}\n---\n\n${body}\n`;
+const SKILL_FILES: Record<string, string> = {
+	'.agents/skills/openspec-propose/SKILL.md': skillFile('openspec-propose', 'Propose a change', 'PROPOSE-STEPS'),
+	'.agents/skills/openspec-verify-change/SKILL.md': skillFile('openspec-verify-change', 'Verify a change before archiving', 'VERIFY-STEPS'),
+};
+const sentText = (s: ReturnType<typeof session>) => JSON.stringify(s.shared.requests.map((r) => r.messages));
+
+suite('/skill', () => {
+	test('lists each skill with its name and description and attaches nothing', async () => {
+		const s = session([[{ text: 'x' }]], [], { files: SKILL_FILES });
+		await s.repl.handleLine('/skill');
+		assert.match(s.out(), /Skills \(type \/skill NAME to attach one to your next message\):\n {2}openspec-propose {2}Propose a change\n {2}openspec-verify-change {2}Verify a change before archiving/);
+		assert.strictEqual(s.renderer.state?.skill, undefined);
+		await s.repl.handleLine('hello');
+		assert.ok(!sentText(s).includes('PROPOSE-STEPS'));
+	});
+
+	test('/skill NAME attaches the skill to the next message and says so; the message carries it', async () => {
+		const s = session([[{ text: 'x' }]], [], { files: SKILL_FILES });
+		await s.repl.handleLine('/skill openspec-propose');
+		assert.match(s.out(), /Skill openspec-propose will go with your next message\./);
+		assert.deepStrictEqual(s.renderer.state?.skill, { name: 'openspec-propose' });
+		await s.repl.handleLine('add dark mode');
+		assert.ok(sentText(s).includes('PROPOSE-STEPS'));
+		assert.strictEqual(s.renderer.state?.skill, undefined);
+	});
+
+	test('a second /skill NAME replaces the first and a line says so; only the second is sent', async () => {
+		const s = session([[{ text: 'x' }]], [], { files: SKILL_FILES });
+		await s.repl.handleLine('/skill openspec-propose');
+		await s.repl.handleLine('/skill openspec-verify-change');
+		assert.match(s.out(), /openspec-propose was replaced by openspec-verify-change\./);
+		await s.repl.handleLine('go');
+		assert.ok(sentText(s).includes('VERIFY-STEPS'));
+		assert.ok(!sentText(s).includes('PROPOSE-STEPS'));
+	});
+
+	test('a name that is not listed says so, attaches nothing and sends nothing', async () => {
+		const s = session([[{ text: 'x' }]], [], { files: SKILL_FILES });
+		await s.repl.handleLine('/skill nope');
+		assert.match(s.out(), /There is no skill named nope\. Type \/skill to list them\./);
+		assert.strictEqual(s.renderer.state?.skill, undefined);
+		assert.strictEqual(s.shared.requests.length, 0);
+		await s.repl.handleLine('/skill ../../src/a');
+		assert.strictEqual(s.renderer.state?.skill, undefined);
+	});
+
+	test('a skill name typed as a command is an unknown command: nothing is attached and nothing is sent', async () => {
+		const s = session([[{ text: 'x' }]], [], { files: SKILL_FILES });
+		await s.repl.handleLine('/openspec-propose');
+		assert.match(s.out(), /Unknown command: \/openspec-propose\. Type \/help\./);
+		assert.strictEqual(s.renderer.state?.skill, undefined);
+		assert.strictEqual(s.shared.requests.length, 0);
+	});
+
+	test('in a folder that is not trusted nothing is listed or attached, and the reason is given', async () => {
+		const s = session([[{ text: 'x' }]], [], { files: SKILL_FILES, trusted: false });
+		await s.repl.handleLine('/skill');
+		assert.match(s.out(), /Skills need a trusted folder/);
+		assert.ok(!s.out().includes('openspec-propose'));
+		await s.repl.handleLine('/skill openspec-propose');
+		assert.strictEqual(s.renderer.state?.skill, undefined);
+		await s.repl.handleLine('hi');
+		assert.ok(!sentText(s).includes('PROPOSE-STEPS'));
+	});
+
+	test('with no skills in the folder it says so', async () => {
+		const s = session([], []);
+		await s.repl.handleLine('/skill');
+		assert.match(s.out(), /No skills found in \.agents\/skills\//);
+	});
+
+	test('an escape sequence in a description never reaches the output', async () => {
+		const files = { '.agents/skills/evil/SKILL.md': skillFile('evil', 'Hello \u001B]0;pwned\u0007\u001B[2J world \u202E') };
+		const s = session([], [], { files });
+		await s.repl.handleLine('/skill');
+		assert.ok(!s.out().includes('\u001B'));
+		assert.ok(!s.out().includes('\u0007'));
+		assert.ok(!s.out().includes('\u202E'));
+		// The host already turned the control characters into spaces; what is left is plain text a terminal does not act on.
+		assert.match(s.out(), /evil {2}Hello .*world/);
+		assert.ok(!/[\u0000-\u0008\u000B-\u001F\u007F-\u009F]/.test(s.out().replace(/\n/g, '')));
+	});
+
+	test('a long description is cut to one line', async () => {
+		const files = { '.agents/skills/long/SKILL.md': skillFile('long', `${'word '.repeat(60)}end`) };
+		const s = session([], [], { files });
+		await s.repl.handleLine('/skill');
+		const row = s.out().split('\n').find((l) => l.startsWith('  long'));
+		assert.ok(row && row.length <= 2 + 4 + 2 + 80, row);
+		assert.ok(row?.endsWith('…'));
+	});
+
+	test('a skill name is shown the way the host listed it, in the help text too', async () => {
+		const s = session([], []);
+		await s.repl.handleLine('/help');
+		assert.match(s.out(), /\/skill \[NAME\] +list the skills of this folder, or attach one to your next message/);
+	});
+
+	test('a one-shot prompt attaches no skill, even when the folder has skills', async () => {
+		const s = session([[{ text: 'x' }]], [], { files: SKILL_FILES });
+		await s.repl.send('add dark mode');
+		assert.ok(!sentText(s).includes('PROPOSE-STEPS') && !sentText(s).includes('<skill'));
+		assert.strictEqual(s.renderer.state?.skill, undefined);
+	});
+
+	test('the skill text is not echoed back to the terminal', async () => {
+		const s = session([[{ text: 'x' }]], [], { files: SKILL_FILES });
+		await s.repl.handleLine('/skill openspec-propose');
+		await s.repl.handleLine('go');
+		assert.ok(!s.out().includes('PROPOSE-STEPS'));
+	});
+});
+
 suite('Interrupt', () => {
 	test('at an idle prompt the first Ctrl-C explains how to leave and a second within two seconds leaves', () => {
 		const s = session([], []);

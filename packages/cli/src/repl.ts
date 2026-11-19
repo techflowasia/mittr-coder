@@ -11,6 +11,7 @@ export const HELP = `Type a message and press Enter to send it. Commands:
   /model [provider/]name      show or change the model (providers: ${PROVIDER_IDS.join(', ')})
   /add NAME, /drop PATH       attach a file to your next message (NAME can be part of a name;
                               matches are numbered, then /add N picks one), or take it off
+  /skill [NAME]               list the skills of this folder, or attach one to your next message
   /undo                       put back the files the last reply changed
   /history                    list saved conversations;  /open N  opens one
   /stop                       stop a running reply (Ctrl-C does the same)
@@ -24,6 +25,12 @@ export interface ReplOptions {
 	/** Whether anyone can be asked: false in one-shot mode with no terminal. */
 	canAsk: boolean;
 }
+
+/** A description on one line, cleaned for a terminal and cut so a long one does not fill the screen. */
+const oneLine = (text: string): string => {
+	const flat = stripControl(text).replace(/\s+/g, ' ').trim();
+	return flat.length > 80 ? `${flat.slice(0, 79)}…` : flat;
+};
 
 /** `y` or `yes`, typed by the user. Anything else, including nothing, is no. */
 export const isYes = (line: string): boolean => /^y(es)?$/i.test(line.trim());
@@ -175,6 +182,41 @@ export class Repl {
 		}
 	}
 
+	/**
+	 * `/skill` lists what the host offers and attaches nothing. `/skill NAME` attaches a listed skill: the name is
+	 * looked up in the host's own list first, so a name that is not listed (or a folder that is not trusted) is
+	 * reported here and nothing is sent to the host. Everything printed from a skill is cleaned for the terminal.
+	 */
+	private async skill(arg: string): Promise<void> {
+		const { controller, renderer } = this.options;
+		const id = ++this.searchId;
+		await controller.handle({ type: 'skill_search', id, query: '' });
+		const answer = renderer.skillResults?.id === id ? renderer.skillResults : undefined;
+		if (!answer) {
+			renderer.info('Skills are not available here.');
+			return;
+		}
+		if (answer.reason) {
+			renderer.info(answer.reason.toLowerCase().includes('trusted') ? 'Skills need a trusted folder, so none are listed or attached.' : stripControl(answer.reason));
+			return;
+		}
+		if (arg === '') {
+			if (answer.skills.length === 0) {
+				renderer.info('No skills found in .agents/skills/.');
+				return;
+			}
+			renderer.raw(['Skills (type /skill NAME to attach one to your next message):', ...answer.skills.map((s) => `  ${visible(s.name)}  ${oneLine(s.description)}`)]);
+			return;
+		}
+		const name = arg.toLowerCase();
+		if (!answer.skills.some((s) => s.name === name)) {
+			renderer.info(`There is no skill named ${stripControl(arg).slice(0, 60)}. Type /skill to list them.`);
+			return;
+		}
+		await controller.handle({ type: 'skill_add', name });
+		renderer.info(`Skill ${visible(name)} will go with your next message.`);
+	}
+
 	private async command(line: string): Promise<void> {
 		const { controller, renderer, lines } = this.options;
 		const space = line.indexOf(' ');
@@ -237,6 +279,9 @@ export class Repl {
 				}
 				return;
 			}
+			case 'skill':
+				await this.skill(arg);
+				return;
 			case 'undo': {
 				const checkpoint = state?.checkpoint;
 				if (!checkpoint) {
