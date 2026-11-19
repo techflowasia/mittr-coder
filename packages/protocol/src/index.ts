@@ -188,7 +188,8 @@ export interface ContextChip {
 
 /** What was attached to a sent message, shown as chips under it. */
 export interface SentAttachment {
-	kind: 'file' | 'selection';
+	kind: 'file' | 'selection' | 'skill';
+	/** A workspace-relative path; for a `skill`, the skill's name. */
 	path: string;
 	startLine?: number;
 	endLine?: number;
@@ -271,10 +272,33 @@ export interface PanelState {
 	history?: HistoryView;
 	/** Workspace files the user chose with @ for the next message. Chosen by the user, checked again by the host. */
 	mentions: string[];
+	/** The skill the user chose with / for the next message, if any. Chosen by the user, checked again by the host when the message is sent. */
+	skill?: SkillChoice;
 	/** What the assistant may do. Set by the user only, and only between turns. */
 	mode: ModeId;
 	/** The newest reply's changes that can be undone. Present only between replies, and only paths and actions: never file text. */
 	checkpoint?: CheckpointView;
+}
+
+/** A skill chosen for the next message. Only the name: the host decides which file it is. */
+export interface SkillChoice {
+	name: string;
+	/** Set once the message was sent and the skill's text had to be cut. */
+	truncated?: boolean;
+}
+
+/** A skill the host offers: a folder in `.agents/skills/` with a valid `SKILL.md`. */
+export interface SkillSummary {
+	name: string;
+	description: string;
+}
+
+/** A skill name is a folder name: lower-case words joined by single hyphens, never a path. */
+export const SKILL_NAME_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+export const SKILL_NAME_MAX = 64;
+
+export function isSkillName(v: unknown): v is string {
+	return typeof v === 'string' && v.length <= SKILL_NAME_MAX && SKILL_NAME_PATTERN.test(v);
 }
 
 /** What undo would do for one file the assistant changed. */
@@ -391,6 +415,10 @@ export type WebviewToHost =
 	| { type: 'mention_search'; id: number; query: string }
 	| { type: 'mention_add'; path: string }
 	| { type: 'mention_remove'; path: string }
+	/** Asks for skills matching what was typed after a leading /. `id` grows, like `mention_search`. */
+	| { type: 'skill_search'; id: number; query: string }
+	| { type: 'skill_add'; name: string }
+	| { type: 'skill_remove' }
 	| { type: 'undo_changes'; id: string };
 
 /** Host → UI. */
@@ -399,7 +427,9 @@ export type HostToWebview =
 	| { type: 'event'; event: AgentEvent }
 	| { type: 'state'; state: PanelState }
 	/** The answer to `mention_search` with the same id: workspace-relative paths, best first. */
-	| { type: 'mention_results'; id: number; paths: string[]; incomplete: boolean };
+	| { type: 'mention_results'; id: number; paths: string[]; incomplete: boolean }
+	/** The answer to `skill_search` with the same id. `reason` is set when skills are off (for example, an untrusted workspace) and `skills` is then empty. */
+	| { type: 'skill_results'; id: number; skills: SkillSummary[]; reason?: string };
 
 function isObject(v: unknown): v is Record<string, unknown> {
 	return typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -460,6 +490,12 @@ export function parseWebviewMessage(raw: unknown): WebviewToHost | undefined {
 		case 'mention_add':
 		case 'mention_remove':
 			return typeof raw.path === 'string' && raw.path !== '' ? { type: raw.type, path: raw.path } : undefined;
+		case 'skill_search':
+			return typeof raw.id === 'number' && Number.isInteger(raw.id) && raw.id >= 0 && typeof raw.query === 'string' ? { type: 'skill_search', id: raw.id, query: raw.query } : undefined;
+		case 'skill_add':
+			return isSkillName(raw.name) ? { type: 'skill_add', name: raw.name } : undefined;
+		case 'skill_remove':
+			return { type: 'skill_remove' };
 		case 'undo_changes':
 		case 'history_open':
 		case 'history_delete':

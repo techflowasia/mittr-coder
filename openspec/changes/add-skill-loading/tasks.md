@@ -2,7 +2,7 @@
 
 ## 1. Protocol
 
-- [ ] 1.1 In `packages/protocol/src/index.ts` add the UI messages `skill_search` (`id`, `query`), `skill_add` (`name`) and `skill_remove`, the host message `skill_results` (`id`, `skills` as `{ name, description }[]`, `reason?` when skills are off), `PanelState.skill?: { name: string; truncated?: boolean }`, and a `skill` kind of `SentAttachment`; add hand-written validators beside the mention ones; verify with tests in `packages/protocol/src/index.test.ts` that valid shapes pass and that a wrong type, an extra path field, a name that fails `^[a-z0-9]+(-[a-z0-9]+)*$`, a name over 64 characters, and an unknown message type are all rejected
+- [x] 1.1 In `packages/protocol/src/index.ts` add the UI messages `skill_search` (`id`, `query`), `skill_add` (`name`) and `skill_remove`, the host message `skill_results` (`id`, `skills` as `{ name, description }[]`, `reason?` when skills are off), `PanelState.skill?: { name: string; truncated?: boolean }`, and a `skill` kind of `SentAttachment`; add hand-written validators beside the mention ones; verify with tests in `packages/protocol/src/index.test.ts` that valid shapes pass and that a wrong type, an extra path field, a name that fails `^[a-z0-9]+(-[a-z0-9]+)*$`, a name over 64 characters, and an unknown message type are all rejected
 
 ## 2. Skills in the host
 
