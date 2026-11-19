@@ -185,6 +185,26 @@ rl.on('close', () => process.exit(0));
 		assert.match(JSON.stringify(provider.requests[0].messages), /export const a = 1;/);
 		assert.ok(!JSON.stringify(provider.requests[0].messages).includes('SECRET-VALUE'));
 	});
+	test('a skill of the folder is found by the / search, and a chosen one goes with the next message only in a trusted folder', async () => {
+		const dir = path.join(work, '.agents', 'skills', 'alpha');
+		fs.mkdirSync(dir, { recursive: true });
+		fs.writeFileSync(path.join(dir, 'SKILL.md'), '---\nname: alpha\ndescription: Say hello\n---\n\nALPHA-STEPS\n');
+		const trusted = build([[{ text: 'Seen.' }]]);
+		await trusted.controller.handle({ type: 'skill_search', id: 1, query: 'alp' });
+		const found = trusted.panel.messages.filter((m) => m.type === 'skill_results').pop() as { skills: { name: string }[] };
+		assert.deepStrictEqual(found.skills.map((s) => s.name), ['alpha']);
+		await trusted.controller.handle({ type: 'skill_add', name: 'alpha' });
+		await trusted.controller.handle({ type: 'send', text: 'greet' });
+		assert.match(JSON.stringify(trusted.provider.requests[0].messages), /ALPHA-STEPS/);
+
+		const untrusted = build([[{ text: 'Seen.' }]], { trusted: false });
+		await untrusted.controller.handle({ type: 'skill_search', id: 1, query: '' });
+		const none = untrusted.panel.messages.filter((m) => m.type === 'skill_results').pop() as { skills: unknown[] };
+		assert.deepStrictEqual(none.skills, []);
+		await untrusted.controller.handle({ type: 'skill_add', name: 'alpha' });
+		await untrusted.controller.handle({ type: 'send', text: 'greet' });
+		assert.ok(!JSON.stringify(untrusted.provider.requests[0].messages).includes('ALPHA-STEPS'));
+	});
 });
 
 suite('describeSetupIssue', () => {

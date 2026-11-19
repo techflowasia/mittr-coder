@@ -243,6 +243,18 @@ suite('reading a saved conversation is checked', () => {
 		assert.ok(r.ok && r.value.transcript[1].kind === 'tool' && !('detail' in r.value.transcript[1]));
 	});
 
+	test('a skill chip is kept with its name, and one with no name or an unknown kind is dropped', () => {
+		const attachments = [{ kind: 'skill', path: 'alpha', truncated: true }];
+		const r = parseConversation({ ...good(), transcript: [{ kind: 'message', message: { id: 'u', role: 'user', content: 'x' }, attachments }] });
+		assert.ok(r.ok);
+		const item = r.ok ? r.value.transcript[0] : undefined;
+		assert.deepStrictEqual(item && item.kind === 'message' && item.attachments, attachments);
+		const bad = parseConversation({ ...good(), transcript: [{ kind: 'message', message: { id: 'u', role: 'user', content: 'x' }, attachments: [{ kind: 'skill' }] }] });
+		assert.ok(bad.ok && bad.value.transcript[0].kind === 'message' && !('attachments' in bad.value.transcript[0]));
+		const unknown = parseConversation({ ...good(), transcript: [{ kind: 'message', message: { id: 'u', role: 'user', content: 'x' }, attachments: [{ kind: 'script', path: 'alpha' }] }] });
+		assert.ok(unknown.ok && unknown.value.transcript[0].kind === 'message' && !('attachments' in unknown.value.transcript[0]));
+	});
+
 	test('fields that are not part of the format are not carried over', () => {
 		const r = parseConversation({ ...good(), extra: 'x', history: [{ id: 'u', role: 'user', content: 'x', admin: true }] });
 		assert.ok(r.ok);

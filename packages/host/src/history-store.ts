@@ -205,7 +205,7 @@ function parseAttachments(raw: unknown): SentAttachment[] | undefined {
 	}
 	const out: SentAttachment[] = [];
 	for (const a of raw) {
-		if (!isObject(a) || (a.kind !== 'file' && a.kind !== 'selection') || !text(a.path, 1_000) || typeof a.truncated !== 'boolean') {
+		if (!isObject(a) || (a.kind !== 'file' && a.kind !== 'selection' && a.kind !== 'skill') || !text(a.path, 1_000) || typeof a.truncated !== 'boolean') {
 			return undefined;
 		}
 		out.push({
