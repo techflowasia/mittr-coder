@@ -29,9 +29,9 @@
 
 ## 5. Documentation and checks
 
-- [ ] 5.1 Update `docs/architecture.md` (the tool, the `skill_load` kind, names only in the prompt, the follow-up after Phase 5 note) and the READMEs that describe skills; verify by reading that the names of the tool and kind match the code
-- [ ] 5.2 Run `pnpm run compile`, `pnpm run lint` and `pnpm test` from the repo root; verify all pass, with the pending tests that need a real provider skipped as before
-- [ ] 5.3 Run `openspec validate add-model-skill-loading --strict`; verify it passes
+- [x] 5.1 Update `docs/architecture.md` (the tool, the `skill_load` kind, names only in the prompt, the follow-up after Phase 5 note) and the READMEs that describe skills; verify by reading that the names of the tool and kind match the code
+- [x] 5.2 Run `pnpm run compile`, `pnpm run lint` and `pnpm test` from the repo root; verify all pass, with the pending tests that need a real provider skipped as before
+- [x] 5.3 Run `openspec validate add-model-skill-loading --strict`; verify it passes
 - [ ] 5.4 By hand, with a fake provider in a folder with skills (as in 6.4 of `add-skill-loading`): in the terminal the card shows, `y` loads, Enter rejects, an untrusted folder offers nothing; record what was and was not tried
 
 ## Workflow follow-up
