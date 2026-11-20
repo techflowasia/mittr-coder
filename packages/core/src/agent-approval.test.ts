@@ -60,6 +60,32 @@ test('after the user approves, the call runs with approval and its result goes b
 	assert.strictEqual(second[0].role === 'tool' && second[0].content, 'content of .env');
 });
 
+test('a skill on the approval need reaches the approval port unchanged, and a request without one carries none', async () => {
+	const skill = { name: 'openspec-propose', description: 'Propose a change' };
+	const tool: Tool = {
+		name: 'load_it',
+		description: 'Loads a skill',
+		inputSchema: { type: 'object' },
+		risk: 'read',
+		prepare: () => ({
+			ok: true,
+			invocation: {
+				summary: 'Load skill openspec-propose',
+				approval: { kind: 'skill_load' as const, summary: 'Load skill openspec-propose', refusal: 'Nobody can approve this.', skill },
+				run: async () => ({ ok: true, text: 'text' }),
+			},
+		}),
+	};
+	const approval = new FakeApproval(['approve', 'approve']);
+	const provider = new FakeProvider([[{ toolCall: { name: 'load_it', input: {} } }], [{ text: 'Done.' }]]);
+	await run(provider, new ToolRegistry([tool]), { approval });
+	assert.deepStrictEqual(approval.requests.map((r) => [r.kind, r.skill]), [['skill_load', skill]]);
+
+	const plain = new FakeApproval(['approve']);
+	await run(new FakeProvider([[secretCall()], [{ text: 'Read it.' }]]), new ToolRegistry([gatedTool([])]), { approval: plain });
+	assert.strictEqual('skill' in plain.requests[0], false);
+});
+
 test('after the user rejects, the call does not run, the assistant is told, and the turn continues', async () => {
 	const runs: Parameters<typeof gatedTool>[0] = [];
 	const provider = new FakeProvider([[secretCall()], [{ text: 'Understood, I will not read it.' }]]);

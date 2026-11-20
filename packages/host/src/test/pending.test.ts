@@ -34,6 +34,23 @@ suite('PendingInteractions', () => {
 		assert.deepStrictEqual(changes, ['r1', undefined], 'notified when it opened and when it closed');
 	});
 
+	test('a skill load request reaches the card with the skill and where the text would go', async () => {
+		const { pending } = make();
+		const skill = { name: 'openspec-propose', description: 'Propose a change' };
+		void pending.request({ id: 'r1', callId: 'call-r1', kind: 'skill_load', risk: 'read', summary: 'Load skill openspec-propose', skill }, live());
+		assert.deepStrictEqual(pending.current(), {
+			kind: 'approval',
+			id: 'r1',
+			callId: 'call-r1',
+			title: 'Load skill openspec-propose',
+			destination: { provider: 'openai-compatible', host: 'gateway.example.com' },
+			skill,
+		});
+		const other = make().pending;
+		void other.request(approval('r2'), live());
+		assert.strictEqual('skill' in (other.current() ?? {}), false);
+	});
+
 	test('a rejection resolves as reject', async () => {
 		const { pending } = make();
 		const answer = pending.request(approval('r1'), live());

@@ -2,15 +2,15 @@
 
 ## 1. Protocol and approval need
 
-- [ ] 1.1 Add the approval kind `skill_load` and a `skill: { name, description }` field to `ApprovalRequest` and to the approval variant of `PendingRequest` (these are plain types, as `mcp` is, with no validator); verify with a test in `packages/protocol/src/index.test.ts`, like the MCP one, that `skill` survives JSON and is absent on other requests
-- [ ] 1.2 Add `skill` to `ApprovalNeed` in `packages/core/src/tools/tool.ts`, copy it into the request in `packages/core/src/agent.ts` (fields are copied one by one there), and copy it into the pending view in `packages/host/src/pending.ts`; verify with a test in `packages/core` that a fake tool's `skill` reaches the `ApprovalPort` unchanged and a test in `pending.test.ts` that it reaches the card, with the destination added
+- [x] 1.1 Add the approval kind `skill_load` and a `skill: { name, description }` field to `ApprovalRequest` and to the approval variant of `PendingRequest` (these are plain types, as `mcp` is, with no validator); verify with a test in `packages/protocol/src/index.test.ts`, like the MCP one, that `skill` survives JSON and is absent on other requests
+- [x] 1.2 Add `skill` to `ApprovalNeed` in `packages/core/src/tools/tool.ts`, copy it into the request in `packages/core/src/agent.ts` (fields are copied one by one there), and copy it into the pending view in `packages/host/src/pending.ts`; verify with a test in `packages/core` that a fake tool's `skill` reaches the `ApprovalPort` unchanged and a test in `pending.test.ts` that it reaches the card, with the destination added
 
 ## 2. The tool
 
-- [ ] 2.1 Create `packages/host/src/skills-tool.ts` with `load_skill`: `prepare()` accepts only an object with one string `name` that passes `isSkillName`, and declares the `skill_load` need with a refusal text for hosts that cannot ask; verify with `skills-tool.test.ts` for a path, a second field, a non-string and an empty name (all invalid input, no request)
-- [ ] 2.2 Add `review()`: check trust, the listing and the real path against the live workspace, and return the request with the listed, cleaned description; verify with tests for an unlisted name, a name that is a path, a link that leaves the workspace and an untrusted workspace (each ends without a question) and that the assistant's own words never reach the request
-- [ ] 2.3 Add `run()`: check again with `attachSkill`, then return the `composeSkill` block; verify with tests for a skill that is gone and for trust ended after approval (failed results, nothing read), for the 30,000-character cut with its mark, for a closing tag inside the text, and that the result names the skill and says it grants no permission
-- [ ] 2.4 Verify with a test that a rejected call reads nothing (the fake file system records no read of the skill file) and returns the result saying the user did not allow it
+- [x] 2.1 Create `packages/host/src/skills-tool.ts` with `load_skill`: `prepare()` accepts only an object with one string `name` that passes `isSkillName`, and declares the `skill_load` need with a refusal text for hosts that cannot ask; verify with `skills-tool.test.ts` for a path, a second field, a non-string and an empty name (all invalid input, no request)
+- [x] 2.2 Add `review()`: check trust, the listing and the real path against the live workspace, and return the request with the listed, cleaned description; verify with tests for an unlisted name, a name that is a path, a link that leaves the workspace and an untrusted workspace (each ends without a question) and that the assistant's own words never reach the request
+- [x] 2.3 Add `run()`: check again with `attachSkill`, then return the `composeSkill` block; verify with tests for a skill that is gone and for trust ended after approval (failed results, nothing read), for the 30,000-character cut with its mark, for a closing tag inside the text, and that the result names the skill and says it grants no permission
+- [x] 2.4 Verify with a test that a rejected call reads nothing (the fake file system records no read of the skill file) and returns the result saying the user did not allow it
 
 ## 3. Controller, modes and prompt
 
