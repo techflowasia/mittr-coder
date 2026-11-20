@@ -53,7 +53,15 @@ export interface ToolResult {
 }
 
 /** What a request for the user's approval is about. */
-export type ApprovalKind = 'secret_read' | 'edit_file' | 'create_file' | 'run_command' | 'mcp_call';
+export type ApprovalKind = 'secret_read' | 'edit_file' | 'create_file' | 'run_command' | 'mcp_call' | 'skill_load';
+
+/** What the assistant's request to load a skill is about, as the host knows it. Never words the assistant wrote. */
+export interface SkillLoadView {
+	/** The name the host listed. */
+	name: string;
+	/** The one-line description the host read from the skill file and cleaned. */
+	description: string;
+}
 
 /** What a call to a tool of an MCP server will send, as the host knows it. The server's own description is never part of it. */
 export interface McpCallView {
@@ -112,6 +120,8 @@ export interface ApprovalRequest {
 	command?: Omit<CommandView, 'folder'>;
 	/** For a call to a tool of an MCP server: where it goes and what it will send. */
 	mcp?: McpCallView;
+	/** For a request to load a skill: which one, and its description from the skill file. */
+	skill?: SkillLoadView;
 	/** A sub-agent is asking, not the assistant itself. Set by the host, never by anything the assistant wrote. */
 	subAgent?: true;
 }
@@ -248,6 +258,7 @@ export type PendingRequest =
 			diff?: DiffView;
 			command?: CommandView;
 			mcp?: McpCallView;
+			skill?: SkillLoadView;
 			/** A sub-agent is asking, not the assistant itself. */
 			subAgent?: true;
 	  }

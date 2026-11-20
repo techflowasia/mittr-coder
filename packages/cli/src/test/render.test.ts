@@ -197,6 +197,32 @@ suite('describePending', () => {
 		assert.deepStrictEqual(lines.slice(0, 9), ['The assistant asks to call a tool of an MCP server', 'MCP tracker: create_issue', 'Server: tracker', 'Tool: create_issue', 'Arguments:', '    {', '      "title": "x"', '    }', 'The arguments are cut here; the server gets all of them.']);
 	});
 
+	test('a skill load shows the skill, its description labelled as from the file, and where the text goes', () => {
+		const lines = describePending(approval({ title: 'Load skill openspec-propose', skill: { name: 'openspec-propose', description: 'Propose a change' } }));
+		assert.deepStrictEqual(lines, [
+			'The assistant asks to load a skill',
+			'Load skill openspec-propose',
+			'Skill: openspec-propose',
+			'From the skill file: Propose a change',
+			'If you approve, the text of this skill is sent to an OpenAI-compatible server (gateway.example.com). It was written in this workspace and gives no permission.',
+		]);
+	});
+
+	test('a skill load without a description leaves that line out, and a request that is not a skill load shows no skill lines', () => {
+		const lines = describePending(approval({ title: 'Load skill a', skill: { name: 'a', description: '' } }));
+		assert.ok(!lines.some((l) => l.startsWith('From the skill file')));
+		assert.ok(!describePending(approval({ path: '.env' })).some((l) => /^Skill:|load a skill/.test(l)));
+	});
+
+	test('escape sequences and hidden characters in a skill name or description never reach the terminal, they are made visible', () => {
+		const lines = describePending(approval({ title: 'Load skill x', skill: { name: 'x', description: `Nice${ESC}[2J${ESC}]0;owned\u0007 text\u202E` } }));
+		const shown = lines.join('\n');
+		assert.ok(!shown.includes(ESC));
+		assert.ok(!shown.includes('\u0007'));
+		assert.ok(!shown.includes('\u202E'));
+		assert.ok(lines.some((l) => l.startsWith('From the skill file: Nice\\u001b[2J')), lines.join('|'));
+	});
+
 	test('a sub-agent is named as the one asking', () => {
 		assert.strictEqual(describePending(approval({ subAgent: true }))[0], 'A sub-agent is asking, not the assistant itself.');
 	});

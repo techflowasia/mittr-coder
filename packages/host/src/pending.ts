@@ -57,6 +57,7 @@ export class PendingInteractions implements ApprovalPort, QuestionPort {
 			...(request.change ? { change: request.change } : {}),
 			...(request.diff ? { diff: request.diff } : {}),
 			...(request.mcp ? { mcp: request.mcp } : {}),
+			...(request.skill ? { skill: request.skill } : {}),
 			// Set by the host when a sub-agent is asking; never from anything the assistant wrote.
 			...(request.subAgent ? { subAgent: true as const } : {}),
 			// The folder is the host's own knowledge, like the destination; the tool does not know it.

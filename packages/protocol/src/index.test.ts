@@ -407,3 +407,17 @@ test('an MCP call request carries the server, tool and arguments; the other requ
 	const plain: ApprovalRequest = { id: 'r2', callId: 'c2', kind: 'secret_read', risk: 'read', summary: 'Read .env', path: '.env' };
 	assert.strictEqual('mcp' in plain, false);
 });
+
+test('a skill load request carries the skill name and description; the other requests do not', () => {
+	const request: ApprovalRequest = {
+		id: 'r1',
+		callId: 'c1',
+		kind: 'skill_load',
+		risk: 'read',
+		summary: 'Load skill openspec-propose',
+		skill: { name: 'openspec-propose', description: 'Propose a change' },
+	};
+	assert.deepStrictEqual(JSON.parse(JSON.stringify(request)).skill, { name: 'openspec-propose', description: 'Propose a change' });
+	const plain: ApprovalRequest = { id: 'r2', callId: 'c2', kind: 'secret_read', risk: 'read', summary: 'Read .env', path: '.env' };
+	assert.strictEqual('skill' in plain, false);
+});

@@ -1,4 +1,4 @@
-import type { ApprovalKind, ChangeKind, CommandView, DiffView, McpCallView, ToolCall, ToolResultCode, ToolRisk } from '@mittr/protocol';
+import type { ApprovalKind, ChangeKind, CommandView, DiffView, McpCallView, SkillLoadView, ToolCall, ToolResultCode, ToolRisk } from '@mittr/protocol';
 import type { ToolDefinition } from '../provider';
 
 /** What a tool is given when it runs. */
@@ -32,6 +32,8 @@ export interface ApprovalNeed {
 	command?: Omit<CommandView, 'folder'>;
 	/** For a call to a tool of an MCP server: what it will send, from the host's own knowledge. */
 	mcp?: McpCallView;
+	/** For a request to load a skill: which one and its description, from the host's own listing. */
+	skill?: SkillLoadView;
 }
 
 /** What a check made just before asking the user came to: the call goes on to the question, or it ends here. */

@@ -101,6 +101,7 @@ async function runWithApproval(
 		...(shown.diff ? { diff: shown.diff } : {}),
 		...(shown.command ? { command: shown.command } : {}),
 		...(shown.mcp ? { mcp: shown.mcp } : {}),
+		...(shown.skill ? { skill: shown.skill } : {}),
 	};
 	// The wait races the cancel, so a host that never answers cannot hold the turn.
 	let onAbort: (() => void) | undefined;

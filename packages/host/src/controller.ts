@@ -2,6 +2,7 @@ import { ChatSession, createAskUserTool, createDelegateTool, defaultIdGenerator,
 import { ConversationStore, prepareForSave } from './history-store';
 import { MAX_MENTIONS, attachMentions, checkMention, rankPaths } from './mentions';
 import { attachSkill, composeSkill, listSkills } from './skills';
+import { createLoadSkillTool } from './skills-tool';
 import { AUTO_APPROVE_MESSAGE_LIMIT, AUTO_APPROVE_OFF, AutoApprovePolicy, AutoApprovingPort, type AutoApproveSettings } from './auto-approve';
 import {
 	applyToolEvent,
@@ -89,7 +90,7 @@ export interface ControllerDeps {
 	/** The folder commands run in, shown on the approval card. The host knows it; the assistant does not. */
 	workspaceFolder?: () => string | undefined;
 	/** System prompt for turns, supplied by the host because the core adds none of its own. A function gets the mode of the turn. */
-	systemPrompt?: string | ((mode: ModeId, options?: { mcp?: boolean; diagnostics?: boolean }) => string);
+	systemPrompt?: string | ((mode: ModeId, options?: { mcp?: boolean; diagnostics?: boolean; skills?: readonly string[] }) => string);
 }
 
 const MAX_RECENT_MODELS = 10;
@@ -418,13 +419,24 @@ export class ChatController {
 			}
 		}
 		this.mcpNames = new Set(mcpTools.map((t) => t.name));
+		// The tool exists only in a trusted workspace with at least one skill. One listing builds both the tool and the
+		// prompt text, so they cannot disagree. A sub-agent never gets it (it is added after the sub-agent's own tools).
+		let skillNames: string[] = [];
+		const skillsDep = this.deps.skills;
+		if (skillsDep && this.deps.tools && skillsDep.trusted()) {
+			try {
+				skillNames = (await listSkills(skillsDep.fs)).map((s) => s.name);
+			} catch {
+				skillNames = [];
+			}
+		}
 		this.turnMaxSteps = resolveMaxSteps(this.deps.settings);
 		const session = new ChatSession({
 			provider: resolved.provider,
 			model: this.model,
-			system: typeof this.deps.systemPrompt === 'function' ? this.deps.systemPrompt(turnMode, { mcp: mcpTools.length > 0, diagnostics: this.deps.tools?.get('get_diagnostics') !== undefined }) : this.deps.systemPrompt,
+			system: typeof this.deps.systemPrompt === 'function' ? this.deps.systemPrompt(turnMode, { mcp: mcpTools.length > 0, diagnostics: this.deps.tools?.get('get_diagnostics') !== undefined, skills: skillNames }) : this.deps.systemPrompt,
 			// ask_user needs a way to ask, so it exists only when the host also offers tools.
-			tools: this.offeredTools(turnMode, resolved.provider, turnEvents, mcpTools),
+			tools: this.offeredTools(turnMode, resolved.provider, turnEvents, mcpTools, skillNames.length > 0),
 			approval: this.approvalPort,
 			maxSteps: this.turnMaxSteps,
 			contextWindow: resolveContextWindow(this.deps.settings),
@@ -462,7 +474,7 @@ export class ChatController {
 		}
 	}
 
-	private offeredTools(mode: ModeId, provider: LLMProvider, events: EventSink, mcpTools: Tool[]): ToolRegistry | undefined {
+	private offeredTools(mode: ModeId, provider: LLMProvider, events: EventSink, mcpTools: Tool[], withSkills: boolean): ToolRegistry | undefined {
 		let tools = this.deps.tools?.extend(createAskUserTool(this.interactions));
 		// A sub-agent has only what `deps.tools` holds (the read tools): no way to change anything, ask, or delegate again.
 		if (tools && this.deps.tools) {
@@ -478,6 +490,10 @@ export class ChatController {
 					newId: this.newId,
 				})
 			);
+		}
+		const skillsDep = this.deps.skills;
+		if (withSkills && skillsDep) {
+			tools = tools?.extend(createLoadSkillTool({ fs: skillsDep.fs, trusted: skillsDep.trusted }));
 		}
 		for (const tool of this.deps.changeTools ?? []) {
 			tools = tools?.extend(tool);

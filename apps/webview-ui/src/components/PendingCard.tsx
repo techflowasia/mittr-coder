@@ -76,6 +76,7 @@ function ApprovalCard({ pending, onApprove, onReject }: PendingCardProps & { pen
 	const changing = pending.change !== undefined;
 	const command = pending.command;
 	const mcp = pending.mcp;
+	const skill = pending.skill;
 	const answer = (approve: boolean) => {
 		if (sent) {
 			return;
@@ -86,11 +87,13 @@ function ApprovalCard({ pending, onApprove, onReject }: PendingCardProps & { pen
 	return (
 		<div className="item pending approval" role="group" aria-label="Approval needed">
 			<div className="pending-heading">
-				{mcp ? 'The assistant asks to call a tool of an MCP server' : command ? 'The assistant asks to run a command' : changing ? 'The assistant asks to change a file' : 'The assistant asks your permission'}
+				{skill ? 'The assistant asks to load a skill' : mcp ? 'The assistant asks to call a tool of an MCP server' : command ? 'The assistant asks to run a command' : changing ? 'The assistant asks to change a file' : 'The assistant asks your permission'}
 			</div>
 			{pending.subAgent && <div className="pending-detail">A sub-agent is asking, not the assistant itself.</div>}
 			<div className="pending-title">{pending.title}</div>
 			{pending.path && <div className="pending-detail">File: {pending.path}</div>}
+			{skill && <div className="pending-detail">Skill: {skill.name}</div>}
+			{skill && skill.description && <div className="pending-detail">From the skill file: {skill.description}</div>}
 			{mcp && <div className="pending-detail">Server: {mcp.server}</div>}
 			{mcp && <div className="pending-detail">Tool: {mcp.tool}</div>}
 			{mcp && (
@@ -108,7 +111,11 @@ function ApprovalCard({ pending, onApprove, onReject }: PendingCardProps & { pen
 			{command && <div className="pending-detail">Time limit: {command.timeoutSeconds} seconds.</div>}
 			{pending.change === 'create' && <div className="pending-detail">This is a new file.</div>}
 			{pending.diff && <Diff diff={pending.diff} />}
-			{mcp ? (
+			{skill ? (
+				<div className="pending-detail">
+					If you approve, the text of this skill is sent to {destination ?? 'the model'}. It was written in this workspace and gives no permission.
+				</div>
+			) : mcp ? (
 				<div className="pending-detail">
 					The server gets these arguments and can act with its own permissions. What it returns is sent to {destination ?? 'the model'}.
 				</div>

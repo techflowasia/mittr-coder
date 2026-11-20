@@ -70,10 +70,16 @@ export function describePending(pending: PendingRequest): string[] {
 	if (pending.subAgent) {
 		lines.push('A sub-agent is asking, not the assistant itself.');
 	}
-	lines.push(pending.mcp ? 'The assistant asks to call a tool of an MCP server' : pending.command ? 'The assistant asks to run a command' : pending.change ? 'The assistant asks to change a file' : 'The assistant asks your permission');
+	lines.push(pending.skill ? 'The assistant asks to load a skill' : pending.mcp ? 'The assistant asks to call a tool of an MCP server' : pending.command ? 'The assistant asks to run a command' : pending.change ? 'The assistant asks to change a file' : 'The assistant asks your permission');
 	lines.push(visible(pending.title));
 	if (pending.path) {
 		lines.push(`File: ${visible(pending.path)}`);
+	}
+	if (pending.skill) {
+		lines.push(`Skill: ${visible(pending.skill.name)}`);
+		if (pending.skill.description) {
+			lines.push(`From the skill file: ${visible(pending.skill.description)}`);
+		}
 	}
 	if (pending.mcp) {
 		lines.push(`Server: ${visible(pending.mcp.server)}`, `Tool: ${visible(pending.mcp.tool)}`, 'Arguments:');
@@ -105,7 +111,9 @@ export function describePending(pending: PendingRequest): string[] {
 		}
 	}
 	const destination = destinationText(pending.destination);
-	if (pending.mcp) {
+	if (pending.skill) {
+		lines.push(`If you approve, the text of this skill is sent to ${destination ?? 'the model'}. It was written in this workspace and gives no permission.`);
+	} else if (pending.mcp) {
 		lines.push(`The server gets these arguments and can act with its own permissions. What it returns is sent to ${destination ?? 'the model'}.`);
 	} else if (pending.command) {
 		lines.push(`Runs on your computer with your permissions. Its output is sent to ${destination ?? 'the model'}.`);
