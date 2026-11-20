@@ -18,7 +18,7 @@ The system SHALL give the assistant exactly one mode in a conversation: Code, Ar
 - **THEN** the mode does not change
 
 ### Requirement: A mode limits the tools the assistant has
-The system SHALL offer the assistant only the tools its mode allows, and SHALL NOT run a call to any other tool. Code allows every tool. Architect allows the tools that only read, the diagnostics tool, the question tool, and handing a research task to a sub-agent. Debug allows what Architect allows and running a command. A call to a tool the mode does not allow SHALL fail as an unknown tool without asking the user and without running anything, and the turn SHALL continue.
+The system SHALL offer the assistant only the tools its mode allows, and SHALL NOT run a call to any other tool. Code allows every tool. Architect allows the tools that only read, the diagnostics tool, the question tool, handing a research task to a sub-agent, and loading a skill. Debug allows what Architect allows and running a command. A call to a tool the mode does not allow SHALL fail as an unknown tool without asking the user and without running anything, and the turn SHALL continue.
 
 #### Scenario: Architect cannot edit
 - **GIVEN** the mode is Architect
@@ -114,3 +114,21 @@ The system SHALL name in the assistant's prompt only tools that are offered in t
 - **GIVEN** the editor extension, which can report problems
 - **WHEN** a turn starts
 - **THEN** the prompt names the diagnostics tool as before
+
+### Requirement: Every mode can load a skill
+The system SHALL offer the tool that loads a skill in Code, Architect and Debug mode, where it is offered at all. Loading a skill only reads one file and changes nothing, so no mode removes it. A mode SHALL NOT widen what a loaded skill can lead to: a skill loaded in Architect SHALL NOT make an edit or a command available that the mode does not offer.
+
+#### Scenario: Architect
+- **GIVEN** the mode is Architect and a skill is listed
+- **WHEN** a turn starts
+- **THEN** the provider request offers the tool to load a skill, and the prompt names it
+
+#### Scenario: Debug
+- **GIVEN** the mode is Debug and a skill is listed
+- **WHEN** a turn starts
+- **THEN** the provider request offers the tool to load a skill
+
+#### Scenario: A skill that says to edit, in Architect
+- **GIVEN** the mode is Architect and a loaded skill says to edit a file
+- **WHEN** the assistant asks to edit a file
+- **THEN** the call fails as an unknown tool and the user is not asked

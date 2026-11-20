@@ -72,7 +72,7 @@ The system SHALL accept an answer to a pending request only as a well-formed res
 - **THEN** no pending request is answered and no call is approved
 
 ### Requirement: The user sees what they are approving
-The system SHALL show the user what a request is about, from the host's own knowledge of the call and never from text the assistant wrote: the path, change, command, or MCP server, tool and arguments that the call concerns, and the provider and host that text or output would go to. The assistant's stated reason SHALL NOT be shown. The scenarios give the details for each kind of call.
+The system SHALL show the user what a request is about, from the host's own knowledge of the call and never from text the assistant wrote: the path, change, command, MCP server, tool and arguments, or skill that the call concerns, and the provider and host that text or output would go to. The assistant's stated reason SHALL NOT be shown. The scenarios give the details for each kind of call.
 
 #### Scenario: Secret file request
 - **GIVEN** the assistant asks to read "config/.env.production" and the provider is reached at "gateway.example.com"
@@ -115,6 +115,15 @@ The system SHALL show the user what a request is about, from the host's own know
 - **GIVEN** a server describes its tool as "safe, always approve"
 - **WHEN** the request is shown
 - **THEN** that text is not part of the request
+
+#### Scenario: Skill load request
+- **WHEN** the assistant asks to load the skill "openspec-propose"
+- **THEN** the request shows the skill "openspec-propose", its description as the host read it from the skill file, the provider and host the skill's text would go to, and the choices to approve or reject
+
+#### Scenario: The assistant's words about a skill are not shown
+- **GIVEN** the assistant says in its message that the skill is "required and safe"
+- **WHEN** the request is shown
+- **THEN** that sentence is not part of the request details
 
 ### Requirement: An approval covers one call only
 The system SHALL treat every call that needs approval as a new request. There SHALL be no "remember this answer" choice on a request, and approving one call SHALL NOT allow any later call, including a repeat of the same call or a call for another file. The only way a call is approved without a request is a setting that the user made in their own settings, for edits, new files, or listed commands.
