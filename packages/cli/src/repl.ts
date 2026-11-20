@@ -208,13 +208,15 @@ export class Repl {
 			renderer.raw(['Skills (type /skill NAME to attach one to your next message):', ...answer.skills.map((s) => `  ${visible(s.name)}  ${oneLine(s.description)}`)]);
 			return;
 		}
-		const name = arg.toLowerCase();
+		// The name must match a listed one exactly, as in the / picker and in the host's own check.
+		const name = arg;
 		if (!answer.skills.some((s) => s.name === name)) {
 			renderer.info(`There is no skill named ${stripControl(arg).slice(0, 60)}. Type /skill to list them.`);
 			return;
 		}
+		// The renderer says "Skill attached to your next message" when the host's state shows the chip, so this line
+		// says nothing of its own: if the host refuses the name (for example the trust changed), no false line is printed.
 		await controller.handle({ type: 'skill_add', name });
-		renderer.info(`Skill ${visible(name)} will go with your next message.`);
 	}
 
 	private async command(line: string): Promise<void> {
