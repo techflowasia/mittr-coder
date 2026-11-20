@@ -32,7 +32,9 @@
 - [x] 5.1 Update `docs/architecture.md` (the tool, the `skill_load` kind, names only in the prompt, the follow-up after Phase 5 note) and the READMEs that describe skills; verify by reading that the names of the tool and kind match the code
 - [x] 5.2 Run `pnpm run compile`, `pnpm run lint` and `pnpm test` from the repo root; verify all pass, with the pending tests that need a real provider skipped as before
 - [x] 5.3 Run `openspec validate add-model-skill-loading --strict`; verify it passes
-- [ ] 5.4 By hand, with a fake provider in a folder with skills (as in 6.4 of `add-skill-loading`): in the terminal the card shows, `y` loads, Enter rejects, an untrusted folder offers nothing; record what was and was not tried
+- [x] 5.4 By hand, with a fake provider in a folder with skills (as in 6.4 of `add-skill-loading`): in the terminal the card shows, `y` loads, Enter rejects, an untrusted folder offers nothing; record what was and was not tried
+  - Tried: the real `mittr` in a pty against a local fake provider that calls `load_skill` for `openspec-explore`, in a temp folder holding a copy of this repo's 12 skills (script: `out/manual-5.4/run.py`, gitignored). Trusted + `y`: the card showed the skill name, the description line and the destination, and the provider's next request carried the `<skill name="openspec-explore">` block (23,900 characters). Trusted + Enter: the card showed, nothing was sent, and the assistant was told the user did not allow it. Untrusted: the tool was not offered, the prompt did not name any skill, and no card appeared. In the two trusted runs the prompt listed the skill names, and a search for three phrases taken from the skill file found none of them in the prompt (a keyword check, not a comparison of the whole text; the host tests in `modes.test.ts` and `controller-skills.test.ts` are the stronger proof).
+  - Not tried: a real model (the fake one calls the tool every time, so this says nothing about whether a model picks a skill from its name alone), VS Code and the browser page, a one-shot `mittr -p` run, and a skill folder that is a link.
 
 ## Workflow follow-up
 
