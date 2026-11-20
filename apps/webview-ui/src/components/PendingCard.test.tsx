@@ -62,6 +62,54 @@ describe('PendingCard: approval of an MCP call', () => {
 	});
 });
 
+describe('PendingCard: approval of loading a skill', () => {
+	const skillRequest: Extract<PendingRequest, { kind: 'approval' }> = {
+		kind: 'approval',
+		id: 'r7',
+		callId: 'c7',
+		title: 'Load skill openspec-propose',
+		destination: { provider: 'anthropic' },
+		skill: { name: 'openspec-propose', description: 'Propose a new change with all artifacts' },
+	};
+
+	it('shows the skill, its description labelled as from the file, where the text goes, and the same choices', () => {
+		setup(skillRequest);
+		expect(screen.getByText('The assistant asks to load a skill')).toBeInTheDocument();
+		expect(screen.getByText('Load skill openspec-propose')).toBeInTheDocument();
+		expect(screen.getByText('Skill: openspec-propose')).toBeInTheDocument();
+		expect(screen.getByText('From the skill file: Propose a new change with all artifacts')).toBeInTheDocument();
+		expect(screen.getByText(/the text of this skill is sent to Anthropic\./)).toBeInTheDocument();
+		expect(screen.getByText(/gives no permission/)).toBeInTheDocument();
+		expect(screen.queryByText(/the text of the file is sent/)).not.toBeInTheDocument();
+		expect(screen.getByRole('button', { name: 'Reject' })).toBeInTheDocument();
+		expect(screen.getByRole('button', { name: 'Approve' })).toBeInTheDocument();
+	});
+
+	it('shows a description as text, never as markup, and leaves the line out when there is none', () => {
+		const { unmount } = setup({ ...skillRequest, skill: { name: 'a', description: '<img src=x onerror=alert(1)> **bold**' } });
+		expect(screen.getByText('From the skill file: <img src=x onerror=alert(1)> **bold**')).toBeInTheDocument();
+		expect(document.querySelector('img')).toBeNull();
+		unmount();
+		setup({ ...skillRequest, skill: { name: 'a', description: '' } });
+		expect(screen.queryByText(/From the skill file/)).not.toBeInTheDocument();
+	});
+
+	it('keeps Reject focused so a stray Enter cannot approve, and posts one answer', async () => {
+		const { onApprove, onReject } = setup(skillRequest);
+		expect(screen.getByRole('button', { name: 'Reject' })).toHaveFocus();
+		await userEvent.keyboard('{Enter}');
+		expect(onReject).toHaveBeenCalledTimes(1);
+		expect(onApprove).not.toHaveBeenCalled();
+	});
+
+	it('shows none of this for other requests', () => {
+		setup(approval);
+		expect(screen.queryByText(/Skill:/)).not.toBeInTheDocument();
+		expect(screen.queryByText(/load a skill/)).not.toBeInTheDocument();
+		expect(screen.queryByText(/From the skill file/)).not.toBeInTheDocument();
+	});
+});
+
 describe('PendingCard: approval from a sub-agent', () => {
 	it('says a sub-agent is asking only when the host marked it, and shows the same choices', () => {
 		const { unmount } = setup({ ...approval, subAgent: true });

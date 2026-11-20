@@ -70,6 +70,37 @@ suite('Approval prompt', () => {
 		assert.match(s.out(), /Nobody can be asked here, so this was rejected\./);
 	});
 
+	suite('when the assistant asks to load a skill', () => {
+		const files = { 'src/a.ts': 'x', '.agents/skills/alpha/SKILL.md': '---\nname: alpha\ndescription: Say hello\n---\n\nALPHA-STEPS\n' };
+		const asks = [[{ toolCall: { name: 'load_skill', input: { name: 'alpha' } } }], [{ text: 'done' }]];
+
+		test('y and yes load it, and the card shows the skill and where the text goes', async () => {
+			for (const word of ['y', 'yes']) {
+				const s = session(asks, [word], { files });
+				await s.repl.handleLine('greet me');
+				assert.deepStrictEqual(s.scripted.prompts, ['Approve? [y/N] '], word);
+				assert.match(s.out(), /The assistant asks to load a skill\nLoad skill alpha\nSkill: alpha\nFrom the skill file: Say hello\nIf you approve, the text of this skill is sent to /, word);
+				assert.ok(JSON.stringify(s.shared.requests[1].messages).includes('ALPHA-STEPS'), `${word}: the assistant got the text`);
+			}
+		});
+
+		test('anything else rejects, and the skill text is never sent', async () => {
+			for (const answer of ['n', '', 'maybe', 'yes please', null, INTERRUPTED] as Array<string | null | typeof INTERRUPTED>) {
+				const s = session(asks, [answer], { files });
+				await s.repl.handleLine('greet me');
+				assert.ok(!JSON.stringify(s.shared.requests).includes('ALPHA-STEPS'), String(answer));
+			}
+		});
+
+		test('when nobody can be asked it is rejected without a question and the skill text is never sent', async () => {
+			const s = session(asks, ['y'], { files, canAsk: false });
+			await s.repl.handleLine('greet me');
+			assert.deepStrictEqual(s.scripted.prompts, []);
+			assert.match(s.out(), /Nobody can be asked here, so this was rejected\./);
+			assert.ok(!JSON.stringify(s.shared.requests).includes('ALPHA-STEPS'));
+		});
+	});
+
 	test('what the request shows is made visible: a hidden character in a path is an escape, not dropped', async () => {
 		const s = session([[readFile('src/a\u202E.ts')], [{ text: 'x' }]], ['n']);
 		await s.repl.handleLine('read it');

@@ -22,10 +22,10 @@
 
 ## 4. The cards
 
-- [ ] 4.1 Show the skill request in the webview card (`PendingCard.tsx`): the name, the description as one line labelled as from the skill file, the destination, and the two choices; verify in `PendingCard.test.tsx` including a long description and one with control characters
-- [ ] 4.2 Show it in the terminal prompt (`packages/cli/src/render.ts`): "The assistant asks to load a skill", the name, the description made safe for a terminal, and the destination; verify in the renderer tests that escape sequences in a description never reach the output and that only y or yes approves
-- [ ] 4.3 Verify with a test in `packages/server` (HTTP calls) that a skill request waits for the answer sent through the API and that a skill saying changes are approved does not answer it
-- [ ] 4.4 Run `pnpm run check-types` and fix every `switch` over `ApprovalKind` the compiler reports; verify the command passes
+- [x] 4.1 Show the skill request in the webview card (`PendingCard.tsx`): the name, the description as one line labelled as from the skill file, the destination, and the two choices; verify in `PendingCard.test.tsx` including a long description and one with control characters
+- [x] 4.2 Show it in the terminal prompt (`packages/cli/src/render.ts`): "The assistant asks to load a skill", the name, the description made safe for a terminal, and the destination; verify in the renderer tests that escape sequences in a description never reach the output and that only y or yes approves
+- [x] 4.3 Verify with a test in `packages/server` (HTTP calls) that a skill request waits for the answer sent through the API and that a skill saying changes are approved does not answer it
+- [x] 4.4 Run `pnpm run check-types` and fix every `switch` over `ApprovalKind` the compiler reports; verify the command passes
 
 ## 5. Documentation and checks
 
