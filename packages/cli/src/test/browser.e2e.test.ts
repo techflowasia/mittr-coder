@@ -231,6 +231,41 @@ const WAIT = { timeout: 15_000 };
 		await w.assertClean();
 	});
 
+	test('the assistant asks to load a skill: the card names it, nothing is sent before Approve, and Reject sends no text', async () => {
+		const SKILL = '---\nname: alpha\ndescription: Say hello\n---\n\nALPHA-STEPS\n';
+		fs.mkdirSync(path.join(ws.work, '.agents', 'skills', 'alpha'), { recursive: true });
+		fs.writeFileSync(path.join(ws.work, '.agents', 'skills', 'alpha', 'SKILL.md'), SKILL);
+		// Every other request asks for the skill, the one after it ends the reply.
+		scenario = (_request, count) => (count % 2 === 0 ? { tool: { name: 'load_skill', args: { name: 'alpha' } } } : { text: [count === 1 ? 'Loaded.' : 'Understood.'] });
+		const s = await serve();
+		const w = await open(s.origin);
+		await w.page.goto(s.url);
+		await composer(w.page).waitFor(WAIT);
+		await send(w.page, 'greet me');
+		const card = w.page.getByRole('group', { name: 'Approval needed' });
+		await card.waitFor(WAIT);
+		const shown = await card.innerText();
+		assert.match(shown, /The assistant asks to load a skill/);
+		assert.match(shown, /Skill: alpha/);
+		assert.match(shown, /From the skill file: Say hello/);
+		assert.match(shown, /the text of this skill is sent to /);
+		assert.ok(!shown.includes('ALPHA-STEPS'), 'the card does not hold the skill text');
+		await new Promise((resolve) => setTimeout(resolve, 300));
+		assert.strictEqual(provider.seen.length, 1, 'the reply waits for the click');
+		assert.ok(!JSON.stringify(provider.seen.map((r) => r.body)).includes('ALPHA-STEPS'));
+		await card.getByRole('button', { name: 'Approve' }).click();
+		await w.page.getByText('Loaded.').waitFor(WAIT);
+		assert.match(JSON.stringify(provider.seen[1].body.messages), /<skill name=\\"alpha\\" truncated=\\"false\\">/);
+		assert.strictEqual(await w.page.getByRole('group', { name: 'Chosen skill' }).count(), 0, 'no chip: the user did not choose it');
+		await send(w.page, 'again');
+		await card.waitFor(WAIT);
+		const before = provider.seen.length;
+		await card.getByRole('button', { name: 'Reject' }).click();
+		await w.page.getByText('Understood.').waitFor(WAIT);
+		assert.match(JSON.stringify((provider.seen[before].body.messages ?? []).slice(-1)), /did not allow/);
+		await w.assertClean();
+	});
+
 	test('a plain reload has no token any more, so the page says to open the printed address again', async () => {
 		const s = await serve();
 		const w = await open(s.origin);
@@ -368,6 +403,21 @@ const WAIT = { timeout: 15_000 };
 			const card = w.page.getByRole('group', { name: 'Approval needed' });
 			await card.waitFor(WAIT);
 			await assertFits(w, 'the approval card');
+			await card.getByRole('button', { name: 'Reject' }).click();
+			await w.page.getByRole('button', { name: 'Send' }).waitFor(WAIT);
+			await w.assertClean();
+		});
+
+		test(`${width}px: a skill load card with a long name and description fits and its buttons can be clicked`, async () => {
+			const skillName = `long-${'x'.repeat(50)}`;
+			scenario = (_request, count) => (count === 0 ? { tool: { name: 'load_skill', args: { name: skillName } } } : { text: ['Done.'] });
+			const w = await open(width);
+			await w.page.getByLabel('Message').fill('use it');
+			await w.page.getByRole('button', { name: 'Send' }).click();
+			const card = w.page.getByRole('group', { name: 'Approval needed' });
+			await card.waitFor(WAIT);
+			assert.match(await card.innerText(), /The assistant asks to load a skill/);
+			await assertFits(w, 'the skill load card');
 			await card.getByRole('button', { name: 'Reject' }).click();
 			await w.page.getByRole('button', { name: 'Send' }).waitFor(WAIT);
 			await w.assertClean();
