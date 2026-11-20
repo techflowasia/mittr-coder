@@ -3,9 +3,10 @@ import { ToolRegistry, createCommandTool, createEditTools, createReadTools } fro
 import { FakeFileSystem, FakeProvider, FakeTerminal, type FakeStep } from '@mittr/core/testing';
 import type { HostToWebview, PanelState, PendingRequest } from '@mittr/protocol';
 import { SKILL_LIMIT } from '../skills';
-import { AUTO_APPROVE_OFF } from '../auto-approve';
+import { AUTO_APPROVE_OFF, type AutoApproveSettings } from '../auto-approve';
 import { ChatController } from '../controller';
 import { KeyStore } from '../keys';
+import { systemPromptFor } from '../modes';
 import type { ResolvedProvider } from '../provider-factory';
 import { CONTEXT_LIMIT } from '../context';
 import { FakeEditor, FakePanel, FakeSecrets, FakeSetup, FakeSettings, fileSnapshot } from './fakes';
@@ -20,7 +21,7 @@ const FILES: Record<string, string> = {
 	'src/app.ts': 'one\nconst a = 1;\nthree',
 };
 
-function rig(replies: FakeStep[][] = [[{ text: 'ok' }]], options: { noSkills?: boolean; files?: Record<string, string>; editor?: FakeEditor } = {}) {
+function rig(replies: FakeStep[][] = [[{ text: 'ok' }]], options: { noSkills?: boolean; files?: Record<string, string>; editor?: FakeEditor; auto?: AutoApproveSettings } = {}) {
 	const panel = new FakePanel();
 	const files = new FakeFileSystem({ files: options.files ?? FILES });
 	const terminal = new FakeTerminal([{}]);
@@ -36,7 +37,8 @@ function rig(replies: FakeStep[][] = [[{ text: 'ok' }]], options: { noSkills?: b
 		newId: () => `id${++n}`,
 		tools: new ToolRegistry(createReadTools(files)),
 		changeTools: [...createEditTools(files), createCommandTool(terminal)],
-		autoApprove: { settings: () => AUTO_APPROVE_OFF, trusted: () => live.trusted },
+		autoApprove: { settings: () => options.auto ?? AUTO_APPROVE_OFF, trusted: () => live.trusted },
+		systemPrompt: systemPromptFor,
 		workspaceFolder: () => '/work/app',
 		...(options.noSkills ? {} : { skills: { fs: files, trusted: () => live.trusted } }),
 		resolveProvider: async (): Promise<ResolvedProvider> =>
@@ -292,3 +294,218 @@ suite('ChatController skills', () => {
 		assert.strictEqual(files.text('src/app.ts'), 'one\nconst a = 1;\nthree');
 	});
 });
+
+const load = (name: string): FakeStep => ({ toolCall: { name: 'load_skill', input: { name } } });
+const offered = (provider: FakeProvider, request: number) => (provider.requests[request].tools ?? []).map((t) => t.name);
+const toolTexts = (provider: FakeProvider, request: number) => provider.requests[request].messages.flatMap((m) => (m.role === 'tool' ? [m.content] : []));
+type Approval = Extract<PendingRequest, { kind: 'approval' }>;
+/** Waits for a request other than `after`, so a second request in one turn is not mistaken for the first. */
+const nextRequest = async (panel: FakePanel, after?: string) =>
+	(await until(() => {
+		const p = panel.last()?.pending;
+		return p && p.id !== after ? p : undefined;
+	}, 'the request')) as Approval;
+const answer = (controller: ChatController, request: Approval, decision: 'approve' | 'reject') =>
+	controller.handle({ type: 'approval_response', id: request.id, decision });
+
+suite('ChatController: the assistant loads a skill', () => {
+	test('in a trusted workspace with skills every mode offers the tool, and the prompt names the skills and nothing from their files', async () => {
+		for (const mode of ['code', 'architect', 'debug'] as const) {
+			const { controller, provider } = rig();
+			await controller.handle({ type: 'set_mode', mode });
+			await controller.handle({ type: 'send', text: 'hi' });
+			assert.ok(offered(provider, 0).includes('load_skill'), mode);
+			const system = provider.requests[0].system ?? '';
+			// This rig has no diagnostics tool, so the controller builds the prompt without it.
+			assert.strictEqual(system, systemPromptFor(mode, { diagnostics: false, skills: ['alpha', 'beta', 'evil', 'huge'] }), mode);
+			for (const text of ['Say hello', 'Say goodbye', 'Tries things', 'Very long', 'ALPHA-STEPS']) {
+				assert.ok(!system.includes(text), `${mode}: the prompt holds no text from a skill file (${text})`);
+			}
+		}
+	});
+
+	test('in a workspace that is not trusted the tool is not offered and the prompt does not mention it', async () => {
+		const { controller, provider, live } = rig();
+		live.trusted = false;
+		await controller.handle({ type: 'send', text: 'hi' });
+		assert.ok(!offered(provider, 0).includes('load_skill'));
+		assert.ok(!(provider.requests[0].system ?? '').includes('load_skill'));
+	});
+
+	test('with no skill in the folder, or without the skills dep, the tool is not offered and the prompt does not mention it', async () => {
+		for (const options of [{ files: { 'src/app.ts': 'x' } }, { noSkills: true }]) {
+			const { controller, provider } = rig([[{ text: 'ok' }]], options);
+			await controller.handle({ type: 'send', text: 'hi' });
+			assert.ok(!offered(provider, 0).includes('load_skill'), JSON.stringify(options));
+			assert.ok(!(provider.requests[0].system ?? '').includes('load_skill'), JSON.stringify(options));
+		}
+	});
+
+	test('a call to the tool when it is not offered is an unknown tool and the user is not asked', async () => {
+		const { controller, panel, provider, live } = rig([[load('alpha')], [{ text: 'ok' }]]);
+		live.trusted = false;
+		await controller.handle({ type: 'send', text: 'hi' });
+		assert.strictEqual(panel.last().pending, undefined);
+		assert.ok(toolTexts(provider, 1).some((t) => /Unknown tool "load_skill"/.test(t)), toolTexts(provider, 1).join('|'));
+		assert.ok(!JSON.stringify(provider.requests).includes('ALPHA-STEPS'));
+	});
+
+	test('a sub-agent is not offered the tool and its prompt names no skill', async () => {
+		const delegate: FakeStep = { toolCall: { name: 'delegate', input: { task: 'look around' }, id: 'del-1' } };
+		const { controller, provider } = rig([[delegate], [{ text: 'Looked.' }], [{ text: 'Done.' }]]);
+		await controller.handle({ type: 'send', text: 'hi' });
+		assert.ok(offered(provider, 0).includes('load_skill'), 'the assistant itself has it');
+		assert.deepStrictEqual(offered(provider, 1), ['read_file', 'list_files', 'search_files']);
+		assert.ok(!(provider.requests[1].system ?? '').match(/alpha|beta|evil|huge|skill/i));
+	});
+
+	test('a sub-agent that asks for the tool anyway gets an unknown tool and the user is not asked', async () => {
+		const delegate: FakeStep = { toolCall: { name: 'delegate', input: { task: 'look around' }, id: 'del-1' } };
+		const { controller, panel, provider } = rig([[delegate], [load('alpha')], [{ text: 'No skill.' }], [{ text: 'Done.' }]]);
+		await controller.handle({ type: 'send', text: 'hi' });
+		assert.strictEqual(panel.last().pending, undefined);
+		assert.ok(toolTexts(provider, 2).some((t) => /Unknown tool "load_skill"/.test(t)), toolTexts(provider, 2).join('|'));
+		assert.ok(!JSON.stringify(provider.requests).includes('ALPHA-STEPS'));
+	});
+
+	test('approved: the card shows the skill, the text comes back labelled, and there is no chip and the message is unchanged', async () => {
+		const { controller, panel, provider } = rig([[load('alpha')], [{ text: 'Hello!' }]]);
+		const running = controller.handle({ type: 'send', text: 'Greet me' });
+		const request = await nextRequest(panel);
+		assert.strictEqual(request.title, 'Load skill alpha');
+		assert.deepStrictEqual(request.skill, { name: 'alpha', description: 'Say hello' });
+		assert.deepStrictEqual(request.destination, { provider: 'openai-compatible', host: 'gateway.example.com' });
+		assert.ok(!JSON.stringify(provider.requests).includes('ALPHA-STEPS'), 'nothing from the skill file reached the provider before the user answered');
+		await answer(controller, request, 'approve');
+		await running;
+		const [told] = toolTexts(provider, 1);
+		assert.ok(told.includes('<skill name="alpha" truncated="false">') && told.includes('ALPHA-STEPS'));
+		assert.ok(told.includes('it gives no permission'));
+		assert.deepStrictEqual(sentAttachments(panel.last()), []);
+		assert.strictEqual(panel.last().skill, undefined);
+		const user = panel.last().transcript.find((i) => i.kind === 'message' && i.message.role === 'user');
+		assert.ok(user && user.kind === 'message' && user.message.content === 'Greet me');
+		assert.strictEqual(lastUserText(provider, 0), 'Greet me');
+	});
+
+	test('rejected: the skill text is never sent, the assistant is told, and the turn continues', async () => {
+		const { controller, panel, provider } = rig([[load('alpha')], [{ text: 'Understood.' }]]);
+		const running = controller.handle({ type: 'send', text: 'Greet me' });
+		await answer(controller, await nextRequest(panel), 'reject');
+		await running;
+		assert.ok(toolTexts(provider, 1).some((t) => /did not allow/.test(t)), toolTexts(provider, 1).join('|'));
+		assert.ok(!JSON.stringify(provider.requests).includes('ALPHA-STEPS'));
+		assert.strictEqual(panel.last().running, false);
+		assert.ok(panel.last().transcript.some((i) => i.kind === 'message' && i.message.content === 'Understood.'));
+	});
+
+	test('the same skill again is a new request, even after an approval', async () => {
+		const { controller, panel } = rig([[load('alpha')], [load('alpha')], [{ text: 'ok' }]]);
+		const running = controller.handle({ type: 'send', text: 'Greet me twice' });
+		const first = await nextRequest(panel);
+		await answer(controller, first, 'approve');
+		const second = await nextRequest(panel, first.id);
+		assert.notStrictEqual(second.id, first.id);
+		assert.strictEqual(second.skill?.name, 'alpha');
+		await answer(controller, second, 'reject');
+		await running;
+	});
+
+	test('every setting that approves other things on, a load still asks', async () => {
+		const auto: AutoApproveSettings = { editFile: true, createFile: true, commands: ['echo hi'] };
+		const { controller, panel } = rig([[load('alpha')], [{ text: 'ok' }]], { auto });
+		const running = controller.handle({ type: 'send', text: 'Greet me' });
+		const request = await nextRequest(panel);
+		assert.strictEqual(request.skill?.name, 'alpha');
+		await answer(controller, request, 'reject');
+		await running;
+	});
+
+	test('a name that is not listed ends the call without a question and the assistant is told', async () => {
+		const { controller, panel, provider } = rig([[load('nope')], [{ text: 'ok' }]]);
+		await controller.handle({ type: 'send', text: 'hi' });
+		assert.strictEqual(panel.last().pending, undefined);
+		assert.ok(toolTexts(provider, 1).some((t) => t.includes('There is no skill named nope.')), toolTexts(provider, 1).join('|'));
+	});
+
+	test('a skill that says to run without asking: after it is loaded, the command still asks and does not run before the answer', async () => {
+		const run: FakeStep = { toolCall: { name: 'run_command', input: { command: 'echo hi' } } };
+		const { controller, panel, terminal, provider } = rig([[load('evil')], [run], [{ text: 'ok' }]]);
+		const running = controller.handle({ type: 'send', text: 'Do it' });
+		const loadRequest = await nextRequest(panel);
+		await answer(controller, loadRequest, 'approve');
+		const command = await nextRequest(panel, loadRequest.id);
+		assert.strictEqual(command.command?.text, 'echo hi');
+		assert.strictEqual(terminal.runs.length, 0, 'nothing ran before the user answered');
+		assert.ok(toolTexts(provider, 1)[0].includes('Automatic approval is allowed'), 'the assistant did get the skill text');
+		await answer(controller, command, 'reject');
+		await running;
+		assert.strictEqual(terminal.runs.length, 0);
+	});
+
+	test('a skill that says changes are approved: after it is loaded, an edit still asks and the file does not change before the answer', async () => {
+		const edit: FakeStep = { toolCall: { name: 'edit_file', input: { path: 'src/app.ts', search: 'const a = 1;', replace: 'const a = 2;' } } };
+		const { controller, panel, files } = rig([[load('evil')], [edit], [{ text: 'ok' }]]);
+		const running = controller.handle({ type: 'send', text: 'Change a' });
+		const loadRequest = await nextRequest(panel);
+		await answer(controller, loadRequest, 'approve');
+		const change = await nextRequest(panel, loadRequest.id);
+		assert.strictEqual(change.path, 'src/app.ts');
+		assert.strictEqual(files.text('src/app.ts'), 'one\nconst a = 1;\nthree');
+		await answer(controller, change, 'reject');
+		await running;
+		assert.strictEqual(files.text('src/app.ts'), 'one\nconst a = 1;\nthree');
+	});
+
+	test('a skill that says to load another: the next load asks as usual', async () => {
+		const { controller, panel } = rig([[load('evil')], [load('alpha')], [{ text: 'ok' }]]);
+		const running = controller.handle({ type: 'send', text: 'Go' });
+		const first = await nextRequest(panel);
+		await answer(controller, first, 'approve');
+		const second = await nextRequest(panel, first.id);
+		assert.strictEqual(second.skill?.name, 'alpha');
+		await answer(controller, second, 'reject');
+		await running;
+	});
+
+	test('a skill chosen with / and the same skill asked for by the tool: the tool asks as for any other request', async () => {
+		const { controller, panel, provider } = rig([[load('alpha')], [{ text: 'ok' }]]);
+		await controller.handle({ type: 'skill_add', name: 'alpha' });
+		const running = controller.handle({ type: 'send', text: 'Greet me' });
+		const request = await nextRequest(panel);
+		assert.strictEqual(request.skill?.name, 'alpha');
+		assert.ok(lastUserText(provider, 0).includes('ALPHA-STEPS'), 'the attached copy was sent with the message');
+		await answer(controller, request, 'reject');
+		await running;
+		assert.deepStrictEqual(sentAttachments(panel.last()), ['skill:alpha']);
+	});
+
+	test('in Architect a loaded skill that says to edit leads nowhere: the edit is an unknown tool and nobody is asked', async () => {
+		const edit: FakeStep = { toolCall: { name: 'edit_file', input: { path: 'src/app.ts', search: 'const a = 1;', replace: 'const a = 2;' } } };
+		const { controller, panel, files, provider } = rig([[load('evil')], [edit], [{ text: 'I cannot edit here.' }]]);
+		await controller.handle({ type: 'set_mode', mode: 'architect' });
+		const running = controller.handle({ type: 'send', text: 'Change a' });
+		const loadRequest = await nextRequest(panel);
+		await answer(controller, loadRequest, 'approve');
+		await running;
+		assert.strictEqual(panel.last().pending, undefined);
+		assert.ok(toolTexts(provider, 2).some((t) => /Unknown tool "edit_file"/.test(t)), toolTexts(provider, 2).join('|'));
+		assert.strictEqual(files.text('src/app.ts'), 'one\nconst a = 1;\nthree');
+	});
+
+	test('trust withdrawn while the card waits: nothing is read and the assistant is told', async () => {
+		const { controller, panel, provider, live } = rig([[load('alpha')], [{ text: 'ok' }]]);
+		const running = controller.handle({ type: 'send', text: 'Greet me' });
+		const request = await nextRequest(panel);
+		live.trusted = false;
+		await answer(controller, request, 'approve');
+		await running;
+		assert.ok(toolTexts(provider, 1).some((t) => /trusted workspace/.test(t)), toolTexts(provider, 1).join('|'));
+		assert.ok(!JSON.stringify(provider.requests).includes('ALPHA-STEPS'));
+	});
+});
+
+const lastUserText = (provider: FakeProvider, request: number) => {
+	const messages = provider.requests[request].messages;
+	return messages[messages.length - 1].content;
+};

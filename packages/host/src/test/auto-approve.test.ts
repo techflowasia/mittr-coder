@@ -15,6 +15,14 @@ const edit = (path = 'src/a.ts'): ApprovalRequest => ({ id: 'r', callId: 'c', ki
 const create = (path = 'src/new.ts'): ApprovalRequest => ({ id: 'r', callId: 'c', kind: 'create_file', risk: 'write', summary: `Create ${path}`, path, change: 'create' });
 const command = (text: string): ApprovalRequest => ({ id: 'r', callId: 'c', kind: 'run_command', risk: 'exec', summary: `Run: ${text}`, command: { text, timeoutSeconds: 60 } });
 const secret = (path = '.env'): ApprovalRequest => ({ id: 'r', callId: 'c', kind: 'secret_read', risk: 'read', summary: `Read ${path}`, path });
+const skillLoad = (name = 'openspec-propose'): ApprovalRequest => ({
+	id: 'r',
+	callId: 'c',
+	kind: 'skill_load',
+	risk: 'read',
+	summary: `Load skill ${name}`,
+	skill: { name, description: 'Propose a change' },
+});
 
 function policy(settings: Partial<AutoApproveSettings> = {}, trusted = true) {
 	const state = { settings: { ...AUTO_APPROVE_OFF, ...settings }, trusted };
@@ -110,6 +118,29 @@ suite('AutoApprovePolicy', () => {
 		assert.strictEqual(p.decide({ ...edit(), kind: 'something_new' as unknown as 'edit_file' }), 'ask');
 	});
 
+	test('loading a skill asks with every setting on, paused or not, and whether or not the same skill is listed in a command entry', () => {
+		const { policy: p } = policy({ editFile: true, createFile: true, commands: ['npm test', 'Load skill openspec-propose', 'openspec-propose'] });
+		assert.strictEqual(p.decide(skillLoad()), 'ask');
+		assert.strictEqual(p.decide(skillLoad('anything-else')), 'ask');
+		p.paused = true;
+		assert.strictEqual(p.decide(skillLoad()), 'ask');
+		p.paused = false;
+		assert.strictEqual(p.decide(skillLoad()), 'ask');
+		assert.deepStrictEqual(p.kinds(), ['edit_file', 'create_file', 'commands'], 'a skill load is not among the kinds the settings approve');
+	});
+
+	test('a skill load never counts toward the limit: 3 loads, then 20 edits are all approved automatically and the 21st asks', () => {
+		const { policy: p } = policy({ editFile: true });
+		for (let i = 0; i < 3; i++) {
+			assert.strictEqual(p.decide(skillLoad()), 'ask');
+		}
+		for (let i = 0; i < AUTO_APPROVE_MESSAGE_LIMIT; i++) {
+			assert.strictEqual(p.decide(edit(`src/f${i}.ts`)), 'auto', `edit ${i + 1}`);
+		}
+		assert.strictEqual(p.decide(edit('src/last.ts')), 'ask');
+		assert.strictEqual(p.takeCapNotice(), true, 'the limit, not the loads, stopped it');
+	});
+
 	test('an untrusted workspace asks for everything and shows no kinds', () => {
 		const { policy: p } = policy({ editFile: true, createFile: true, commands: ['npm test'] }, false);
 		for (const request of [edit(), create(), command('npm test')]) {
@@ -203,6 +234,14 @@ suite('AutoApprovingPort', () => {
 	test('a request that asks goes to the queue unchanged, and its answer is the user\'s', async () => {
 		const { port, asked, marked } = rig({ editFile: true });
 		const request = command('npm test');
+		assert.strictEqual(await port.request(request, live()), 'reject');
+		assert.deepStrictEqual(asked, [request]);
+		assert.deepStrictEqual(marked, []);
+	});
+
+	test('a skill load goes to the queue unchanged and is never marked as automatic, with everything on', async () => {
+		const { port, asked, marked } = rig({ editFile: true, createFile: true, commands: ['npm test'] });
+		const request = skillLoad();
 		assert.strictEqual(await port.request(request, live()), 'reject');
 		assert.deepStrictEqual(asked, [request]);
 		assert.deepStrictEqual(marked, []);
