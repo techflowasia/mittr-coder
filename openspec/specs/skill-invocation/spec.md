@@ -1,7 +1,7 @@
 # skill-invocation Specification
 
 ## Purpose
-Lets the user hand the assistant one of the workspace's shared skills by choosing it with `/` in the message box, attaching its text as labelled reference material for that one message, with the host checking every request itself and the skill never approving anything.
+Lets the assistant use the workspace's shared skills in two ways: the user chooses one with `/` in the message box and its text goes with that one message, or the assistant asks to load one with a tool and the user approves each load. Either way the text arrives as labelled reference material, the host checks every request itself, and a skill never approves anything.
 
 ## Requirements
 
