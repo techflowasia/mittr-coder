@@ -6,6 +6,27 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-11-21
+
+Skills: the assistant can now use the workspace's shared skills, either one you choose or one it asks to load.
+
+### Added
+
+- **Attach a skill with `/`.** Type `/` as the first character of the message box and pick a skill from the workspace's `.agents/skills/` folder. Its `SKILL.md` goes with that one message as labelled text from the workspace, which the assistant may follow. One skill per message, up to 30,000 characters. In the terminal, use `/skill` (list) and `/skill NAME`; the browser page has the same picker.
+- **The assistant can ask to load a skill itself.** When a skill fits the task, the assistant can ask to load it, and **every load asks you first**: the card shows the skill's name, its one-line description from the skill file, and where the text would go. There is no auto-approve and no "always allow" for it. The assistant is told the skill names only, never their descriptions. It works in Code, Architect and Debug mode, not for sub-agents. In one-shot `mittr -p` the request is refused, because nobody can approve it.
+- Twelve OpenSpec workflow skills under `.agents/skills/` in this repository (`.claude/skills/` links to them). They are repository files and are not part of the vsix.
+
+### Safety
+
+- **A skill never approves anything.** Every edit, command, secret-file read and further skill load that a skill leads to asks you as usual, and your auto-approve settings are unchanged.
+- Skills are read only from `.agents/skills/` and only in a trusted workspace. The host checks the name against its own list and the real path of the file; a link that leaves the workspace is refused.
+
+### Known limits
+
+- Files next to `SKILL.md` and the `allowed-tools` field are not supported (ignored).
+- Checked by automated tests only: a fake model that always calls the tool, the real terminal command, and a headless Chrome. **Not checked:** a real model deciding by itself when to load a skill, and the load card inside a real VS Code window.
+- Skill folders are linked on macOS and Linux; checking out the links on Windows was not tried.
+
 ## [0.8.0] - 2026-11-18
 
 The chat moves to the Secondary Side Bar, beside other AI chats such as Claude Code.
