@@ -2,7 +2,7 @@
 
 ## Why
 
-Staff sign in with Microsoft (Entra ID / AD) and use models through the Mittr gateway, which issues its own desktop tokens (`docs/desktop-sign-in-api.md`). Today the extension needs a personal API key per provider, so a shared key has to be copied onto each laptop, and the platform cannot apply per-person entitlement or quota. Signing in removes the key from the laptop and lets the gateway decide who may use which model.
+Staff sign in with Microsoft (Entra ID / AD) and use models through the Mittr gateway, which issues its own desktop tokens (`docs/sign-in-api.md`). Today the extension needs a personal API key per provider, so a shared key has to be copied onto each laptop, and the platform cannot apply per-person entitlement or quota. Signing in removes the key from the laptop and lets the gateway decide who may use which model.
 
 ## What Changes
 

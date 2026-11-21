@@ -2,7 +2,7 @@
 
 ## Context
 
-The Mittr API signs a person in with Microsoft itself and then issues opaque desktop tokens. It accepts no Entra token directly. Access tokens last one hour, refresh tokens thirty days and are rotated on every refresh. Presenting an old refresh token again after a 30-second grace revokes the whole session. The gateway speaks OpenAI Chat Completions, so the existing adapter can be reused. See `docs/desktop-sign-in-api.md`.
+The Mittr API signs a person in with Microsoft itself and then issues opaque desktop tokens. It accepts no Entra token directly. Access tokens last one hour, refresh tokens thirty days and are rotated on every refresh. Presenting an old refresh token again after a 30-second grace revokes the whole session. The gateway speaks OpenAI Chat Completions, so the existing adapter can be reused. See `docs/sign-in-api.md`.
 
 ## Decisions
 
