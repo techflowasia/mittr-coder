@@ -1,9 +1,14 @@
+import { createHash } from 'crypto';
 import type { HostToWebview, KeyProviderId, PanelState } from '@mittr/protocol';
 import type { FilesPort } from '../history-store';
 import type {
+	BrowserPort,
+	ClockPort,
+	CryptoPort,
 	EditorPort,
 	EditorSnapshot,
 	KeyPromptPort,
+	LockPort,
 	PanelPort,
 	SecretsPort,
 	SetupActionsPort,
@@ -98,6 +103,73 @@ export class FakeSetup implements SetupActionsPort {
 	}
 	async openSettings(setting?: string): Promise<void> {
 		this.calls.push(`openSettings:${setting}`);
+	}
+}
+
+/** A clock the test moves by hand. `sleep` moves it forward and resolves at once. */
+export class FakeClock implements ClockPort {
+	constructor(public time = 1_700_000_000_000) {}
+	now(): number {
+		return this.time;
+	}
+	advance(ms: number): void {
+		this.time += ms;
+	}
+	async sleep(ms: number): Promise<void> {
+		this.time += ms;
+	}
+}
+
+/** Predictable "random" values (a counter) and a real SHA-256, so a test can check the challenge against the verifier. */
+export class FakeCrypto implements CryptoPort {
+	/** Every value returned by `randomHex`, in order. */
+	readonly verifiers: string[] = [];
+	randomHex(length: number): string {
+		const value = String(this.verifiers.length + 1).padStart(length * 2, '0');
+		this.verifiers.push(value);
+		return value;
+	}
+	sha256Base64Url(text: string): string {
+		return createHash('sha256').update(text).digest('base64url');
+	}
+}
+
+/**
+ * A lock for one process. `beforeGrant` runs while the caller waits for the lock, so a test can model another window
+ * that refreshed in the meantime. `timeOut` makes the next `acquire` give up, as when another window holds the lock.
+ */
+export class FakeLock implements LockPort {
+	held = false;
+	acquisitions = 0;
+	releases = 0;
+	timeOut = false;
+	beforeGrant: (() => Promise<void> | void) | undefined;
+	readonly options: Array<{ timeoutMs: number; staleAfterMs: number }> = [];
+	async acquire(options: { timeoutMs: number; staleAfterMs: number }): Promise<(() => Promise<void>) | undefined> {
+		this.options.push(options);
+		if (this.timeOut) {
+			return undefined;
+		}
+		await this.beforeGrant?.();
+		if (this.held) {
+			throw new Error('the lock was taken twice');
+		}
+		this.held = true;
+		this.acquisitions++;
+		return async () => {
+			this.held = false;
+			this.releases++;
+		};
+	}
+}
+
+/** Records the addresses it was asked to open. `result` is what `open` answers. */
+export class FakeBrowser implements BrowserPort {
+	readonly opened: string[] = [];
+	result = true;
+	async open(url: string): Promise<boolean> {
+		this.opened.push(url);
+		return this.result;
 	}
 }
 

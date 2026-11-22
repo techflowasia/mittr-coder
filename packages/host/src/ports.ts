@@ -53,6 +53,35 @@ export interface LogPort {
 	info(message: string): void;
 }
 
+/** Random bytes and SHA-256 for PKCE. The host supplies a cryptographically secure source. */
+export interface CryptoPort {
+	/** `length` random bytes as lowercase hex (two characters per byte). */
+	randomHex(length: number): string;
+	/** SHA-256 of the text as unpadded base64url. */
+	sha256Base64Url(text: string): string;
+}
+
+/** Time in epoch milliseconds, and a wait that tests can control. */
+export interface ClockPort {
+	now(): number;
+	/** Resolves after about `ms` milliseconds. */
+	sleep(ms: number): Promise<void>;
+}
+
+/**
+ * A lock shared by every editor window of the same user, so that only one window uses a rotated refresh token.
+ * `acquire` waits for the lock for at most `timeoutMs`; a lock older than `staleAfterMs` (left behind by a window
+ * that closed) is taken over. It returns a release function, or `undefined` when the lock could not be taken in time.
+ */
+export interface LockPort {
+	acquire(options: { timeoutMs: number; staleAfterMs: number }): Promise<(() => Promise<void>) | undefined>;
+}
+
+/** Opens an address in the system browser. Resolves to whether the browser was opened. */
+export interface BrowserPort {
+	open(url: string): Promise<boolean>;
+}
+
 /** The workspace's files for the `@` picker: workspace-relative paths with `/`, and whether the list may be incomplete. */
 export interface FileListPort {
 	list(): Promise<{ paths: string[]; incomplete: boolean }>;

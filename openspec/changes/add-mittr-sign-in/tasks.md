@@ -14,11 +14,11 @@ Run `pnpm run compile` and `pnpm test` before marking a task complete. Use fakes
 - [x] 2.5 Tests: every scenario of the `llm-providers` delta (per-request credential, renew once, second 401, renewal refused, quota code with a status other than 429, quota in a stream frame, entitlement code, token that changed is not echoed, `length`).
 
 ## 3. Host ports and session
-- [ ] 3.1 Add ports in `packages/host/src/ports.ts`: random bytes and SHA-256, a cross-window lock, opening an address in the browser, and a clock. No Node built-ins outside `src/node`. Verify: `layering.test.ts` passes and test helpers provide a fake for each new port.
-- [ ] 3.2 `MittrSession`: start sign-in (PKCE, ten-minute pending state, newer attempt replaces older), complete it from a callback, exchange, store, refresh before 60 seconds remain, one refresh in flight, lock plus re-read before refresh, 401 clears the session, network error keeps it, sign out.
-- [ ] 3.3 Tests with a fake clock, fake `fetch`, fake secrets and a fake lock: all scenarios of `mittr-sign-in` (success, late callback, no code, no pending, rejected exchange, replaced attempt, near expiry, another window refreshed, concurrent requests, network error, refresh 401, stale lock, sign out).
-- [ ] 3.4 Environment addresses as constants (`prod`, `dev`, `local`); test that the token is only ever sent to the chosen one and that other providers never receive it.
-- [ ] 3.5 Catalog loader: load after sign-in, keep the last list on failure, reload on `agent_not_granted`. Tests for choose, withdrawn, failure and empty.
+- [x] 3.1 Add ports in `packages/host/src/ports.ts`: random bytes and SHA-256, a cross-window lock, opening an address in the browser, and a clock. No Node built-ins outside `src/node`. Verify: `layering.test.ts` passes and test helpers provide a fake for each new port.
+- [x] 3.2 `MittrSession`: start sign-in (PKCE, ten-minute pending state, newer attempt replaces older), complete it from a callback, exchange, store, refresh before 60 seconds remain, one refresh in flight, lock plus re-read before refresh, 401 clears the session, network error keeps it, sign out.
+- [x] 3.3 Tests with a fake clock, fake `fetch`, fake secrets and a fake lock: all scenarios of `mittr-sign-in` (success, late callback, no code, no pending, rejected exchange, replaced attempt, near expiry, another window refreshed, concurrent requests, network error, refresh 401, stale lock, sign out).
+- [x] 3.4 Environment addresses as constants (`prod`, `dev`, `local`); test that the token is only ever sent to the chosen one and that other providers never receive it.
+- [x] 3.5 Catalog loader: load after sign-in, keep the last list on failure, reload on `agent_not_granted`. Tests for choose, withdrawn, failure and empty.
 
 ## 4. Host wiring
 - [ ] 4.1 `provider-factory.ts`: a `mittr` branch building the OpenAI-compatible adapter at `<origin>/v1` with the token function and `onUnauthorized`; return `not_signed_in` with no session. Never fall back to another provider's key.

@@ -20,9 +20,11 @@ export interface OpenAICompatibleProviderOptions {
 	apiKey?: string | (() => string | undefined | Promise<string | undefined>);
 	/**
 	 * Called once when a request is answered with HTTP 401. Return true after renewing the credential and the request is
-	 * sent once more; return false and the 401 is reported. A second 401 is always reported.
+	 * sent once more; return false and the 401 is reported. A second 401 is always reported. It is given the credential
+	 * the refused request carried (undefined when none was sent), so the caller can tell whether it was renewed already.
+	 * It may throw a `ProviderError` (for example a network error while renewing), which is reported instead of the 401.
 	 */
-	onUnauthorized?: () => Promise<boolean>;
+	onUnauthorized?: (rejectedCredential: string | undefined) => Promise<boolean>;
 	fetch?: FetchFn;
 }
 
@@ -127,7 +129,7 @@ export function createOpenAICompatibleProvider(options: OpenAICompatibleProvider
 						break;
 					}
 					const failure = await errorFromResponse(response, 'OpenAI-compatible server', used);
-					if (response.status === 401 && attempt === 0 && options.onUnauthorized && (await options.onUnauthorized())) {
+					if (response.status === 401 && attempt === 0 && options.onUnauthorized && (await options.onUnauthorized(credential))) {
 						continue;
 					}
 					throw failure;

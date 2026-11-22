@@ -480,10 +480,12 @@ test('a 401 is renewed once and the request is sent again with the new credentia
 	const { fetch, calls } = sequenceFetch([unauthorized, ok]);
 	let token = 'old-token';
 	let renewals = 0;
+	const rejected: Array<string | undefined> = [];
 	const p = createOpenAICompatibleProvider({
 		baseUrl: BASE,
 		apiKey: () => token,
-		onUnauthorized: async () => {
+		onUnauthorized: async (credential) => {
+			rejected.push(credential);
 			renewals++;
 			token = 'new-token';
 			return true;
@@ -493,10 +495,27 @@ test('a 401 is renewed once and the request is sent again with the new credentia
 	});
 	assert.deepStrictEqual(await collect(p.stream(request, signal())), [{ type: 'text', text: 'hi' }, { type: 'done' }]);
 	assert.strictEqual(renewals, 1);
+	assert.deepStrictEqual(rejected, ['old-token']);
 	assert.deepStrictEqual(
 		calls.map((c) => c.authorization),
 		['Bearer old-token', 'Bearer new-token']
 	);
+});
+
+test('a renewal that throws a ProviderError is reported instead of the 401', async () => {
+	const { fetch, calls } = sequenceFetch([unauthorized, ok]);
+	const p = createOpenAICompatibleProvider({
+		baseUrl: BASE,
+		apiKey: 'tok',
+		onUnauthorized: async () => {
+			throw new ProviderError('network', 'Could not reach Mittr to renew the sign-in.');
+		},
+		fetch,
+		env: {},
+	});
+	const error = await failure(p.stream(request, signal()));
+	assert.strictEqual(error.category, 'network');
+	assert.strictEqual(calls.length, 1);
 });
 
 test('a second 401 is reported as authentication and is not renewed again', async () => {
