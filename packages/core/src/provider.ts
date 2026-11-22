@@ -19,7 +19,8 @@ export type LLMChunk =
 	| { type: 'text'; text: string }
 	/** A complete call: adapters assemble streamed fragments first. `call.input` is undefined when it could not be read. */
 	| { type: 'tool_call'; call: ToolCall }
-	| { type: 'done' };
+	/** `truncated` is set only when the server ended the reply at its output limit (finish reason `length`). */
+	| { type: 'done'; truncated?: true };
 
 /** Provider-neutral LLM interface. Agent code never touches a vendor SDK. */
 export interface LLMProvider {

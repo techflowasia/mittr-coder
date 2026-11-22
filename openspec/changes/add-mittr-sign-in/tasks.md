@@ -7,11 +7,11 @@ Run `pnpm run compile` and `pnpm test` before marking a task complete. Use fakes
 - [x] 1.2 Test: `parseWebviewMessage` accepts the new messages and ignores malformed ones; status carries no token field.
 
 ## 2. Core adapter
-- [ ] 2.1 `openai-compatible.ts`: accept `apiKey` as a string or a function returning the current value, asked for on every request; add an optional `onUnauthorized` that is asked once on HTTP 401 before one repeat.
-- [ ] 2.2 `providers/http.ts` and the adapter: read `error.code` from the body and from a stream frame; map `llm_quota_exhausted` to rate limit, `desktop_entitlement_required` to authentication; keep the code on the error; honour `retry-after`.
-- [ ] 2.3 Report a reply that ends with finish reason `length` to the caller, still yielding the text and one done marker.
-- [ ] 2.4 Clean the credential used by each request from its errors, including one that changed during the turn.
-- [ ] 2.5 Tests: every scenario of the `llm-providers` delta (per-request credential, renew once, second 401, renewal refused, quota code with a status other than 429, quota in a stream frame, entitlement code, token that changed is not echoed, `length`).
+- [x] 2.1 `openai-compatible.ts`: accept `apiKey` as a string or a function returning the current value, asked for on every request; add an optional `onUnauthorized` that is asked once on HTTP 401 before one repeat.
+- [x] 2.2 `providers/http.ts` and the adapter: read `error.code` from the body and from a stream frame; map `llm_quota_exhausted` to rate limit, `desktop_entitlement_required` to authentication; keep the code on the error; honour `retry-after`.
+- [x] 2.3 Report a reply that ends with finish reason `length` to the caller, still yielding the text and one done marker.
+- [x] 2.4 Clean the credential used by each request from its errors, including one that changed during the turn.
+- [x] 2.5 Tests: every scenario of the `llm-providers` delta (per-request credential, renew once, second 401, renewal refused, quota code with a status other than 429, quota in a stream frame, entitlement code, token that changed is not echoed, `length`).
 
 ## 3. Host ports and session
 - [ ] 3.1 Add ports in `packages/host/src/ports.ts`: random bytes and SHA-256, a cross-window lock, opening an address in the browser, and a clock. No Node built-ins outside `src/node`. Verify: `layering.test.ts` passes and test helpers provide a fake for each new port.
