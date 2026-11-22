@@ -4,6 +4,7 @@ import type { Destination, DiffLine, DiffView, PendingRequest } from '@mittr/pro
 const PROVIDER_LABEL: Record<Destination['provider'], string> = {
 	anthropic: 'Anthropic',
 	'openai-compatible': 'an OpenAI-compatible server',
+	mittr: 'Mittr',
 };
 
 export interface PendingCardProps {

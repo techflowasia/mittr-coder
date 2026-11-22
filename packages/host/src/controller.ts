@@ -10,6 +10,7 @@ import {
 	isProviderId,
 	type ModeId,
 	parseWebviewMessage,
+	usesApiKey,
 	type AgentEvent,
 	type HistoryMessage,
 	type PanelState,
@@ -232,6 +233,10 @@ export class ChatController {
 				return;
 			case 'fix_setup':
 				await this.fixSetup(message);
+				return;
+			case 'sign_in':
+			case 'sign_out':
+				// Wired to the Mittr session in task 4 of add-mittr-sign-in. Until then they change nothing.
 				return;
 			case 'history_show':
 				this.historyOpen = true;
@@ -781,7 +786,8 @@ export class ChatController {
 
 	private async fixSetup(message: Extract<WebviewToHost, { type: 'fix_setup' }>): Promise<void> {
 		if (message.action === 'set_key') {
-			await this.deps.setup.setKey(message.provider ?? this.provider);
+			// `mittr` has no key, so with no provider named the user picks one from the key providers.
+			await this.deps.setup.setKey(message.provider ?? (usesApiKey(this.provider) ? this.provider : undefined));
 		} else {
 			const issue = this.setupIssue;
 			await this.deps.setup.openSettings(issue?.kind === 'missing_base_url' ? issue.setting : undefined);

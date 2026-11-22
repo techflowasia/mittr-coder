@@ -1,7 +1,7 @@
 import * as path from 'path';
 import * as vscode from 'vscode';
 import { createCommandTool, createEditTools } from '@mittr/core';
-import type { HostToWebview, ProviderId } from '@mittr/protocol';
+import type { HostToWebview, KeyProviderId } from '@mittr/protocol';
 import { WAITING_MESSAGE, shouldNotify, waitingBadge } from './attention';
 import { ForwardingPort, type ViewTarget } from './forwarding-port';
 import {
@@ -125,7 +125,7 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
 			// where that storage is a real folder on disk.
 			history: historyDeps(context, workspaceRoot),
 			editor,
-			setup: setupActions(async (provider?: ProviderId) => {
+			setup: setupActions(async (provider?: KeyProviderId) => {
 				await runSetKeyFlow(keys, keyPrompt, provider);
 			}),
 			tools: createWorkspaceTools(files, diagnosticsAdapter(workspaceRoot)),

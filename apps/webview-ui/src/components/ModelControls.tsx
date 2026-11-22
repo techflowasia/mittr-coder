@@ -4,6 +4,7 @@ import { PROVIDER_IDS, type ProviderId } from '@mittr/protocol';
 const PROVIDER_LABEL: Record<ProviderId, string> = {
 	anthropic: 'Anthropic',
 	'openai-compatible': 'OpenAI-compatible',
+	mittr: 'Mittr',
 };
 
 export interface ModelControlsProps {

@@ -85,6 +85,7 @@ export function App({ host }: { host: HostApi }) {
 				issue={state.setupIssue}
 				editorSetup={host.features.editorSetup}
 				onSetKey={(provider) => host.post({ type: 'fix_setup', action: 'set_key', provider })}
+				onSignIn={() => host.post({ type: 'sign_in' })}
 				onOpenSettings={() => host.post({ type: 'fix_setup', action: 'open_settings' })}
 			/>
 			<footer className="footer">

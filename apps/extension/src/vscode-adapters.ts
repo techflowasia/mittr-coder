@@ -1,7 +1,7 @@
 import * as path from 'path';
 import * as vscode from 'vscode';
 import { FileSystemError, type DiagnosticItem, type DiagnosticsPort } from '@mittr/core';
-import type { ProviderId } from '@mittr/protocol';
+import type { KeyProviderId } from '@mittr/protocol';
 import {
 	readAutoApproveSettings,
 	readMcpConfig,
@@ -105,7 +105,7 @@ export class EditorTracker implements EditorPort, vscode.Disposable {
 	}
 }
 
-const PROVIDER_LABELS: Array<{ label: string; id: ProviderId }> = [
+const PROVIDER_LABELS: Array<{ label: string; id: KeyProviderId }> = [
 	{ label: 'Anthropic', id: 'anthropic' },
 	{ label: 'OpenAI-compatible', id: 'openai-compatible' },
 ];
@@ -127,7 +127,7 @@ export const keyPrompt: KeyPromptPort = {
 	},
 };
 
-export function setupActions(setKey: (provider?: ProviderId) => Promise<void>): SetupActionsPort {
+export function setupActions(setKey: (provider?: KeyProviderId) => Promise<void>): SetupActionsPort {
 	return {
 		setKey,
 		openSettings: async (setting) => {

@@ -7,7 +7,7 @@ import {
 	type FetchFn,
 	type LLMProvider,
 } from '@mittr/core';
-import type { ProviderId, SetupIssue } from '@mittr/protocol';
+import type { KeyProviderId, ProviderId, SetupIssue } from '@mittr/protocol';
 import type { KeyStore } from './keys';
 import type { SettingsPort } from './ports';
 
@@ -23,7 +23,7 @@ export interface ProviderFactoryDeps {
 	env?: EnvLike;
 }
 
-export const BASE_URL_SETTING: Record<ProviderId, string> = {
+export const BASE_URL_SETTING: Record<KeyProviderId, string> = {
 	anthropic: 'mittrCoder.anthropic.baseUrl',
 	'openai-compatible': 'mittrCoder.openaiCompatible.baseUrl',
 };
@@ -42,6 +42,10 @@ export async function resolveProvider(
 	model: string,
 	deps: ProviderFactoryDeps
 ): Promise<ResolvedProvider> {
+	if (provider === 'mittr') {
+		// Replaced by the signed-in provider in task 4.1 of add-mittr-sign-in. Until then it is never built.
+		return { ok: false, error: 'Signing in to Mittr is not available yet.' };
+	}
 	const apiKey = await deps.keys.get(provider);
 	if (provider === 'anthropic' && !apiKey) {
 		return { ok: false, issue: { kind: 'missing_key', provider } };

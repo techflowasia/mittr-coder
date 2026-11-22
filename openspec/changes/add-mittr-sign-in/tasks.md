@@ -3,8 +3,8 @@
 Run `pnpm run compile` and `pnpm test` before marking a task complete. Use fakes for `LLMProvider`, `fetch` and the host ports. A task without its own "Verify" is verified by the test task of its group. Each group lands its own tests and docs.
 
 ## 1. Protocol
-- [ ] 1.1 Add `'mittr'` to `ProviderId` and `PROVIDER_IDS`; add the setup issue `not_signed_in`; add optional `signedIn` and `displayName` to `ProviderStatus`; add a webview message to start sign-in and one to sign out, with hand-written validators. Verify: `pnpm run compile` passes with every `Record<ProviderId, ...>` updated.
-- [ ] 1.2 Test: `parseWebviewMessage` accepts the new messages and ignores malformed ones; status carries no token field.
+- [x] 1.1 Add `'mittr'` to `ProviderId` and `PROVIDER_IDS`; add the setup issue `not_signed_in`; add optional `signedIn` and `displayName` to `ProviderStatus`; add a webview message to start sign-in and one to sign out, with hand-written validators. Verify: `pnpm run compile` passes with every `Record<ProviderId, ...>` updated.
+- [x] 1.2 Test: `parseWebviewMessage` accepts the new messages and ignores malformed ones; status carries no token field.
 
 ## 2. Core adapter
 - [ ] 2.1 `openai-compatible.ts`: accept `apiKey` as a string or a function returning the current value, asked for on every request; add an optional `onUnauthorized` that is asked once on HTTP 401 before one repeat.

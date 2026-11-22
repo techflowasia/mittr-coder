@@ -1,8 +1,8 @@
-import { PROVIDER_IDS, type ProviderId, type ProviderStatus } from '@mittr/protocol';
+import { KEY_PROVIDER_IDS, type KeyProviderId, type ProviderStatus } from '@mittr/protocol';
 import { redactSecret } from '@mittr/core';
 import type { KeyPromptPort, SecretsPort } from './ports';
 
-export function secretName(provider: ProviderId): string {
+export function secretName(provider: KeyProviderId): string {
 	return `mittr-coder.apiKey.${provider}`;
 }
 
@@ -10,29 +10,29 @@ export function secretName(provider: ProviderId): string {
 export class KeyStore {
 	constructor(private readonly secrets: SecretsPort) {}
 
-	async get(provider: ProviderId): Promise<string | undefined> {
+	async get(provider: KeyProviderId): Promise<string | undefined> {
 		const value = await this.secrets.get(secretName(provider));
 		return value?.trim() ? value : undefined;
 	}
 
-	async set(provider: ProviderId, key: string): Promise<void> {
+	async set(provider: KeyProviderId, key: string): Promise<void> {
 		await this.secrets.set(secretName(provider), key);
 	}
 
-	async clear(provider: ProviderId): Promise<void> {
+	async clear(provider: KeyProviderId): Promise<void> {
 		await this.secrets.delete(secretName(provider));
 	}
 
-	/** What the UI may know: whether a key exists for each provider. */
+	/** What the UI may know: whether a key exists for each provider that uses one. `mittr` has no key. */
 	async status(): Promise<ProviderStatus[]> {
 		return Promise.all(
-			PROVIDER_IDS.map(async (provider) => ({ provider, keyPresent: (await this.get(provider)) !== undefined }))
+			KEY_PROVIDER_IDS.map(async (provider) => ({ provider, keyPresent: (await this.get(provider)) !== undefined }))
 		);
 	}
 }
 
 /** Runs "Set API Key". Cancelling or entering nothing changes nothing. Returns whether a key was saved. */
-export async function runSetKeyFlow(store: KeyStore, ui: KeyPromptPort, provider?: ProviderId): Promise<boolean> {
+export async function runSetKeyFlow(store: KeyStore, ui: KeyPromptPort, provider?: KeyProviderId): Promise<boolean> {
 	const chosen = provider ?? (await ui.pickProvider());
 	if (!chosen) {
 		return false;
@@ -47,7 +47,7 @@ export async function runSetKeyFlow(store: KeyStore, ui: KeyPromptPort, provider
 }
 
 /** Runs "Clear API Key". Returns whether a provider was chosen. */
-export async function runClearKeyFlow(store: KeyStore, ui: KeyPromptPort, provider?: ProviderId): Promise<boolean> {
+export async function runClearKeyFlow(store: KeyStore, ui: KeyPromptPort, provider?: KeyProviderId): Promise<boolean> {
 	const chosen = provider ?? (await ui.pickProvider());
 	if (!chosen) {
 		return false;

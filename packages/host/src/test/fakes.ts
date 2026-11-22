@@ -1,4 +1,4 @@
-import type { HostToWebview, PanelState, ProviderId } from '@mittr/protocol';
+import type { HostToWebview, KeyProviderId, PanelState } from '@mittr/protocol';
 import type { FilesPort } from '../history-store';
 import type {
 	EditorPort,
@@ -74,15 +74,15 @@ export function fileSnapshot(overrides: Partial<EditorSnapshot> = {}): EditorSna
 
 export class FakePrompt implements KeyPromptPort {
 	readonly infos: string[] = [];
-	readonly asked: ProviderId[] = [];
+	readonly asked: KeyProviderId[] = [];
 	constructor(
-		private readonly picked: ProviderId | undefined,
+		private readonly picked: KeyProviderId | undefined,
 		private readonly typed: string | undefined
 	) {}
-	async pickProvider(): Promise<ProviderId | undefined> {
+	async pickProvider(): Promise<KeyProviderId | undefined> {
 		return this.picked;
 	}
-	async askKey(provider: ProviderId): Promise<string | undefined> {
+	async askKey(provider: KeyProviderId): Promise<string | undefined> {
 		this.asked.push(provider);
 		return this.typed;
 	}
@@ -93,7 +93,7 @@ export class FakePrompt implements KeyPromptPort {
 
 export class FakeSetup implements SetupActionsPort {
 	readonly calls: string[] = [];
-	async setKey(provider?: ProviderId): Promise<void> {
+	async setKey(provider?: KeyProviderId): Promise<void> {
 		this.calls.push(`setKey:${provider}`);
 	}
 	async openSettings(setting?: string): Promise<void> {

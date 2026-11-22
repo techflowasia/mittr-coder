@@ -1,4 +1,4 @@
-import type { HostToWebview, ProviderId } from '@mittr/protocol';
+import type { HostToWebview, KeyProviderId } from '@mittr/protocol';
 
 /** Host capabilities the chat logic needs. None of these import `vscode`, so the logic is testable with fakes. */
 
@@ -39,13 +39,13 @@ export interface EditorPort {
 
 /** Prompts the user. The key prompt must mask what is typed. */
 export interface KeyPromptPort {
-	pickProvider(): Promise<ProviderId | undefined>;
-	askKey(provider: ProviderId): Promise<string | undefined>;
+	pickProvider(): Promise<KeyProviderId | undefined>;
+	askKey(provider: KeyProviderId): Promise<string | undefined>;
 	info(message: string): void;
 }
 
 export interface SetupActionsPort {
-	setKey(provider?: ProviderId): Promise<void>;
+	setKey(provider?: KeyProviderId): Promise<void>;
 	openSettings(setting?: string): Promise<void>;
 }
 
