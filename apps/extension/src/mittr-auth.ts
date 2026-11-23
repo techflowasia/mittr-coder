@@ -52,6 +52,14 @@ export interface MittrWiring {
 	environment: () => MittrEnvironment;
 }
 
+let output: vscode.OutputChannel | undefined;
+
+/** The "Mittr Code" output channel, created on first use. Sign-in diagnostics go here, never a token or a code. */
+function log(message: string): void {
+	output ??= vscode.window.createOutputChannel('Mittr Code');
+	output.appendLine(`${new Date().toISOString()} ${message}`);
+}
+
 /** The sign-in for this window. All windows share the secret and one lock file in the global storage folder. */
 export function createMittrWiring(context: vscode.ExtensionContext): MittrWiring {
 	const fetchFn: FetchFn = (input, init) => fetch(input, init);
@@ -64,6 +72,7 @@ export function createMittrWiring(context: vscode.ExtensionContext): MittrWiring
 		browser: browserAdapter,
 		environment: currentEnvironment,
 		redirectUri: () => redirectUriFor(vscode.env.uriScheme, context.extension.id),
+		log,
 	});
 	const catalog = new MittrCatalog({ session, fetch: fetchFn, environment: currentEnvironment });
 	return { session, catalog, environment: currentEnvironment };

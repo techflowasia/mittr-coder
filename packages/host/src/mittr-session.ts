@@ -29,6 +29,8 @@ export interface MittrSessionDeps {
 	redirectUri: () => string;
 	/** Called after this window signs in, signs out, or finds its session ended. Never receives token material. */
 	onChange?: () => void;
+	/** Diagnostics for a sign-in that did not finish. Never receives a code, a verifier, a token or a response body. */
+	log?: (message: string) => void;
 }
 
 export type SignInStart = { ok: true } | { ok: false; message: string };
@@ -61,6 +63,17 @@ interface PendingSignIn {
 	createdAt: number;
 	redirectUri: string;
 	environment: MittrEnvironment;
+}
+
+/** The server's error code (`desktop_code_invalid`, ...) from a failed reply, or undefined. Only a short snake_case word is kept. */
+function errorCodeOf(json: unknown): string | undefined {
+	if (typeof json !== 'object' || json === null) {
+		return undefined;
+	}
+	const body = json as Record<string, unknown>;
+	const nested = typeof body.error === 'object' && body.error !== null ? (body.error as Record<string, unknown>).code : undefined;
+	const code = [body.message, nested].find((value): value is string => typeof value === 'string' && /^[a-z][a-z0-9_]{0,63}$/.test(value));
+	return code;
 }
 
 function signInRequired(): ProviderError {
@@ -133,35 +146,46 @@ export class MittrSession {
 	 * in this window changes nothing. The pending attempt is used up before the code is sent, so a code is sent once.
 	 */
 	async completeSignIn(code: string | undefined): Promise<SignInOutcome> {
+		const log = (message: string): void => this.deps.log?.(`sign-in: ${message}`);
 		const attempt = this.pending;
 		if (!attempt) {
+			log('callback ignored: no sign-in was started in this window (another window, or the window was reloaded)');
 			return { kind: 'ignored' };
 		}
 		if (this.deps.clock.now() - attempt.createdAt > SIGN_IN_TIMEOUT_MS) {
 			this.pending = undefined;
+			log('callback ignored: the sign-in took longer than ten minutes');
 			return { kind: 'expired', message: 'The Mittr sign-in took too long. Start it again.' };
 		}
 		if (!code || code.length > MAX_CODE_LENGTH) {
+			log(`callback ignored: ${code ? 'the code is too long' : 'the callback has no usable code'}`);
 			return { kind: 'ignored' };
 		}
 		this.pending = undefined;
 		const failed: SignInOutcome = { kind: 'failed', message: 'Mittr sign-in failed. Try again.' };
+		const endpoint = `${MITTR_ORIGINS[attempt.environment]}/auth/desktop/exchange`;
 		let response: Response;
 		try {
-			response = await this.deps.fetch(`${MITTR_ORIGINS[attempt.environment]}/auth/desktop/exchange`, {
+			response = await this.deps.fetch(endpoint, {
 				method: 'POST',
 				headers: { 'content-type': 'application/json' },
 				body: JSON.stringify({ code, code_verifier: attempt.verifier, redirect_uri: attempt.redirectUri }),
 				signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
 			});
-		} catch {
+		} catch (error) {
+			log(`exchange failed: could not reach ${endpoint} (${error instanceof Error ? error.name : 'unknown error'})`);
 			return { kind: 'failed', message: 'Could not reach Mittr to sign in. Check the connection and try again.' };
 		}
 		if (!response.ok) {
+			const serverCode = errorCodeOf(await response.json().catch(() => undefined));
+			log(`exchange failed: ${endpoint} answered ${response.status}${serverCode ? ` ${serverCode}` : ''} (redirect_uri ${attempt.redirectUri})`);
 			return failed;
 		}
-		const tokens = parseTokens(await response.json().catch(() => undefined));
+		const body: unknown = await response.json().catch(() => undefined);
+		const tokens = parseTokens(body);
 		if (!tokens) {
+			const keys = typeof body === 'object' && body !== null ? Object.keys(body).slice(0, 20).join(', ') : typeof body;
+			log(`exchange failed: ${endpoint} answered ${response.status} but the reply was not the expected shape (fields: ${keys || 'none'})`);
 			return failed;
 		}
 		const stored: Stored = {
@@ -173,6 +197,7 @@ export class MittrSession {
 		};
 		await this.write(stored);
 		this.deps.onChange?.();
+		log(`signed in on ${attempt.environment}`);
 		return { kind: 'signed_in', displayName: stored.displayName };
 	}
 
