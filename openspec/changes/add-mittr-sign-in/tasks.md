@@ -46,7 +46,7 @@ Run `pnpm run compile` and `pnpm test` before marking a task complete. Use fakes
 
 ## 8. Integration
 - [x] 8.1 Run `pnpm run compile`, `pnpm test`, and `openspec validate --strict --all`. Verify: all three exit with code 0.
-- [ ] 8.2 Manual check in the Extension Development Host against dev: sign in, pick a model, send a message, sign out, sign in from two windows and refresh in both. Verify: each step behaves as the `mittr-sign-in` scenarios say, and neither window is signed out after both refresh.
+- [x] 8.2 Manual check in the Extension Development Host against dev: sign in, pick a model, send a message, sign out, sign in from two windows and refresh in both. Verify: each step behaves as the `mittr-sign-in` scenarios say, and neither window is signed out after both refresh.
 
 ## Workflow follow-up
 
