@@ -92,7 +92,7 @@ The system SHALL keep the conversation, a running reply, and the unsent draft wh
 - **THEN** the reply is cancelled and the next window starts an empty chat
 
 ### Requirement: Choose provider and model
-The system SHALL show the current provider and model in the chat and let the user change them from the chat. The choice SHALL apply to the next message and SHALL keep the conversation so far. Provider options are the supported providers; the model is entered as text with the previously used values offered as suggestions.
+The system SHALL show the current provider and model in the chat and let the user change them from the chat. The choice SHALL apply to the next message and SHALL keep the conversation so far. Provider options are the supported providers; for the `mittr` provider the model is chosen from the list the person's catalog offers, shown by label, and for the other providers the model is entered as text with the previously used values offered as suggestions.
 
 #### Scenario: Switch model between turns
 - **GIVEN** a completed turn with model "m1"
@@ -109,8 +109,17 @@ The system SHALL show the current provider and model in the chat and let the use
 - **WHEN** the user looks at the provider and model controls
 - **THEN** they are disabled until the reply ends
 
+#### Scenario: Catalog models for mittr
+- **GIVEN** the `mittr` provider is selected and the catalog lists "MITTR Fast"
+- **WHEN** the user opens the model control
+- **THEN** it lists "MITTR Fast" by label, and choosing it sends the catalog's alias as the model
+
+#### Scenario: Text box for other providers
+- **GIVEN** the OpenAI-compatible provider is selected
+- **THEN** the model is a text box with the previously used values as suggestions
+
 ### Requirement: Setup guidance
-The system SHALL, when the selected provider cannot be used because the API key is missing, the model is empty, or a required base URL is missing, show what is missing in the chat with an action to fix it, and SHALL NOT send the message.
+The system SHALL, when the selected provider cannot be used because the API key is missing, the person is not signed in, the model is empty, or a required base URL is missing, show what is missing in the chat with an action to fix it, and SHALL NOT send the message.
 
 #### Scenario: Missing key
 - **GIVEN** the Anthropic provider is selected and no key is stored
@@ -121,6 +130,15 @@ The system SHALL, when the selected provider cannot be used because the API key 
 - **GIVEN** the OpenAI-compatible provider is selected and no base URL is configured anywhere
 - **WHEN** the user sends a message
 - **THEN** the chat says the base URL is missing and names the setting to fill in
+
+#### Scenario: Not signed in
+- **GIVEN** the `mittr` provider is selected and there is no session
+- **WHEN** the user sends a message
+- **THEN** the chat shows that signing in is needed with a Sign in button that starts the sign-in flow, and no request goes to the gateway
+
+#### Scenario: Signed in
+- **GIVEN** the `mittr` provider is selected and a session exists
+- **THEN** the chat shows the person's display name and a way to sign out, and shows no token
 
 ### Requirement: Webview isolation
 The system SHALL load only the extension's own bundled scripts and styles in the chat view, with no remote scripts, no inline scripts, and file access limited to the bundled UI. The host SHALL ignore any message from the chat view that does not match the defined message shapes.
@@ -473,3 +491,10 @@ The extension SHALL have an icon in the Activity Bar for the chat and an icon fo
 #### Scenario: A narrow sidebar
 - **WHEN** the chat is shown at a width of 320 pixels
 - **THEN** the page does not scroll sideways and the top bar, the message box, the mode and model controls, an approval card with a diff, and the history list are all fully usable
+
+### Requirement: The chat tells the user when a reply was cut off
+The system SHALL show a neutral notice in the conversation, not an error, when the model's reply ended at its output limit, saying that the reply was cut and that the user can ask it to continue.
+
+#### Scenario: Cut-off notice
+- **WHEN** a reply ends with the finish reason "length"
+- **THEN** a notice appears after the reply saying it was cut and that the user can ask to continue, styled differently from an error
