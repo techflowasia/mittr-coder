@@ -404,3 +404,287 @@ test('the reported host has no credentials, query, or key in it', () => {
 	assert.strictEqual(provider.endpoint, 'gw.example.com');
 	assert.ok(!String(provider.endpoint).includes(KEY));
 });
+
+// --- Session tokens (add-mittr-sign-in): a credential asked for per request, renewed once on 401, error codes ---
+
+interface Reply {
+	status?: number;
+	headers?: Record<string, string>;
+	body: string;
+}
+
+/** A fetch that answers its n-th call with the n-th reply (the last one repeats) and records every call. */
+function sequenceFetch(replies: Reply[]) {
+	const calls: Array<{ authorization: string | undefined }> = [];
+	const fetchFn = async (_url: string, init: RequestInit = {}): Promise<Response> => {
+		const headers = (init.headers ?? {}) as Record<string, string>;
+		calls.push({ authorization: headers.authorization });
+		const reply = replies[Math.min(calls.length - 1, replies.length - 1)];
+		return new Response(reply.body, { status: reply.status ?? 200, headers: reply.headers });
+	};
+	return { fetch: fetchFn, calls };
+}
+
+const unauthorized: Reply = { status: 401, body: JSON.stringify({ error: { message: 'token expired' } }) };
+const ok: Reply = { body: content('hi') + DONE };
+
+async function failure(iter: AsyncIterable<LLMChunk>): Promise<ProviderError> {
+	try {
+		await collect(iter);
+	} catch (error) {
+		assert.ok(error instanceof ProviderError, `expected a ProviderError, got ${String(error)}`);
+		return error;
+	}
+	assert.fail('expected the stream to fail');
+}
+
+test('a credential function is asked for on every request, so a refreshed token is used', async () => {
+	const { fetch, calls } = mockFetch([DONE]);
+	const tokens = ['t1', 't2'];
+	const p = createOpenAICompatibleProvider({ baseUrl: BASE, apiKey: () => tokens.shift(), fetch, env: {} });
+	await collect(p.stream(request, signal()));
+	await collect(p.stream(request, signal()));
+	assert.deepStrictEqual(
+		calls.map((c) => c.headers.authorization),
+		['Bearer t1', 'Bearer t2']
+	);
+});
+
+test('a credential function may be async, and one that returns nothing means no authorization header', async () => {
+	const { fetch, calls } = mockFetch([DONE]);
+	const answers = ['async-token', undefined];
+	const p = createOpenAICompatibleProvider({ baseUrl: BASE, apiKey: async () => answers.shift(), fetch, env: {} });
+	await collect(p.stream(request, signal()));
+	await collect(p.stream(request, signal()));
+	assert.strictEqual(calls[0].headers.authorization, 'Bearer async-token');
+	assert.strictEqual('authorization' in calls[1].headers, false);
+});
+
+test('a credential function that throws a ProviderError reports it and sends nothing', async () => {
+	const { fetch, calls } = mockFetch([DONE]);
+	const p = createOpenAICompatibleProvider({
+		baseUrl: BASE,
+		apiKey: () => {
+			throw new ProviderError('authentication', 'Sign in to use Mittr.');
+		},
+		fetch,
+		env: {},
+	});
+	const error = await failure(p.stream(request, signal()));
+	assert.strictEqual(error.category, 'authentication');
+	assert.strictEqual(error.message, 'Sign in to use Mittr.');
+	assert.strictEqual(calls.length, 0);
+});
+
+test('a 401 is renewed once and the request is sent again with the new credential', async () => {
+	const { fetch, calls } = sequenceFetch([unauthorized, ok]);
+	let token = 'old-token';
+	let renewals = 0;
+	const rejected: Array<string | undefined> = [];
+	const p = createOpenAICompatibleProvider({
+		baseUrl: BASE,
+		apiKey: () => token,
+		onUnauthorized: async (credential) => {
+			rejected.push(credential);
+			renewals++;
+			token = 'new-token';
+			return true;
+		},
+		fetch,
+		env: {},
+	});
+	assert.deepStrictEqual(await collect(p.stream(request, signal())), [{ type: 'text', text: 'hi' }, { type: 'done' }]);
+	assert.strictEqual(renewals, 1);
+	assert.deepStrictEqual(rejected, ['old-token']);
+	assert.deepStrictEqual(
+		calls.map((c) => c.authorization),
+		['Bearer old-token', 'Bearer new-token']
+	);
+});
+
+test('a renewal that throws a ProviderError is reported instead of the 401', async () => {
+	const { fetch, calls } = sequenceFetch([unauthorized, ok]);
+	const p = createOpenAICompatibleProvider({
+		baseUrl: BASE,
+		apiKey: 'tok',
+		onUnauthorized: async () => {
+			throw new ProviderError('network', 'Could not reach Mittr to renew the sign-in.');
+		},
+		fetch,
+		env: {},
+	});
+	const error = await failure(p.stream(request, signal()));
+	assert.strictEqual(error.category, 'network');
+	assert.strictEqual(calls.length, 1);
+});
+
+test('a second 401 is reported as authentication and is not renewed again', async () => {
+	const { fetch, calls } = sequenceFetch([unauthorized]);
+	let renewals = 0;
+	const p = createOpenAICompatibleProvider({
+		baseUrl: BASE,
+		apiKey: 'tok',
+		onUnauthorized: async () => {
+			renewals++;
+			return true;
+		},
+		fetch,
+		env: {},
+	});
+	const error = await failure(p.stream(request, signal()));
+	assert.strictEqual(error.category, 'authentication');
+	assert.strictEqual(error.status, 401);
+	assert.strictEqual(renewals, 1);
+	assert.strictEqual(calls.length, 2);
+});
+
+test('when renewing reports failure the 401 is reported and nothing more is sent', async () => {
+	const { fetch, calls } = sequenceFetch([unauthorized, ok]);
+	const p = createOpenAICompatibleProvider({ baseUrl: BASE, apiKey: 'tok', onUnauthorized: async () => false, fetch, env: {} });
+	const error = await failure(p.stream(request, signal()));
+	assert.strictEqual(error.category, 'authentication');
+	assert.strictEqual(calls.length, 1);
+});
+
+test('a 401 with no way to renew is reported without a second request', async () => {
+	const { fetch, calls } = sequenceFetch([unauthorized, ok]);
+	const error = await failure(provider(fetch).stream(request, signal()));
+	assert.strictEqual(error.category, 'authentication');
+	assert.strictEqual(calls.length, 1);
+});
+
+test('other failures are not renewed', async () => {
+	const { fetch, calls } = sequenceFetch([{ status: 500, body: '{}' }, ok]);
+	let renewals = 0;
+	const p = provider(fetch, {
+		onUnauthorized: async () => {
+			renewals++;
+			return true;
+		},
+	});
+	const error = await failure(p.stream(request, signal()));
+	assert.strictEqual(error.category, 'server');
+	assert.strictEqual(renewals, 0);
+	assert.strictEqual(calls.length, 1);
+});
+
+test('a quota code is rate limit whatever the status is, keeps the code, and is not renewed', async () => {
+	const body = JSON.stringify({ error: { code: 'llm_quota_exhausted', message: 'Weekly quota used up' } });
+	for (const status of [402, 403, 500]) {
+		const { fetch, calls } = sequenceFetch([{ status, body }, ok]);
+		const error = await failure(
+			provider(fetch, { onUnauthorized: async () => true }).stream(request, signal())
+		);
+		assert.strictEqual(error.category, 'rate_limit', `status ${status}`);
+		assert.strictEqual(error.code, 'llm_quota_exhausted');
+		assert.strictEqual(error.status, status);
+		assert.match(error.message, /Weekly quota used up/);
+		assert.strictEqual(calls.length, 1, `status ${status} must not be sent again`);
+	}
+});
+
+test('a quota code inside the stream is rate limit and keeps the code', async () => {
+	const frame = `data: ${JSON.stringify({ error: { code: 'llm_quota_exhausted', message: 'Weekly quota used up' } })}\n\n`;
+	const { fetch } = mockFetch([content('par'), frame]);
+	const seen: LLMChunk[] = [];
+	let error: unknown;
+	try {
+		for await (const c of provider(fetch).stream(request, signal())) {
+			seen.push(c);
+		}
+	} catch (e) {
+		error = e;
+	}
+	assert.ok(error instanceof ProviderError);
+	assert.strictEqual(error.category, 'rate_limit');
+	assert.strictEqual(error.code, 'llm_quota_exhausted');
+	assert.deepStrictEqual(seen, [{ type: 'text', text: 'par' }]);
+});
+
+test('the entitlement code on a 403 is authentication and keeps the code', async () => {
+	const body = JSON.stringify({ error: { code: 'desktop_entitlement_required', message: 'Not allowed' } });
+	const { fetch } = sequenceFetch([{ status: 403, body }]);
+	const error = await failure(provider(fetch).stream(request, signal()));
+	assert.strictEqual(error.category, 'authentication');
+	assert.strictEqual(error.code, 'desktop_entitlement_required');
+	assert.strictEqual(error.status, 403);
+});
+
+test('a withdrawn model code is kept on the error so the host can reload the catalog', async () => {
+	const body = JSON.stringify({ error: { code: 'agent_not_granted', message: 'Model withdrawn' } });
+	const { fetch } = sequenceFetch([{ status: 403, body }]);
+	const error = await failure(provider(fetch).stream(request, signal()));
+	assert.strictEqual(error.code, 'agent_not_granted');
+});
+
+test('retry-after headers are kept on the error and nothing waits or retries by itself', async () => {
+	const { fetch, calls } = sequenceFetch([{ status: 429, headers: { 'retry-after': '7' }, body: '{}' }]);
+	const error = await failure(provider(fetch).stream(request, signal()));
+	assert.strictEqual(error.category, 'rate_limit');
+	assert.strictEqual(error.retryAfterMs, 7000);
+	assert.strictEqual(calls.length, 1);
+
+	const withMs = sequenceFetch([{ status: 503, headers: { 'retry-after-ms': '250', 'retry-after': '9' }, body: '{}' }]);
+	assert.strictEqual((await failure(provider(withMs.fetch).stream(request, signal()))).retryAfterMs, 250);
+
+	const none = sequenceFetch([{ status: 500, body: '{}' }]);
+	assert.strictEqual((await failure(provider(none.fetch).stream(request, signal()))).retryAfterMs, undefined);
+});
+
+test('a token that changed during the turn is removed from the error, and so is the one before it', async () => {
+	const first = 'tok-first-AAAA';
+	const second = 'tok-second-BBBB';
+	const { fetch } = sequenceFetch([
+		{ status: 401, body: JSON.stringify({ error: { message: `bad ${first}` } }) },
+		{ status: 500, body: JSON.stringify({ error: { message: `broke ${second} after ${first}` } }) },
+	]);
+	let token = first;
+	const p = createOpenAICompatibleProvider({
+		baseUrl: BASE,
+		apiKey: () => token,
+		onUnauthorized: async () => {
+			token = second;
+			return true;
+		},
+		fetch,
+		env: {},
+	});
+	const error = await failure(p.stream(request, signal()));
+	assert.ok(!error.message.includes(first), error.message);
+	assert.ok(!error.message.includes(second), error.message);
+	assert.match(error.message, /broke/);
+});
+
+test('a token in a thrown network error is removed from the message', async () => {
+	const token = 'tok-network-CCCC';
+	const fetchFn = async (): Promise<Response> => {
+		throw new TypeError(`connect failed with ${token}`);
+	};
+	const p = createOpenAICompatibleProvider({ baseUrl: BASE, apiKey: () => token, fetch: fetchFn, env: {} });
+	const error = await failure(p.stream(request, signal()));
+	assert.strictEqual(error.category, 'network');
+	assert.ok(!error.message.includes(token), error.message);
+});
+
+test('a reply that ends with finish reason length yields its text, then one done marked truncated', async () => {
+	const { fetch } = mockFetch([content('Half of an ans'), chunk({}, 'length'), DONE]);
+	assert.deepStrictEqual(await collect(provider(fetch).stream(request, signal())), [
+		{ type: 'text', text: 'Half of an ans' },
+		{ type: 'done', truncated: true },
+	]);
+});
+
+test('finish reason length without a done marker is still reported as truncated', async () => {
+	const { fetch } = mockFetch([content('cut'), chunk({}, 'length')]);
+	assert.deepStrictEqual(await collect(provider(fetch).stream(request, signal())), [
+		{ type: 'text', text: 'cut' },
+		{ type: 'done', truncated: true },
+	]);
+});
+
+test('a normal finish is not marked truncated', async () => {
+	const { fetch } = mockFetch([content('whole'), chunk({}, 'stop'), DONE]);
+	const chunks = await collect(provider(fetch).stream(request, signal()));
+	assert.deepStrictEqual(chunks[chunks.length - 1], { type: 'done' });
+	assert.strictEqual('truncated' in chunks[chunks.length - 1], false);
+});

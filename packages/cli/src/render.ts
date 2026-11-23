@@ -34,7 +34,7 @@ export interface RendererOptions {
 	describeSetup?: (issue: SetupIssue) => string;
 }
 
-const PROVIDER_LABEL: Record<Destination['provider'], string> = { anthropic: 'Anthropic', 'openai-compatible': 'an OpenAI-compatible server' };
+const PROVIDER_LABEL: Record<Destination['provider'], string> = { anthropic: 'Anthropic', 'openai-compatible': 'an OpenAI-compatible server', mittr: 'Mittr' };
 
 export function destinationText(destination: Destination | undefined): string | undefined {
 	if (!destination) {

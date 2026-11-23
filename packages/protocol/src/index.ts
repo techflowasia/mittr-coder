@@ -158,7 +158,8 @@ export type AgentEvent =
 	| { type: 'approval_request'; request: ApprovalRequest }
 	| { type: 'context_condensed'; report: CondenseReport }
 	| { type: 'error'; message: string }
-	| { type: 'done'; reason: 'completed' | 'cancelled' | 'step_limit' | 'error' };
+	/** `truncated` is set only on a completed reply that the model's output limit cut short. */
+	| { type: 'done'; reason: 'completed' | 'cancelled' | 'step_limit' | 'error'; truncated?: true };
 
 /** Commands a UI sends to the agent. */
 export type ClientCommand =
@@ -171,9 +172,19 @@ export type ClientCommand =
  * secrets: API keys never appear in any message type.
  * ---------------------------------------------------------------------------------------------- */
 
-export type ProviderId = 'anthropic' | 'openai-compatible';
+/** `mittr` is reached by signing in, not with an API key. */
+export type ProviderId = 'anthropic' | 'openai-compatible' | 'mittr';
 
-export const PROVIDER_IDS: readonly ProviderId[] = ['anthropic', 'openai-compatible'];
+export const PROVIDER_IDS: readonly ProviderId[] = ['anthropic', 'openai-compatible', 'mittr'];
+
+/** The providers that use an API key. `mittr` does not: its credential is a signed-in session. */
+export type KeyProviderId = Exclude<ProviderId, 'mittr'>;
+
+export const KEY_PROVIDER_IDS: readonly KeyProviderId[] = ['anthropic', 'openai-compatible'];
+
+export function usesApiKey(provider: ProviderId): provider is KeyProviderId {
+	return provider !== 'mittr';
+}
 
 /** What the assistant may do in a conversation. The host decides the tools from it; the webview only shows and sets it. */
 export type ModeId = 'code' | 'architect' | 'debug';
@@ -207,13 +218,25 @@ export interface SentAttachment {
 }
 
 export type SetupIssue =
-	| { kind: 'missing_key'; provider: ProviderId }
+	| { kind: 'missing_key'; provider: KeyProviderId }
+	| { kind: 'not_signed_in' }
 	| { kind: 'missing_model' }
 	| { kind: 'missing_base_url'; setting: string };
 
 export interface ProviderStatus {
 	provider: ProviderId;
+	/** A credential is present: an API key, or for `mittr` a signed-in session. Never the credential itself. */
 	keyPresent: boolean;
+	/** Only for `mittr`: whether the person is signed in. */
+	signedIn?: boolean;
+	/** Only for `mittr`, when signed in: the name to show. */
+	displayName?: string;
+}
+
+/** A model the signed-in Mittr account may use. The alias is opaque and goes back unchanged as the model name. */
+export interface ModelOption {
+	alias: string;
+	label: string;
 }
 
 export type ToolCardState = 'running' | 'waiting' | 'done' | 'failed' | 'refused' | 'declined' | 'cancelled';
@@ -271,6 +294,8 @@ export interface PanelState {
 	model: string;
 	recentModels: string[];
 	providers: ProviderStatus[];
+	/** Present only where Mittr sign-in exists (the editor): the models the account may use, empty until loaded. Never carries a token. */
+	mittrModels?: ModelOption[];
 	setupIssue?: SetupIssue;
 	chips: ContextChip[];
 	/** Why no chip is offered for the active editor, when that is because of an exclusion. */
@@ -411,7 +436,10 @@ export type WebviewToHost =
 	| { type: 'set_model'; provider: ProviderId; model: string }
 	| { type: 'set_mode'; mode: ModeId }
 	| { type: 'set_attachments'; fileEnabled: boolean; selectionEnabled: boolean }
-	| { type: 'fix_setup'; action: 'set_key' | 'open_settings'; provider?: ProviderId }
+	| { type: 'fix_setup'; action: 'set_key' | 'open_settings'; provider?: KeyProviderId }
+	/** Starts signing in to Mittr in the system browser. Carries nothing: the host holds every secret. */
+	| { type: 'sign_in' }
+	| { type: 'sign_out' }
 	| { type: 'approval_response'; id: string; decision: ApprovalDecision }
 	/** No `answer` means the user declined to answer. */
 	| { type: 'question_response'; id: string; answer?: string }
@@ -450,6 +478,10 @@ export function isProviderId(v: unknown): v is ProviderId {
 	return typeof v === 'string' && (PROVIDER_IDS as readonly string[]).includes(v);
 }
 
+export function isKeyProviderId(v: unknown): v is KeyProviderId {
+	return typeof v === 'string' && (KEY_PROVIDER_IDS as readonly string[]).includes(v);
+}
+
 /** Validates an untrusted message from a UI. Returns the typed message or undefined. */
 export function parseWebviewMessage(raw: unknown): WebviewToHost | undefined {
 	if (!isObject(raw) || typeof raw.type !== 'string') {
@@ -459,6 +491,8 @@ export function parseWebviewMessage(raw: unknown): WebviewToHost | undefined {
 		case 'ready':
 		case 'stop':
 		case 'new_chat':
+		case 'sign_in':
+		case 'sign_out':
 			return { type: raw.type };
 		case 'send':
 			return typeof raw.text === 'string' ? { type: 'send', text: raw.text } : undefined;
@@ -476,7 +510,7 @@ export function parseWebviewMessage(raw: unknown): WebviewToHost | undefined {
 			if (raw.action !== 'set_key' && raw.action !== 'open_settings') {
 				return undefined;
 			}
-			if (raw.provider !== undefined && !isProviderId(raw.provider)) {
+			if (raw.provider !== undefined && !isKeyProviderId(raw.provider)) {
 				return undefined;
 			}
 			return { type: 'fix_setup', action: raw.action, provider: raw.provider };

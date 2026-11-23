@@ -7,11 +7,12 @@ import {
 	VIEW_ID,
 	type ChatViewState,
 } from './chat-view';
-import { KeyStore, runClearKeyFlow, runSetKeyFlow } from '@mittr/host';
+import { KeyStore, MITTR_SESSION_SECRET, runClearKeyFlow, runSetKeyFlow } from '@mittr/host';
+import { SIGN_IN_COMMAND, SIGN_OUT_COMMAND, createMittrWiring, parseAuthCallback } from './mittr-auth';
 import { keyPrompt, secretsAdapter } from './vscode-adapters';
 
 export const HELLO_WORLD_COMMAND = 'mittr-coder.hello';
-export { CLEAR_API_KEY_COMMAND, OPEN_CHAT_COMMAND, SET_API_KEY_COMMAND };
+export { CLEAR_API_KEY_COMMAND, OPEN_CHAT_COMMAND, SET_API_KEY_COMMAND, SIGN_IN_COMMAND, SIGN_OUT_COMMAND };
 
 // Called when the extension is activated (first time a command is executed)
 export interface ExtensionApi {
@@ -22,11 +23,29 @@ export interface ExtensionApi {
 export function activate(context: vscode.ExtensionContext): ExtensionApi {
 	console.log('Extension "mittr-coder" is now active!');
 
-	const keys = new KeyStore(secretsAdapter(context.secrets));
-	const chat = new ChatViewProvider(context, keys);
+	const mittr = createMittrWiring(context);
+	const keys = new KeyStore(secretsAdapter(context.secrets), mittr.session);
+	const chat = new ChatViewProvider(context, keys, mittr);
 
 	context.subscriptions.push(
 		chat,
+		vscode.commands.registerCommand(SIGN_IN_COMMAND, () => chat.signIn()),
+		vscode.commands.registerCommand(SIGN_OUT_COMMAND, () => chat.signOut()),
+		// The browser returns here after sign-in. Only the callback path with a pending sign-in in this window does anything.
+		vscode.window.registerUriHandler({
+			handleUri(uri) {
+				const callback = parseAuthCallback(uri);
+				if (callback) {
+					void chat.completeSignIn(callback.code);
+				}
+			},
+		}),
+		// Another window signed in, signed out or refreshed: follow it.
+		context.secrets.onDidChange((e) => {
+			if (e.key === MITTR_SESSION_SECRET) {
+				void chat.sessionChanged();
+			}
+		}),
 		// The chat keeps its page while hidden, so scrolling and open lists survive switching sidebar views.
 		vscode.window.registerWebviewViewProvider(VIEW_ID, chat, { webviewOptions: { retainContextWhenHidden: true } }),
 		vscode.commands.registerCommand(HELLO_WORLD_COMMAND, async () => {

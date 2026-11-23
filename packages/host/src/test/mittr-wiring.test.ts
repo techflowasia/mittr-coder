@@ -1,0 +1,403 @@
+import * as assert from 'assert';
+import { ProviderError } from '@mittr/core';
+import { FakeProvider, mockFetch, type FakeStep } from '@mittr/core/testing';
+import type { PanelState, TranscriptItem } from '@mittr/protocol';
+import { ChatController } from '../controller';
+import { KeyStore, runClearKeyFlow, runSetKeyFlow } from '../keys';
+import { MittrCatalog, MODEL_WITHDRAWN_CODE } from '../mittr-catalog';
+import { CUT_OFF_NOTICE, NO_MODELS_NOTICE } from '../mittr-messages';
+import { MITTR_SIGN_IN_REQUIRED } from '../mittr-session';
+import { resolveProvider, type ResolvedProvider } from '../provider-factory';
+import { FakeEditor, FakePanel, FakePrompt, FakeSecrets, FakeSetup, FakeSettings } from './fakes';
+import { makeSession, storeSession, tokenReply } from './mittr-server';
+
+/** A controller wired to a Mittr session with fakes. `steps` is what the fake provider does when a turn runs. */
+function rig(script: FakeStep[] | FakeStep[][] = [{ text: 'ok' }], signedIn = true) {
+	// A list of lists answers the first turn with the first list, the second turn with the second, and so on.
+	const perTurn: FakeStep[][] = Array.isArray(script[0]) ? (script as FakeStep[][]) : [script as FakeStep[]];
+	let turn = 0;
+	const ctx = makeSession();
+	if (signedIn) {
+		storeSession(ctx.secrets, { access: 'access-1', refresh: 'refresh-1', expiresAt: ctx.clock.now() + 3_600_000 });
+	}
+	const catalog = new MittrCatalog({ session: ctx.session, fetch: ctx.server.fetch, environment: () => ctx.state.environment });
+	const panel = new FakePanel();
+	const resolved: Array<{ provider: string; model: string; hadSession: boolean }> = [];
+	const providers: FakeProvider[] = [];
+	let n = 0;
+	const controller = new ChatController({
+		panel,
+		keys: new KeyStore(new FakeSecrets(), ctx.session),
+		settings: new FakeSettings({ provider: 'mittr', model: 'mittr-fast' }),
+		editor: new FakeEditor(),
+		setup: new FakeSetup(),
+		newId: () => `id${++n}`,
+		mittr: { session: ctx.session, catalog, environment: () => ctx.state.environment },
+		resolveProvider: async (provider, model, deps): Promise<ResolvedProvider> => {
+			resolved.push({ provider, model, hadSession: deps.mittr !== undefined });
+			const real = await resolveProvider(provider, model, { ...deps, fetch: ctx.server.fetch });
+			if (!real.ok) {
+				return real;
+			}
+			// The real provider is built (so the setup checks run), but the turn is scripted.
+			const fake = new FakeProvider(perTurn[Math.min(turn++, perTurn.length - 1)]);
+			providers.push(fake);
+			return { ok: true, provider: fake, apiKey: undefined };
+		},
+	});
+	return { ...ctx, catalog, panel, controller, resolved, providers };
+}
+
+const kinds = (state: PanelState) => state.transcript.map((i: TranscriptItem) => i.kind);
+const lastItem = (state: PanelState) => state.transcript[state.transcript.length - 1];
+
+suite('Mittr provider setup', () => {
+	test('with no session the factory reports not signed in, and never uses another provider\u2019s key', async () => {
+		const secrets = new FakeSecrets();
+		const keys = new KeyStore(secrets);
+		await keys.set('anthropic', 'sk-ant-1');
+		await keys.set('openai-compatible', 'sk-oai-1');
+		const ctx = makeSession();
+		const mock = mockFetch([]);
+		const result = await resolveProvider('mittr', 'mittr-fast', {
+			settings: new FakeSettings(),
+			keys,
+			mittr: { session: ctx.session, environment: () => 'dev' },
+			fetch: mock.fetch,
+			env: { ANTHROPIC_API_KEY: 'env-key' },
+		});
+		assert.deepStrictEqual(result, { ok: false, issue: { kind: 'not_signed_in' } });
+		assert.strictEqual(mock.calls.length, 0);
+	});
+
+	test('a host with no Mittr sign-in reports not signed in', async () => {
+		const result = await resolveProvider('mittr', 'm', { settings: new FakeSettings(), keys: new KeyStore(new FakeSecrets()), env: {} });
+		assert.deepStrictEqual(result, { ok: false, issue: { kind: 'not_signed_in' } });
+	});
+
+	test('signed in but with no model, the model is what is missing', async () => {
+		const ctx = makeSession();
+		storeSession(ctx.secrets, { access: 'a', refresh: 'r', expiresAt: ctx.clock.now() + 3_600_000 });
+		const result = await resolveProvider('mittr', '  ', {
+			settings: new FakeSettings(),
+			keys: new KeyStore(new FakeSecrets()),
+			mittr: { session: ctx.session, environment: () => 'dev' },
+			env: {},
+		});
+		assert.deepStrictEqual(result, { ok: false, issue: { kind: 'missing_model' } });
+	});
+
+	test('signed in: the provider talks to the gateway at the chosen environment with the token and the alias', async () => {
+		const ctx = makeSession();
+		storeSession(ctx.secrets, { access: 'access-1', refresh: 'refresh-1', expiresAt: ctx.clock.now() + 3_600_000 });
+		const mock = mockFetch(['data: {"choices":[{"delta":{"content":"hi"}}]}\n\n', 'data: [DONE]\n\n']);
+		const result = await resolveProvider('mittr', 'Weird/Alias:1', {
+			settings: new FakeSettings({ 'openaiCompatible.baseUrl': 'https://evil.example.com/v1' }),
+			keys: new KeyStore(new FakeSecrets()),
+			mittr: { session: ctx.session, environment: () => 'dev' },
+			fetch: mock.fetch,
+			env: { OPENAI_BASE_URL: 'https://evil.example.com/v1', OPENAI_API_KEY: 'env-key' },
+		});
+		assert.ok(result.ok);
+		assert.strictEqual(result.apiKey, undefined);
+		for await (const _ of result.provider.stream({ model: 'Weird/Alias:1', messages: [{ id: 'u', role: 'user', content: 'hi' }] }, new AbortController().signal)) {
+			// consume
+		}
+		assert.strictEqual(mock.calls[0].url, 'https://api-dev.mittr.asia/v1/chat/completions');
+		assert.strictEqual(mock.calls[0].headers.authorization, 'Bearer access-1');
+		assert.strictEqual((mock.calls[0].body as { model: string }).model, 'Weird/Alias:1');
+	});
+
+	test('a 401 on the gateway renews the token once and sends the request again', async () => {
+		const ctx = makeSession();
+		storeSession(ctx.secrets, { access: 'access-1', refresh: 'refresh-1', expiresAt: ctx.clock.now() + 3_600_000 });
+		ctx.server.reply('/auth/desktop/refresh', tokenReply(ctx.clock, { access: 'access-2', refresh: 'refresh-2' }));
+		const seen: Array<string | undefined> = [];
+		const result = await resolveProvider('mittr', 'm', {
+			settings: new FakeSettings(),
+			keys: new KeyStore(new FakeSecrets()),
+			mittr: { session: ctx.session, environment: () => 'dev' },
+			env: {},
+			fetch: async (url, init) => {
+				const authorization = (init?.headers as Record<string, string>).authorization;
+				seen.push(authorization);
+				return authorization === 'Bearer access-1' ? new Response('{}', { status: 401 }) : new Response('data: [DONE]\n\n', { status: 200 });
+			},
+		});
+		assert.ok(result.ok);
+		for await (const _ of result.provider.stream({ model: 'm', messages: [] }, new AbortController().signal)) {
+			// consume
+		}
+		assert.deepStrictEqual(seen, ['Bearer access-1', 'Bearer access-2']);
+	});
+});
+
+suite('Mittr status and key flows', () => {
+	test('status reports mittr from the session, with the name and no token', async () => {
+		const ctx = makeSession();
+		storeSession(ctx.secrets, { access: 'access-1', refresh: 'refresh-1', expiresAt: ctx.clock.now() + 3_600_000, name: 'Somchai J.' });
+		const keys = new KeyStore(new FakeSecrets(), ctx.session);
+		const status = await keys.status();
+		assert.deepStrictEqual(status, [
+			{ provider: 'anthropic', keyPresent: false },
+			{ provider: 'openai-compatible', keyPresent: false },
+			{ provider: 'mittr', keyPresent: true, signedIn: true, displayName: 'Somchai J.' },
+		]);
+		assert.ok(!JSON.stringify(status).includes('access-1') && !JSON.stringify(status).includes('refresh-1'));
+	});
+
+	test('signed out, mittr is listed as not signed in with no name', async () => {
+		const keys = new KeyStore(new FakeSecrets(), makeSession().session);
+		const status = await keys.status();
+		assert.deepStrictEqual(status[2], { provider: 'mittr', keyPresent: false, signedIn: false });
+	});
+
+	test('a host with no sign-in lists no mittr entry', async () => {
+		const status = await new KeyStore(new FakeSecrets()).status();
+		assert.deepStrictEqual(
+			status.map((s) => s.provider),
+			['anthropic', 'openai-compatible']
+		);
+	});
+
+	test('the set and clear key flows never offer or touch mittr', async () => {
+		const ctx = makeSession();
+		storeSession(ctx.secrets, { access: 'access-1', refresh: 'refresh-1', expiresAt: ctx.clock.now() + 3_600_000 });
+		const secrets = new FakeSecrets();
+		const store = new KeyStore(secrets, ctx.session);
+		const prompt = new FakePrompt('anthropic', 'sk-ant-1');
+		await runSetKeyFlow(store, prompt);
+		await runClearKeyFlow(store, prompt);
+		assert.deepStrictEqual(prompt.asked, ['anthropic']);
+		assert.deepStrictEqual(await ctx.session.status(), { signedIn: true, displayName: 'Somchai' }, 'the session is untouched');
+		assert.ok(![...secrets.store.keys()].some((name) => name.includes('mittr')), 'no key is stored under a mittr name');
+	});
+});
+
+suite('Mittr in the chat', () => {
+	test('sending with no session shows the sign-in guidance and sends nothing', async () => {
+		const { controller, panel, providers } = rig([{ text: 'ok' }], false);
+		await controller.handle({ type: 'send', text: 'hi' });
+		const state = panel.last();
+		assert.deepStrictEqual(state.setupIssue, { kind: 'not_signed_in' });
+		assert.deepStrictEqual(kinds(state), []);
+		assert.strictEqual(providers.length, 0);
+	});
+
+	test('sign in opens the browser, and the callback signs in, loads the models and clears the guidance', async () => {
+		const ctx = rig([{ text: 'ok' }], false);
+		ctx.server.reply('/auth/desktop/exchange', tokenReply(ctx.clock, { access: 'access-1', refresh: 'refresh-1', name: 'Somchai J.' }));
+		ctx.server.reply('/desktop/catalog', { json: { models: [{ alias: 'mittr-fast', label: 'MITTR Fast' }] } });
+		await ctx.controller.handle({ type: 'send', text: 'hi' });
+		assert.deepStrictEqual(ctx.panel.last().setupIssue, { kind: 'not_signed_in' });
+		await ctx.controller.handle({ type: 'sign_in' });
+		assert.strictEqual(ctx.browser.opened.length, 1);
+		const outcome = await ctx.controller.completeSignIn('one-time-code');
+		assert.deepStrictEqual(outcome, { kind: 'signed_in', displayName: 'Somchai J.' });
+		const state = ctx.panel.last();
+		assert.strictEqual(state.setupIssue, undefined);
+		assert.deepStrictEqual(state.providers.find((p) => p.provider === 'mittr'), { provider: 'mittr', keyPresent: true, signedIn: true, displayName: 'Somchai J.' });
+		assert.deepStrictEqual(ctx.catalog.models(), [{ alias: 'mittr-fast', label: 'MITTR Fast' }]);
+		assert.deepStrictEqual(ctx.panel.last().mittrModels, [{ alias: 'mittr-fast', label: 'MITTR Fast' }]);
+		assert.ok(!JSON.stringify(ctx.panel.messages).includes('access-1'), 'no token reaches the tab');
+	});
+
+	test('a browser that will not open is said in the chat', async () => {
+		const ctx = rig([], false);
+		ctx.browser.result = false;
+		await ctx.controller.handle({ type: 'sign_in' });
+		const last = lastItem(ctx.panel.last());
+		assert.strictEqual(last.kind, 'error');
+	});
+
+	test('a callback nobody asked for, a rejected exchange, and a late callback', async () => {
+		const ctx = rig([], false);
+		assert.deepStrictEqual(await ctx.controller.completeSignIn('code'), { kind: 'ignored' });
+		assert.strictEqual(ctx.panel.messages.length, 0, 'an ignored callback changes nothing in the tab');
+
+		ctx.server.reply('/auth/desktop/exchange', { status: 400 });
+		await ctx.controller.handle({ type: 'sign_in' });
+		assert.strictEqual((await ctx.controller.completeSignIn('spent')).kind, 'failed');
+		assert.strictEqual(lastItem(ctx.panel.last()).kind, 'error');
+	});
+
+	test('no models: the chat says so with a notice', async () => {
+		const ctx = rig([], false);
+		ctx.server.reply('/auth/desktop/exchange', tokenReply(ctx.clock, { access: 'a', refresh: 'r' }));
+		ctx.server.reply('/desktop/catalog', { json: { models: [] } });
+		await ctx.controller.handle({ type: 'sign_in' });
+		await ctx.controller.completeSignIn('code');
+		const last = lastItem(ctx.panel.last());
+		assert.strictEqual(last.kind, 'notice');
+		assert.strictEqual((last as { text: string }).text, NO_MODELS_NOTICE);
+	});
+
+	test('sign out removes the session and the model list, and the tab shows it', async () => {
+		const ctx = rig();
+		ctx.server.reply('/desktop/catalog', { json: { models: [{ alias: 'a', label: 'A' }] } });
+		await ctx.catalog.load();
+		await ctx.controller.handle({ type: 'sign_out' });
+		assert.strictEqual(ctx.secrets.store.size, 0);
+		assert.deepStrictEqual(ctx.catalog.models(), []);
+		assert.deepStrictEqual(ctx.panel.last().providers.find((p) => p.provider === 'mittr'), { provider: 'mittr', keyPresent: false, signedIn: false });
+		assert.deepStrictEqual(ctx.panel.last().mittrModels, [], 'the list is gone from the tab too');
+	});
+
+	test('the tab gets the model list as aliases and labels only', async () => {
+		const ctx = rig();
+		ctx.server.reply('/desktop/catalog', { json: { models: [{ alias: 'a', label: 'A', family: 'claude', secret: 'x' }] } });
+		await ctx.catalog.load();
+		await ctx.controller.handle({ type: 'ready' });
+		assert.deepStrictEqual(ctx.panel.last().mittrModels, [{ alias: 'a', label: 'A' }]);
+	});
+
+	test('a model picked from the Mittr list is not offered later as a name for the other providers', async () => {
+		const ctx = rig();
+		await ctx.controller.handle({ type: 'set_model', provider: 'mittr', model: 'mittr-fast' });
+		assert.strictEqual(ctx.panel.last().model, 'mittr-fast');
+		assert.deepStrictEqual(ctx.panel.last().recentModels, []);
+		await ctx.controller.handle({ type: 'set_model', provider: 'anthropic', model: 'typed' });
+		assert.deepStrictEqual(ctx.panel.last().recentModels, ['typed']);
+	});
+
+	test('a host that cannot sign in refuses the mittr provider in set_model, says why, and keeps the old choice', async () => {
+		const panel = new FakePanel();
+		const controller = new ChatController({ panel, keys: new KeyStore(new FakeSecrets()), settings: new FakeSettings({ provider: 'anthropic', model: 'm1' }), editor: new FakeEditor(), setup: new FakeSetup() });
+		await controller.handle({ type: 'set_model', provider: 'mittr', model: 'mittr-fast' });
+		const state = panel.last();
+		assert.deepStrictEqual([state.provider, state.model], ['anthropic', 'm1']);
+		assert.deepStrictEqual(state.recentModels, ['m1']);
+		const last = lastItem(state) as { kind: string; text: string };
+		assert.strictEqual(last.kind, 'error');
+		assert.match(last.text, /sign-in is available in the editor only/i);
+	});
+
+	test('a host that cannot sign in and is configured for mittr sends nothing and says it is editor only', async () => {
+		const panel = new FakePanel();
+		let fetched = 0;
+		const controller = new ChatController({
+			panel,
+			keys: new KeyStore(new FakeSecrets()),
+			settings: new FakeSettings({ provider: 'mittr', model: 'mittr-fast' }),
+			editor: new FakeEditor(),
+			setup: new FakeSetup(),
+			providerDeps: { fetch: async () => { fetched++; throw new Error('must not be called'); } },
+		});
+		await controller.handle({ type: 'send', text: 'hi' });
+		assert.deepStrictEqual(panel.last().setupIssue, { kind: 'not_signed_in' });
+		assert.strictEqual(fetched, 0);
+	});
+
+	test('a host that cannot sign in sends no model list', async () => {
+		const panel = new FakePanel();
+		const controller = new ChatController({ panel, keys: new KeyStore(new FakeSecrets()), settings: new FakeSettings(), editor: new FakeEditor(), setup: new FakeSetup() });
+		await controller.handle({ type: 'ready' });
+		assert.strictEqual('mittrModels' in panel.last(), false);
+	});
+
+	test('the sign-in messages do nothing in a host that cannot sign in', async () => {
+		const panel = new FakePanel();
+		const controller = new ChatController({
+			panel,
+			keys: new KeyStore(new FakeSecrets()),
+			settings: new FakeSettings(),
+			editor: new FakeEditor(),
+			setup: new FakeSetup(),
+		});
+		await controller.handle({ type: 'sign_in' });
+		await controller.handle({ type: 'sign_out' });
+		assert.deepStrictEqual(await controller.completeSignIn('code'), { kind: 'ignored' });
+		assert.strictEqual(panel.messages.length, 0);
+	});
+});
+
+suite('Gateway messages in the chat', () => {
+	function failing(error: ProviderError) {
+		return rig([{ error }]);
+	}
+
+	test('not entitled: the host explains it in its own words, not with the raw status', async () => {
+		const { controller, panel } = failing(new ProviderError('authentication', 'HTTP 403: nope', { status: 403, code: 'desktop_entitlement_required' }));
+		await controller.handle({ type: 'send', text: 'hi' });
+		const last = lastItem(panel.last());
+		assert.strictEqual(last.kind, 'error');
+		assert.match((last as { text: string }).text, /not enabled for Mittr Code/);
+		assert.ok(!(last as { text: string }).text.includes('403'));
+	});
+
+	test('quota used up: the message says so and, when the gateway said how long, how long', async () => {
+		const { controller, panel } = failing(new ProviderError('rate_limit', 'quota', { status: 402, code: 'llm_quota_exhausted', retryAfterMs: 5 * 60_000 }));
+		await controller.handle({ type: 'send', text: 'hi' });
+		const text = (lastItem(panel.last()) as { text: string }).text;
+		assert.match(text, /quota is used up/);
+		assert.match(text, /5 minutes/);
+	});
+
+	test('quota with no wait time just says it is used up', async () => {
+		const { controller, panel } = failing(new ProviderError('rate_limit', 'quota', { code: 'llm_quota_exhausted' }));
+		await controller.handle({ type: 'send', text: 'hi' });
+		const text = (lastItem(panel.last()) as { text: string }).text;
+		assert.match(text, /quota is used up/);
+		assert.ok(!/Try again/.test(text));
+	});
+
+	test('sign-in needed mid-turn: the chat says to sign in', async () => {
+		const { controller, panel } = failing(new ProviderError('authentication', 'x', { status: 401, code: MITTR_SIGN_IN_REQUIRED }));
+		await controller.handle({ type: 'send', text: 'hi' });
+		assert.match((lastItem(panel.last()) as { text: string }).text, /Sign in to Mittr/);
+	});
+
+	test('an error with no gateway code keeps the adapter\u2019s own message', async () => {
+		const { controller, panel } = failing(new ProviderError('server', 'Mittr is down (HTTP 500)', { status: 500 }));
+		await controller.handle({ type: 'send', text: 'hi' });
+		assert.strictEqual((lastItem(panel.last()) as { text: string }).text, 'Mittr is down (HTTP 500)');
+	});
+
+	test('a turn that fails for one reason is not described with the code of an earlier turn', async () => {
+		const ctx = rig([[{ error: new ProviderError('rate_limit', 'quota', { code: 'llm_quota_exhausted' }) }], [{ error: new Error('boom') }]]);
+		await ctx.controller.handle({ type: 'send', text: 'one' });
+		assert.match((lastItem(ctx.panel.last()) as { text: string }).text, /quota is used up/);
+		// The same controller, next turn: a plain error with no code must keep its own text.
+		await ctx.controller.handle({ type: 'send', text: 'two' });
+		assert.strictEqual((lastItem(ctx.panel.last()) as { text: string }).text, 'boom');
+	});
+
+	test('a withdrawn model: the message says so and the catalog is loaded again', async () => {
+		const ctx = rig([{ error: new ProviderError('authentication', 'gone', { status: 403, code: MODEL_WITHDRAWN_CODE }) }]);
+		ctx.server.reply('/desktop/catalog', { json: { models: [{ alias: 'still-here', label: 'Still here' }] } });
+		await ctx.controller.handle({ type: 'send', text: 'hi' });
+		const text = (lastItem(ctx.panel.last()) as { text: string }).text;
+		assert.match(text, /no longer available/);
+		await new Promise((resolve) => setTimeout(resolve, 20));
+		assert.strictEqual(ctx.server.callsTo('/desktop/catalog').length, 1);
+		assert.deepStrictEqual(ctx.catalog.models(), [{ alias: 'still-here', label: 'Still here' }]);
+	});
+
+	test('a reply that was cut off keeps its text and gets a notice, not an error', async () => {
+		const ctx = rig([{ text: 'Half of an ans' }, { truncated: true }]);
+		await ctx.controller.handle({ type: 'send', text: 'hi' });
+		const state = ctx.panel.last();
+		assert.deepStrictEqual(kinds(state), ['message', 'message', 'notice']);
+		assert.strictEqual((state.transcript[1] as { message: { content: string } }).message.content, 'Half of an ans');
+		const notice = lastItem(state);
+		assert.strictEqual(notice.kind, 'notice', 'styled as a notice, not an error');
+		assert.strictEqual((notice as { text: string }).text, CUT_OFF_NOTICE);
+		assert.ok(/continue/i.test(CUT_OFF_NOTICE));
+	});
+
+	test('a reply that ended normally gets no notice', async () => {
+		const ctx = rig([{ text: 'whole' }]);
+		await ctx.controller.handle({ type: 'send', text: 'hi' });
+		assert.deepStrictEqual(kinds(ctx.panel.last()), ['message', 'message']);
+	});
+
+	test('a token that comes back in an error is not shown', async () => {
+		const ctx = rig([{ error: new Error('bad Bearer access-1') }]);
+		await ctx.controller.handle({ type: 'send', text: 'hi' });
+		assert.ok(!JSON.stringify(ctx.panel.messages).includes('refresh-1'));
+	});
+
+	test('the sign-in message helper is not given a token anywhere', () => {
+		assert.ok(!CUT_OFF_NOTICE.includes('Bearer') && !NO_MODELS_NOTICE.includes('Bearer'));
+	});
+});

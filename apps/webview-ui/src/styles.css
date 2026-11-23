@@ -663,3 +663,27 @@ button:disabled {
 	/* An input's own minimum width would push the row past a narrow sidebar. */
 	min-width: 0;
 }
+
+/* The model list: a long label is cut inside the box instead of widening the page. */
+.model-controls select[aria-label='Model'] {
+	flex: 1;
+	min-width: 0;
+	max-width: 100%;
+	text-overflow: ellipsis;
+}
+
+.account {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	margin-top: 8px;
+	color: var(--vscode-descriptionForeground);
+	font-size: 0.9em;
+}
+
+.account-name {
+	min-width: 0;
+	/* A long display name wraps instead of pushing the page wider than the window. */
+	overflow-wrap: anywhere;
+}

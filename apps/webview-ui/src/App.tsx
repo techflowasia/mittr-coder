@@ -7,6 +7,7 @@ import { Composer, type MentionResults, type SkillResults } from './components/C
 import { HistoryList } from './components/HistoryList';
 import { MentionChips } from './components/MentionChips';
 import { MessageList } from './components/MessageList';
+import { MittrAccount } from './components/MittrAccount';
 import { ModelControls } from './components/ModelControls';
 import { ModePicker } from './components/ModePicker';
 import { SetupBanner } from './components/SetupBanner';
@@ -85,9 +86,19 @@ export function App({ host }: { host: HostApi }) {
 				issue={state.setupIssue}
 				editorSetup={host.features.editorSetup}
 				onSetKey={(provider) => host.post({ type: 'fix_setup', action: 'set_key', provider })}
+				onSignIn={() => host.post({ type: 'sign_in' })}
 				onOpenSettings={() => host.post({ type: 'fix_setup', action: 'open_settings' })}
 			/>
 			<footer className="footer">
+				{host.features.editorSetup && state.provider === 'mittr' && (
+					<MittrAccount
+						status={state.providers.find((p) => p.provider === 'mittr')}
+						bannerOffersSignIn={state.setupIssue?.kind === 'not_signed_in'}
+						disabled={state.running}
+						onSignIn={() => host.post({ type: 'sign_in' })}
+						onSignOut={() => host.post({ type: 'sign_out' })}
+					/>
+				)}
 				{state.autoApprove && <AutoApproveBar state={state.autoApprove} onPause={(paused) => host.post({ type: 'auto_approve', paused })} />}
 				{state.checkpoint && !state.running && <CheckpointBar checkpoint={state.checkpoint} onUndo={(id) => host.post({ type: 'undo_changes', id })} />}
 				{host.features.attachments && (
@@ -128,6 +139,7 @@ export function App({ host }: { host: HostApi }) {
 					provider={state.provider}
 					model={state.model}
 					recentModels={state.recentModels}
+					{...(state.mittrModels ? { mittrModels: state.mittrModels } : {})}
 					disabled={state.running}
 					onChange={(provider, model) => host.post({ type: 'set_model', provider, model })}
 				/>

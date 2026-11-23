@@ -56,6 +56,8 @@ export function describeSetupIssue(issue: SetupIssue, data: ConfigData, configFi
 	switch (issue.kind) {
 		case 'missing_key':
 			return `No API key for ${issue.provider}. Set ${keyVariable(issue.provider, data)} in your environment.`;
+		case 'not_signed_in':
+			return 'Signing in to Mittr is available in the editor only.';
 		case 'missing_model':
 			return `No model is set. Use --model NAME, or set "model" in ${configFile}.`;
 		case 'missing_base_url':

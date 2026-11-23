@@ -1,8 +1,13 @@
 import * as assert from 'node:assert';
 import { test } from 'node:test';
 import {
+	KEY_PROVIDER_IDS,
+	PROVIDER_IDS,
 	applyToolEvent,
+	isKeyProviderId,
+	isProviderId,
 	isSkillName,
+	usesApiKey,
 	isToolResultMessage,
 	toolStateOf,
 	parseWebviewMessage,
@@ -13,6 +18,8 @@ import {
 	type DiffView,
 	type HistoryMessage,
 	type PendingRequest,
+	type ProviderStatus,
+	type SetupIssue,
 	type ToolResult,
 	type ToolRisk,
 	type TranscriptItem,
@@ -31,6 +38,9 @@ const valid: WebviewToHost[] = [
 	{ type: 'set_attachments', fileEnabled: true, selectionEnabled: false },
 	{ type: 'fix_setup', action: 'set_key', provider: 'openai-compatible' },
 	{ type: 'fix_setup', action: 'open_settings' },
+	{ type: 'set_model', provider: 'mittr', model: 'mittr-fast' },
+	{ type: 'sign_in' },
+	{ type: 'sign_out' },
 	{ type: 'approval_response', id: 'req-1', decision: 'approve' },
 	{ type: 'approval_response', id: 'req-1', decision: 'reject' },
 	{ type: 'question_response', id: 'req-2', answer: 'staging' },
@@ -77,6 +87,7 @@ const invalid: Array<[string, unknown]> = [
 	['set_attachments with wrong types', { type: 'set_attachments', fileEnabled: 'yes', selectionEnabled: false }],
 	['fix_setup with unknown action', { type: 'fix_setup', action: 'format_disk' }],
 	['fix_setup with bad provider', { type: 'fix_setup', action: 'set_key', provider: 'nope' }],
+	['fix_setup set_key for mittr, which has no key', { type: 'fix_setup', action: 'set_key', provider: 'mittr' }],
 	['approval_response without an id', { type: 'approval_response', decision: 'approve' }],
 	['approval_response with an empty id', { type: 'approval_response', id: '', decision: 'approve' }],
 	['approval_response with a number id', { type: 'approval_response', id: 5, decision: 'approve' }],
@@ -137,6 +148,31 @@ for (const [name, raw] of invalid) {
 		assert.strictEqual(parseWebviewMessage(raw), undefined);
 	});
 }
+
+test('sign_in and sign_out carry nothing, whatever the webview adds', () => {
+	assert.deepStrictEqual(parseWebviewMessage({ type: 'sign_in', code: 'c', accessToken: 't', refreshToken: 'r' }), { type: 'sign_in' });
+	assert.deepStrictEqual(parseWebviewMessage({ type: 'sign_out', refreshToken: 'r' }), { type: 'sign_out' });
+});
+
+test('mittr is a provider but not a key provider', () => {
+	assert.strictEqual(isProviderId('mittr'), true);
+	assert.strictEqual(isKeyProviderId('mittr'), false);
+	assert.strictEqual(isKeyProviderId('anthropic'), true);
+	assert.strictEqual(isKeyProviderId('openai-compatible'), true);
+	assert.strictEqual(isKeyProviderId(undefined), false);
+	assert.strictEqual(usesApiKey('mittr'), false);
+	assert.strictEqual(usesApiKey('anthropic'), true);
+	assert.deepStrictEqual([...PROVIDER_IDS].sort(), ['anthropic', 'mittr', 'openai-compatible']);
+	assert.deepStrictEqual([...KEY_PROVIDER_IDS].sort(), ['anthropic', 'openai-compatible']);
+});
+
+test('a signed-in status and the not_signed_in issue survive JSON, and a status has no field for a token', () => {
+	const status: ProviderStatus = { provider: 'mittr', keyPresent: true, signedIn: true, displayName: 'Somchai' };
+	const issue: SetupIssue = { kind: 'not_signed_in' };
+	assert.deepStrictEqual(JSON.parse(JSON.stringify(status)), status);
+	assert.deepStrictEqual(JSON.parse(JSON.stringify(issue)), issue);
+	assert.deepStrictEqual(Object.keys(status).sort(), ['displayName', 'keyPresent', 'provider', 'signedIn']);
+});
 
 test('send keeps only the known fields', () => {
 	const parsed = parseWebviewMessage({ type: 'send', text: 'Hi', apiKey: 'sk-secret' });

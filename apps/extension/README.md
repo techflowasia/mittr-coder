@@ -9,6 +9,8 @@ Mittr Assistant for Developer — a VS Code extension. A chat in the Secondary S
 1. Run **Mittr Code: Set API Key** and pick a provider (Anthropic, or OpenAI-compatible).
 2. Click the **Mittr Code** icon in the Secondary Side Bar on the right (or run **Mittr Code: Open Chat**) and ask a question. If the side bar is hidden, show it with **View: Toggle Secondary Side Bar Visibility**.
 
+To use your Mittr account instead of a key, see [Sign in with Mittr](#sign-in-with-mittr).
+
 For a local server such as Ollama, choose **OpenAI-compatible**, set `mittrCoder.openaiCompatible.baseUrl` (for example `http://localhost:11434/v1`) and a model name; no key is needed for localhost.
 
 ## What it can do
@@ -30,7 +32,24 @@ For a local server such as Ollama, choose **OpenAI-compatible**, set `mittrCoder
 - **Long conversations** — before every request the assistant estimates how big the conversation is. When it passes 75% of the context window you set in `mittrCoder.contextWindow` (default 100,000 tokens; set it to match your model), it first shortens old tool results (file contents, command output), then, if that is not enough, asks the model for a summary of the earlier turns (one extra request, shown in the notice). You are told every time; everything stays on screen, but the model no longer sees the removed text. If it still cannot fit, the turn ends with a message saying the conversation is too long, so you can start a new chat or raise the setting. The estimate is rough, and a summary can lose detail, so keep important instructions in recent messages.
 - **Step limit** — while it uses tools, the assistant stops after `mittrCoder.maxSteps` requests (default 25) for one message and tells you; send a message to continue. Stop ends it at once.
 
-Other commands: **Mittr Code: Clear API Key**, and **Mittr Coder: Hello** (prompts for your name and greets you; a sample command).
+Other commands: **Mittr Code: Sign In**, **Mittr Code: Sign Out**, **Mittr Code: Clear API Key**, and **Mittr Coder: Hello** (prompts for your name and greets you; a sample command).
+
+## Sign in with Mittr
+
+Instead of an API key you can sign in with your Mittr account and use the models your Mittr server offers.
+
+1. Set `mittrCoder.provider` to `mittr` (or pick **Mittr** in the chat).
+2. Run **Mittr Code: Sign In** (or press **Sign in** in the chat). Your browser opens the Mittr sign-in page; when you finish, it sends you back to the editor.
+3. Pick a model from the list in the chat. The list comes from your Mittr server and shows what your account may use.
+
+Run **Mittr Code: Sign Out** (or press **Sign out**) to end it. You are asked to sign in again when the sign-in expires or the server stops accepting it.
+
+- **Which server.** `mittrCoder.mittr.environment` is `prod` (default), `dev` or `local` (`http://localhost:3000`). It takes only these names, never an address, and only your own user settings count, never a workspace. A sign-in belongs to one environment: after you change the setting, sign in again.
+- **What leaves your machine.** Your messages and the files and results the assistant uses go to the Mittr server you chose, and from there to the model it routes to (which may be a model run by Mittr or by a vendor). The sign-in token goes only to that server, never to the other providers, and it is kept in the editor's secret storage, not in settings or saved conversations. Nothing is sent to the chat page itself except your display name.
+- **Several windows.** They share one sign-in. When one window renews it the others use the new one and no window signs you out.
+- **Messages you may see.** Your account may not be allowed to use the assistant, the usage limit may be reached, or a reply may be cut off because the model hit its length limit; each is shown as a plain message, and a cut-off reply is a notice, not an error.
+- **Editor only.** The terminal (`mittr`) and `mittr serve` do not support this provider; they say sign-in is available in the editor only.
+- **For administrators.** The Mittr server must allow this extension's return address, for example `vscode://techflow.mittr-coder/auth/callback`, or sign-in fails. See section 10 of [docs/architecture.md](../../docs/architecture.md).
 
 ## Safety and approvals
 
@@ -74,7 +93,7 @@ The **History** button next to New chat lists the saved conversations of this wo
 ## Requirements
 
 - VS Code 1.146.0 or newer.
-- An API key for Anthropic, or an OpenAI-compatible server (a local one needs no key).
+- An API key for Anthropic, or an OpenAI-compatible server (a local one needs no key), or a Mittr account.
 - macOS or Linux to run commands (the rest works anywhere VS Code does).
 
 ## Installation
@@ -93,7 +112,8 @@ The extension is distributed as a `.vsix` file.
 
 | Setting | Default | Purpose |
 |---|---|---|
-| `mittrCoder.provider` | `anthropic` | `anthropic` or `openai-compatible` |
+| `mittrCoder.provider` | `anthropic` | `anthropic`, `openai-compatible` or `mittr` (sign in with your Mittr account) |
+| `mittrCoder.mittr.environment` | `prod` | Which Mittr server to sign in to: `prod`, `dev` or `local` (user settings only; see Sign in with Mittr) |
 | `mittrCoder.model` | `claude-sonnet-5-5` | Model name sent to the provider |
 | `mittrCoder.anthropic.baseUrl` | empty | Override the Anthropic API address (HTTPS, or HTTP for localhost) |
 | `mittrCoder.openaiCompatible.baseUrl` | empty | Address of an OpenAI-compatible server, including `/v1` |
