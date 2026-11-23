@@ -251,6 +251,26 @@ suite('Mittr in the chat', () => {
 		assert.deepStrictEqual(ctx.panel.last().mittrModels, [{ alias: 'a', label: 'A' }]);
 	});
 
+	test('choosing mittr while signed in with an empty list loads the models', async () => {
+		const ctx = rig();
+		ctx.server.reply('/desktop/catalog', { json: { models: [{ alias: 'mittr-fast', label: 'MITTR Fast' }] } });
+		await ctx.controller.handle({ type: 'set_model', provider: 'mittr', model: '' });
+		assert.deepStrictEqual(ctx.panel.last().mittrModels, [{ alias: 'mittr-fast', label: 'MITTR Fast' }]);
+	});
+
+	test('the tab opening with a stored session and mittr chosen loads the models', async () => {
+		const ctx = rig();
+		ctx.server.reply('/desktop/catalog', { json: { models: [{ alias: 'a', label: 'A' }] } });
+		await ctx.controller.handle({ type: 'ready' });
+		assert.deepStrictEqual(ctx.panel.last().mittrModels, [{ alias: 'a', label: 'A' }]);
+	});
+
+	test('choosing mittr while signed out asks the server for nothing', async () => {
+		const ctx = rig([], false);
+		await ctx.controller.handle({ type: 'set_model', provider: 'mittr', model: '' });
+		assert.deepStrictEqual(ctx.panel.last().mittrModels, []);
+	});
+
 	test('a model picked from the Mittr list is not offered later as a name for the other providers', async () => {
 		const ctx = rig();
 		await ctx.controller.handle({ type: 'set_model', provider: 'mittr', model: 'mittr-fast' });

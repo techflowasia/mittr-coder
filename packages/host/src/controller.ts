@@ -217,6 +217,9 @@ export class ChatController {
 		}
 		switch (message.type) {
 			case 'ready':
+				if (this.provider === 'mittr') {
+					await this.ensureMittrModels();
+				}
 				await this.pushSnapshot();
 				return;
 			case 'send':
@@ -891,7 +894,26 @@ export class ChatController {
 			);
 		}
 		this.setupIssue = undefined;
+		if (this.provider === 'mittr') {
+			await this.ensureMittrModels();
+		}
 		await this.pushState();
+	}
+
+	/**
+	 * Loads the model list when someone is signed in and it is empty, for example after the editor restarted with a stored
+	 * session or when `mittr` was just chosen. Nothing is asked of the server when the list is already there or nobody is
+	 * signed in.
+	 */
+	private async ensureMittrModels(): Promise<void> {
+		const mittr = this.deps.mittr;
+		if (!mittr || mittr.catalog.models().length > 0 || !(await mittr.session.status()).signedIn) {
+			return;
+		}
+		const loaded = await mittr.catalog.load();
+		if (loaded.ok && loaded.models.length === 0) {
+			this.transcript.push({ kind: 'notice', id: this.newId(), text: NO_MODELS_NOTICE });
+		}
 	}
 
 	private async fixSetup(message: Extract<WebviewToHost, { type: 'fix_setup' }>): Promise<void> {
