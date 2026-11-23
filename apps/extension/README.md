@@ -49,7 +49,7 @@ Run **Mittr Code: Sign Out** (or press **Sign out**) to end it. You are asked to
 - **Several windows.** They share one sign-in. When one window renews it the others use the new one and no window signs you out.
 - **Messages you may see.** Your account may not be allowed to use the assistant, the usage limit may be reached, or a reply may be cut off because the model hit its length limit; each is shown as a plain message, and a cut-off reply is a notice, not an error.
 - **Editor only.** The terminal (`mittr`) and `mittr serve` do not support this provider; they say sign-in is available in the editor only.
-- **For administrators.** The Mittr server must allow this extension's return address, for example `vscode://techflow.mittr-coder/auth/callback`, or sign-in fails. See section 10 of [docs/architecture.md](../../docs/architecture.md).
+- **For administrators.** The Mittr server must allow this extension's return address for each editor scheme (for example `vscode://techflow.mittr-coder/auth/callback` for VS Code and `antigravity://techflow.mittr-coder/auth/callback` for Antigravity IDE) in `DESKTOP_REDIRECT_URIS`, or sign-in fails with `400 desktop_redirect_not_allowed`. See section 10 of [docs/architecture.md](../../docs/architecture.md) and [docs/handover/001-antigravity-infra-action-plan.html](../../docs/handover/001-antigravity-infra-action-plan.html).
 
 ## Safety and approvals
 
@@ -119,7 +119,7 @@ For VS Code Insiders, download the same VSIX using either method above, then ins
 code-insiders --install-extension ./mittr-coder-0.10.0.vsix
 ```
 
-You can also install a downloaded file in VS Code or VS Code Insiders via Extensions → `...` → **Install from VSIX...**. Reload the window (**Developer: Reload Window**) after installation. VS Code installs extensions for the current user/profile, not per project; there is no npm-style global VSIX installation. For remote development, install the extension in the appropriate remote environment.
+You can also install a downloaded file in VS Code, VS Code Insiders, or Antigravity IDE via Extensions → `...` → **Install from VSIX...**. Reload the window (**Developer: Reload Window**) after installation. VS Code installs extensions for the current user/profile, not per project; there is no npm-style global VSIX installation. For remote development, install the extension in the appropriate remote environment. For Mittr sign-in on Antigravity IDE, ensure the Mittr server allowlists `antigravity://techflow.mittr-coder/auth/callback` (see [Sign in with Mittr](#sign-in-with-mittr)).
 
 For other versions, see [Releases](https://github.com/techflowasia/mittr-coder/releases). If a release has no attached file, build it from the tag (see Development).
 

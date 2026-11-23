@@ -10,6 +10,7 @@ suite('Mittr sign-in in the editor', () => {
 		assert.strictEqual(manifest().publisher, 'techflow');
 		assert.strictEqual(redirectUriFor('vscode', 'techflow.mittr-coder'), 'vscode://techflow.mittr-coder/auth/callback');
 		assert.strictEqual(redirectUriFor('vscode-insiders', 'Techflow.Mittr-Coder'), 'vscode-insiders://techflow.mittr-coder/auth/callback');
+		assert.strictEqual(redirectUriFor('antigravity', 'techflow.mittr-coder'), 'antigravity://techflow.mittr-coder/auth/callback');
 		assert.strictEqual(redirectUriFor('vscode', extension().id), `vscode://${manifest().publisher}.${manifest().name}/auth/callback`);
 	});
 

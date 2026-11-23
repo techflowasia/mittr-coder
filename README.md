@@ -38,6 +38,8 @@ For VS Code Insiders, download the same VSIX using either method above, then ins
 code-insiders --install-extension ./mittr-coder-0.10.0.vsix
 ```
 
+For Antigravity IDE, download the VSIX file and install it via **Extensions** → `...` → **Install from VSIX...**, then reload the window (**Developer: Reload Window**). If you sign in with a Mittr account on Antigravity IDE, the Mittr server must allowlist `antigravity://techflow.mittr-coder/auth/callback` in `DESKTOP_REDIRECT_URIS` (see [docs/architecture.md](docs/architecture.md#10-request-for-the-mittr-team-sign-in-from-the-editor) and [docs/handover/001-antigravity-infra-action-plan.html](docs/handover/001-antigravity-infra-action-plan.html)).
+
 Reload the editor after installation. Extensions are installed for the current user/profile rather than per project; VS Code has no npm-style global VSIX installation. See the [extension installation guide](apps/extension/README.md#installation) for requirements and the graphical installation option.
 
 ## Development

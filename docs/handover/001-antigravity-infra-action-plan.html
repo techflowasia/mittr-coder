@@ -1,0 +1,1378 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mittr Coder — แผนส่งต่อทีม Infra &amp; ทีมที่เกี่ยวข้อง (Antigravity IDE)</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1" integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ" crossorigin="anonymous"></script>
+    <style>
+        :root {
+            --bg-primary: #f4f6f9;
+            --bg-card: #ffffff;
+            --bg-header: #161b2e;
+            --bg-header-accent: #222a45;
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --text-on-dark: #f8fafc;
+            --border-subtle: #e2e8f0;
+
+            --color-1: #3b82f6;
+            --color-2: #f59e0b;
+            --color-3: #10b981;
+            --color-4: #ef4444;
+            --color-5: #8b5cf6;
+            --color-6: #64748b;
+
+            --positive: #15803d;
+            --positive-bg: #dcfce7;
+            --warning: #b45309;
+            --warning-bg: #fef3c7;
+            --negative: #b91c1c;
+            --negative-bg: #fee2e2;
+            --info: #1d4ed8;
+            --info-bg: #dbeafe;
+            --neutral: #475569;
+            --neutral-bg: #f1f5f9;
+
+            --gap: 16px;
+            --radius: 10px;
+            --shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans Thai', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.55;
+        }
+
+        code, pre {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+
+        .dashboard-container {
+            max-width: 1420px;
+            margin: 0 auto;
+            padding: 20px var(--gap) 32px;
+        }
+
+        /* Header & Filters */
+        .dashboard-header {
+            background: linear-gradient(135deg, var(--bg-header) 0%, var(--bg-header-accent) 100%);
+            color: var(--text-on-dark);
+            padding: 22px 24px;
+            border-radius: var(--radius);
+            margin-bottom: var(--gap);
+            box-shadow: var(--shadow);
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+
+        .header-title-group h1 {
+            font-size: 21px;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+            margin-bottom: 6px;
+        }
+
+        .header-subtitle {
+            font-size: 13.5px;
+            color: #cbd5e1;
+            max-width: 820px;
+        }
+
+        .header-subtitle code {
+            background: rgba(255, 255, 255, 0.12);
+            color: #fde68a;
+            padding: 1px 6px;
+            border-radius: 4px;
+            font-size: 12.5px;
+        }
+
+        .header-meta {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .meta-pill {
+            background: rgba(255, 255, 255, 0.12);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 999px;
+            padding: 4px 12px;
+            font-size: 12px;
+            color: #e2e8f0;
+            white-space: nowrap;
+        }
+
+        .filters {
+            display: flex;
+            gap: 12px;
+            align-items: flex-end;
+            flex-wrap: wrap;
+            padding-top: 14px;
+            border-top: 1px solid rgba(255, 255, 255, 0.14);
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .filter-group label {
+            font-size: 11.5px;
+            color: #cbd5e1;
+            font-weight: 500;
+        }
+
+        .filter-group select {
+            padding: 7px 10px;
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-on-dark);
+            font-size: 13px;
+            min-width: 155px;
+            cursor: pointer;
+        }
+
+        .filter-group select option {
+            background: var(--bg-header);
+            color: var(--text-on-dark);
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 13px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: background-color 0.15s ease, border-color 0.15s ease;
+        }
+
+        .btn-ghost {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.24);
+            color: var(--text-on-dark);
+        }
+
+        .btn-ghost:hover {
+            background: rgba(255, 255, 255, 0.18);
+        }
+
+        .btn-primary {
+            background: #2563eb;
+            color: #ffffff;
+        }
+
+        .btn-primary:hover {
+            background: #1d4ed8;
+        }
+
+        .btn-secondary {
+            background: #ffffff;
+            border-color: #cbd5e1;
+            color: var(--text-primary);
+        }
+
+        .btn-secondary:hover {
+            background: #f8fafc;
+        }
+
+        /* KPI Cards */
+        .kpi-row {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: var(--gap);
+            margin-bottom: var(--gap);
+        }
+
+        .kpi-card {
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            padding: 18px 20px;
+            box-shadow: var(--shadow);
+            border-top: 3px solid var(--color-1);
+        }
+
+        .kpi-card.kpi-action { border-top-color: var(--color-4); }
+        .kpi-card.kpi-allowlist { border-top-color: var(--color-2); }
+        .kpi-card.kpi-nochange { border-top-color: var(--color-3); }
+
+        .kpi-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            margin-bottom: 6px;
+        }
+
+        .kpi-value {
+            font-size: 30px;
+            font-weight: 700;
+            color: var(--text-primary);
+            line-height: 1.15;
+            margin-bottom: 4px;
+        }
+
+        .kpi-note {
+            font-size: 12.5px;
+            color: var(--text-secondary);
+        }
+
+        /* Charts */
+        .chart-row {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: var(--gap);
+            margin-bottom: var(--gap);
+        }
+
+        .chart-container {
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            padding: 20px 22px;
+            box-shadow: var(--shadow);
+            min-height: 310px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chart-container h3 {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 4px;
+        }
+
+        .chart-subtitle {
+            font-size: 12.5px;
+            color: var(--text-secondary);
+            margin-bottom: 14px;
+        }
+
+        .chart-canvas-wrap {
+            position: relative;
+            flex: 1;
+            min-height: 225px;
+            max-height: 260px;
+        }
+
+        .chart-fallback {
+            display: none;
+            padding: 16px;
+            border-radius: 8px;
+            background: var(--neutral-bg);
+            color: var(--text-secondary);
+            font-size: 13px;
+        }
+
+        /* Infra Quick-Action Panel */
+        .infra-panel {
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            padding: 22px 24px;
+            box-shadow: var(--shadow);
+            margin-bottom: var(--gap);
+            border-left: 5px solid #dc2626;
+        }
+
+        .section-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .section-heading h2 {
+            font-size: 17px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .warning-banner {
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            border-left: 4px solid #dc2626;
+            border-radius: 8px;
+            padding: 14px 16px;
+            margin-bottom: 16px;
+            color: #7f1d1d;
+            font-size: 13.5px;
+        }
+
+        .warning-banner strong {
+            color: #991b1b;
+        }
+
+        .env-box {
+            background: #0f172a;
+            color: #e2e8f0;
+            border-radius: 8px;
+            padding: 14px 16px;
+            margin-bottom: 18px;
+        }
+
+        .env-box-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .env-box-title {
+            font-size: 12.5px;
+            color: #94a3b8;
+            font-weight: 600;
+        }
+
+        .env-box pre {
+            font-size: 12.5px;
+            line-height: 1.5;
+            white-space: pre-wrap;
+            word-break: break-all;
+            color: #f8fafc;
+        }
+
+        .copy-feedback {
+            font-size: 12px;
+            color: #4ade80;
+            margin-left: 8px;
+            display: none;
+        }
+
+        .infra-grid {
+            display: grid;
+            grid-template-columns: 1.35fr 1fr;
+            gap: var(--gap);
+        }
+
+        .subcard {
+            border: 1px solid var(--border-subtle);
+            border-radius: 8px;
+            padding: 16px;
+            background: #fcfcfd;
+        }
+
+        .subcard h3 {
+            font-size: 14.5px;
+            font-weight: 700;
+            margin-bottom: 10px;
+            color: var(--text-primary);
+        }
+
+        .matrix-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12.5px;
+        }
+
+        .matrix-table th,
+        .matrix-table td {
+            text-align: left;
+            padding: 8px 10px;
+            border-bottom: 1px solid var(--border-subtle);
+            vertical-align: top;
+        }
+
+        .matrix-table th {
+            font-size: 11.5px;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            color: var(--text-secondary);
+            background: #f8fafc;
+        }
+
+        .matrix-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .rollout-steps {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+            margin-bottom: 16px;
+        }
+
+        .rollout-steps li {
+            display: flex;
+            gap: 10px;
+            align-items: flex-start;
+            font-size: 13px;
+        }
+
+        .step-num {
+            flex-shrink: 0;
+            width: 22px;
+            height: 22px;
+            border-radius: 999px;
+            background: #1e293b;
+            color: #ffffff;
+            font-size: 11.5px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-top: 1px;
+        }
+
+        .nochange-box {
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            border-radius: 8px;
+            padding: 12px 14px;
+        }
+
+        .nochange-box h4 {
+            font-size: 13.5px;
+            font-weight: 700;
+            color: #166534;
+            margin-bottom: 6px;
+        }
+
+        .nochange-box ul {
+            padding-left: 18px;
+            font-size: 12.5px;
+            color: #14532d;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        /* Badges */
+        .badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 11.5px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .badge-critical { background: var(--negative-bg); color: var(--negative); }
+        .badge-high { background: var(--warning-bg); color: var(--warning); }
+        .badge-medium { background: var(--info-bg); color: var(--info); }
+        .badge-low { background: var(--neutral-bg); color: var(--neutral); }
+
+        .badge-action { background: var(--negative-bg); color: var(--negative); }
+        .badge-pending { background: var(--warning-bg); color: var(--warning); }
+        .badge-done { background: var(--positive-bg); color: var(--positive); }
+        .badge-nochange { background: var(--neutral-bg); color: var(--neutral); }
+
+        /* Action Detail Table */
+        .table-section {
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            padding: 20px 24px;
+            box-shadow: var(--shadow);
+        }
+
+        .table-toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .table-toolbar-meta {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            font-size: 12.5px;
+            color: var(--text-secondary);
+        }
+
+        .table-scroll {
+            overflow-x: auto;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        .data-table thead th {
+            text-align: left;
+            padding: 10px 10px;
+            border-bottom: 2px solid #cbd5e1;
+            color: var(--text-secondary);
+            font-weight: 700;
+            font-size: 11.5px;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            white-space: nowrap;
+            user-select: none;
+            cursor: pointer;
+        }
+
+        .data-table thead th.no-sort {
+            cursor: default;
+        }
+
+        .data-table thead th:not(.no-sort):hover {
+            color: var(--text-primary);
+            background: #f8fafc;
+        }
+
+        .data-table tbody td {
+            padding: 11px 10px;
+            border-bottom: 1px solid #f1f5f9;
+            vertical-align: top;
+        }
+
+        .data-table tbody tr:hover {
+            background: #f8fafc;
+        }
+
+        .data-table tbody tr.row-checked {
+            opacity: 0.65;
+            background: #fafafa;
+        }
+
+        .data-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .check-cell {
+            text-align: center;
+            width: 44px;
+        }
+
+        .check-cell input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+            accent-color: #2563eb;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 28px 16px;
+            color: var(--text-secondary);
+            font-size: 13.5px;
+        }
+
+        .dashboard-footer {
+            margin-top: 18px;
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        @media (max-width: 1024px) {
+            .kpi-row {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+            .chart-row,
+            .infra-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .kpi-row {
+                grid-template-columns: 1fr;
+            }
+            .filters {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .filter-group select {
+                width: 100%;
+            }
+        }
+
+        @media print {
+            body {
+                background: #ffffff;
+            }
+            .dashboard-container {
+                max-width: none;
+                padding: 0;
+            }
+            .filters,
+            .btn,
+            .copy-feedback {
+                display: none !important;
+            }
+            .kpi-card,
+            .chart-container,
+            .infra-panel,
+            .table-section {
+                box-shadow: none;
+                border: 1px solid #cbd5e1;
+                break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <header class="dashboard-header">
+            <div class="header-top">
+                <div class="header-title-group">
+                    <h1>Mittr Coder — สรุปงานส่งต่อทีม Infra &amp; ทีมที่เกี่ยวข้อง (Antigravity IDE)</h1>
+                    <p class="header-subtitle">
+                        สาเหตุที่ Antigravity IDE Sign In ไม่ผ่านและได้ <code>400 Bad Request: desktop_redirect_not_allowed</code>
+                        เกิดจาก Mittr API Server (<code>/auth/desktop/start</code>) ตรวจ <code>redirect_uri</code> แบบ <strong>exact match</strong>
+                        กับ env <code>DESKTOP_REDIRECT_URIS</code> ซึ่งมีของ VS Code แล้ว แต่ยังไม่มี URI scheme ของ Antigravity IDE
+                    </p>
+                </div>
+                <div class="header-meta">
+                    <span class="meta-pill">Extension: techflow.mittr-coder v0.10.0</span>
+                    <span class="meta-pill">Branch: fix/install-antigravity</span>
+                </div>
+            </div>
+
+            <div class="filters" aria-label="ตัวกรองข้อมูล">
+                <div class="filter-group">
+                    <label for="filter-team">ทีมผู้รับผิดชอบ (Team)</label>
+                    <select id="filter-team">
+                        <option value="all">ทุกทีม</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="filter-env">Environment</label>
+                    <select id="filter-env">
+                        <option value="all">ทุก Environment</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="filter-status">สถานะ (Status)</label>
+                    <select id="filter-status">
+                        <option value="all">ทุกสถานะ</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="filter-priority">ระดับความสำคัญ (Priority)</label>
+                    <select id="filter-priority">
+                        <option value="all">ทุกระดับ</option>
+                    </select>
+                </div>
+                <button type="button" class="btn btn-ghost" id="btn-reset-filters">ล้างตัวกรอง</button>
+            </div>
+        </header>
+
+        <section class="kpi-row" aria-label="สรุปตัวเลขสำคัญ">
+            <div class="kpi-card">
+                <div class="kpi-label">งานทั้งหมด (ในตัวกรอง)</div>
+                <div class="kpi-value" id="kpi-total">0</div>
+                <div class="kpi-note" id="kpi-total-note">จากทั้งหมด 12 รายการ</div>
+            </div>
+            <div class="kpi-card kpi-action">
+                <div class="kpi-label">งานที่ต้องดำเนินการ (Action Required)</div>
+                <div class="kpi-value" id="kpi-action">0</div>
+                <div class="kpi-note">รวมงานรอตรวจยืนยัน (Pending Verify) <span id="kpi-pending-inline">0</span> รายการ</div>
+            </div>
+            <div class="kpi-card kpi-allowlist">
+                <div class="kpi-label">รายการใน DESKTOP_REDIRECT_URIS</div>
+                <div class="kpi-value" id="kpi-allowlist">5</div>
+                <div class="kpi-note">MittrCraft (2) + VS Code (2) + Antigravity (1)</div>
+            </div>
+            <div class="kpi-card kpi-nochange">
+                <div class="kpi-label">ระบบที่ไม่ต้องแก้ไข (No Change)</div>
+                <div class="kpi-value" id="kpi-nochange">0</div>
+                <div class="kpi-note">Entra ID, CORS/Proxy, User Entitlement</div>
+            </div>
+        </section>
+
+        <section class="chart-row" aria-label="กราฟสรุปภาระงาน">
+            <div class="chart-container">
+                <h3>จำนวนงานแยกตามทีมผู้รับผิดชอบ</h3>
+                <p class="chart-subtitle">แสดงการกระจายรายการส่งต่อตามตัวกรองที่เลือก</p>
+                <div class="chart-canvas-wrap">
+                    <canvas id="team-chart"></canvas>
+                    <div class="chart-fallback" id="team-chart-fallback">
+                        ไม่สามารถโหลด Chart.js จาก CDN ได้ในโหมดออฟไลน์ กรุณาดูรายละเอียดทั้งหมดในตารางด้านล่าง
+                    </div>
+                </div>
+            </div>
+            <div class="chart-container">
+                <h3>สัดส่วนงานแยกตามสถานะ</h3>
+                <p class="chart-subtitle">แยกตาม Action Required, Pending Verify, Done และ No Change Needed</p>
+                <div class="chart-canvas-wrap">
+                    <canvas id="status-chart"></canvas>
+                    <div class="chart-fallback" id="status-chart-fallback">
+                        ไม่สามารถโหลด Chart.js จาก CDN ได้ในโหมดออฟไลน์ กรุณาดูรายละเอียดทั้งหมดในตารางด้านล่าง
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="infra-panel" aria-label="สรุปคำสั่งสำหรับทีม Infra">
+            <div class="section-heading">
+                <h2>จุดที่ทีม Infra ต้องดำเนินการ (Quick-Action Panel)</h2>
+                <span class="badge badge-critical">สำคัญมาก — ตรวจค่าเดิมก่อนบันทึกทุกครั้ง</span>
+            </div>
+
+            <div class="warning-banner">
+                <strong>⛔ คำเตือน Breaking Change:</strong> ตัวแปร <code>DESKTOP_REDIRECT_URIS</code> (อ่านที่ <code>apps/api/src/desktop/desktop.module.ts</code>)
+                <strong>อาจแทนที่ค่า default ทั้งหมดบนเซิร์ฟเวอร์</strong> ห้ามลบค่าของ MittrCraft และ VS Code เดิมเด็ดขาด
+                ให้ตรวจสอบค่าปัจจุบันใน Infisical แล้ว <strong>ต่อท้าย (append) ด้วยเครื่องหมาย <code>,</code> โดยไม่มีช่องว่าง</strong>
+                จากนั้น <strong>Restart Mittr API Server</strong> หลังแก้ไขทุก environment
+            </div>
+
+            <div class="env-box">
+                <div class="env-box-header">
+                    <span class="env-box-title">ค่ามาตรฐานของ DESKTOP_REDIRECT_URIS (Infisical: dev → ทดสอบผ่าน → prod)</span>
+                    <div>
+                        <button type="button" class="btn btn-primary" id="btn-copy-env">คัดลอกค่า Env</button>
+                        <span class="copy-feedback" id="copy-feedback">คัดลอกแล้ว!</span>
+                    </div>
+                </div>
+                <pre id="env-snippet">DESKTOP_REDIRECT_URIS=mittrcraft://auth/callback,mittrcraft-dev://auth/callback,vscode://techflow.mittr-coder/auth/callback,vscode-insiders://techflow.mittr-coder/auth/callback,antigravity://techflow.mittr-coder/auth/callback</pre>
+            </div>
+
+            <div class="infra-grid">
+                <div class="subcard">
+                    <h3>Client Redirect URI Allowlist Matrix</h3>
+                    <table class="matrix-table">
+                        <thead>
+                            <tr>
+                                <th>Client / IDE</th>
+                                <th>Redirect URI (Exact Match)</th>
+                                <th>สถานะใน Allowlist</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>MittrCraft (Prod)</strong></td>
+                                <td><code>mittrcraft://auth/callback</code></td>
+                                <td><span class="badge badge-done">ต้องคงไว้เดิม</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>MittrCraft (Dev)</strong></td>
+                                <td><code>mittrcraft-dev://auth/callback</code></td>
+                                <td><span class="badge badge-done">ต้องคงไว้เดิม</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>VS Code</strong></td>
+                                <td><code>vscode://techflow.mittr-coder/auth/callback</code></td>
+                                <td><span class="badge badge-done">ใช้งานได้แล้ว (คงไว้)</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>VS Code Insiders</strong></td>
+                                <td><code>vscode-insiders://techflow.mittr-coder/auth/callback</code></td>
+                                <td><span class="badge badge-done">ต้องคงไว้เดิม</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Antigravity IDE</strong></td>
+                                <td><code>antigravity://techflow.mittr-coder/auth/callback</code></td>
+                                <td><span class="badge badge-action">ต้องเพิ่ม (Target)</span></td>
+                            </tr>
+                            <tr>
+                                <td>Cursor <span style="color:var(--text-secondary)">(Optional)</span></td>
+                                <td><code>cursor://techflow.mittr-coder/auth/callback</code></td>
+                                <td><span class="badge badge-low">เผื่ออนาคต (ไม่บังคับ)</span></td>
+                            </tr>
+                            <tr>
+                                <td>Windsurf <span style="color:var(--text-secondary)">(Optional)</span></td>
+                                <td><code>windsurf://techflow.mittr-coder/auth/callback</code></td>
+                                <td><span class="badge badge-low">เผื่ออนาคต (ไม่บังคับ)</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="subcard">
+                    <h3>ลำดับการ Rollout (Dev → Prod)</h3>
+                    <ol class="rollout-steps">
+                        <li>
+                            <span class="step-num">1</span>
+                            <div><strong>ตรวจสอบ scheme จริง (ถ้าไม่แน่ใจ):</strong> ใน Antigravity IDE เปิด Output Channel <code>"Mittr Code"</code> แล้วกด <em>Mittr Code: Sign In</em> ระบบจะ log ค่า <code>redirect_uri</code> จริงออกมาให้เห็น</div>
+                        </li>
+                        <li>
+                            <span class="step-num">2</span>
+                            <div><strong>แก้ Infisical (<code>dev</code>):</strong> เพิ่ม <code>antigravity://techflow.mittr-coder/auth/callback</code> ต่อท้าย <code>DESKTOP_REDIRECT_URIS</code> แล้ว <strong>Restart Mittr API (dev)</strong></div>
+                        </li>
+                        <li>
+                            <span class="step-num">3</span>
+                            <div><strong>ทดสอบบน Antigravity IDE:</strong> ตั้ง <code>mittrCoder.mittr.environment</code> เป็น <code>dev</code> → Sign In → ยืนยันว่าได้ token, โหลด model catalog และแชทได้ปกติ</div>
+                        </li>
+                        <li>
+                            <span class="step-num">4</span>
+                            <div><strong>แก้ Infisical (<code>prod</code>):</strong> เมื่อ <code>dev</code> ผ่านแล้ว ให้นำค่าเดียวกันไปตั้งใน <code>prod</code> → <strong>Restart Mittr API (prod)</strong> → ทดสอบซ้ำ</div>
+                        </li>
+                    </ol>
+
+                    <div class="nochange-box">
+                        <h4>สิ่งที่ยืนยันว่า "ไม่ต้องแก้ไข"</h4>
+                        <ul>
+                            <li><strong>Microsoft Entra ID (Azure AD):</strong> Callback ยังคงส่งกลับที่ <code>/auth/desktop/callback</code> ของ Mittr API เหมือนเดิม</li>
+                            <li><strong>CORS / Reverse Proxy / Firewall:</strong> การแลก token และเรียก <code>/v1/*</code> รันจาก Extension Host (Node.js)</li>
+                            <li><strong>User Entitlement &amp; Quota:</strong> ใช้สิทธิ์บัญชี Mittr และโควต้ารายสัปดาห์ชุดเดียวกับ VS Code และ MittrCraft</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="table-section" aria-label="ตารางรายละเอียดงานทั้งหมด">
+            <div class="section-heading">
+                <h2>รายละเอียด Action Items ทั้งหมด (คลิกหัวคอลัมน์เพื่อเรียงลำดับ)</h2>
+                <div class="table-toolbar-meta">
+                    <span id="table-count-label">กำลังแสดง 12 รายการ</span>
+                    <span id="checklist-progress">ติ๊กเสร็จแล้ว 0 / 12 รายการ (เก็บในเครื่องนี้)</span>
+                    <button type="button" class="btn btn-secondary" id="btn-reset-checks">รีเซ็ต Checklist</button>
+                </div>
+            </div>
+
+            <div class="table-scroll">
+                <div id="action-table-container"></div>
+            </div>
+        </section>
+
+        <footer class="dashboard-footer">
+            <span>เอกสารส่งต่อ: <code>docs/handover/001-antigravity-infra-action-plan.html</code></span>
+            <span>ข้อมูลฝังในไฟล์ (Self-contained) • อ้างอิง <code>docs/architecture.md</code> &amp; <code>docs/sign-in-api.md</code> • วันที่: <span id="data-date">2026-11-23</span></span>
+        </footer>
+    </div>
+
+    <script>
+        const ALLOWLIST_COUNT = 5;
+        const STORAGE_KEY = 'mittr-coder-antigravity-handover-checks-v1';
+
+        const ACTION_ITEMS = [
+            {
+                id: 'INF-01',
+                team: 'Infra / DevOps',
+                env: 'dev',
+                priority: 'Critical',
+                status: 'Action Required',
+                task: 'เพิ่ม antigravity://techflow.mittr-coder/auth/callback ต่อท้าย DESKTOP_REDIRECT_URIS ใน Infisical (dev) โดยคงค่า MittrCraft และ VS Code เดิมไว้ทั้งหมด แล้ว Restart Mittr API (dev)',
+                location: 'Infisical (dev) → DESKTOP_REDIRECT_URIS',
+                verification: 'ลองเปิด GET /auth/desktop/start จาก Antigravity IDE (env=dev) ต้อง redirect ไปหน้า Microsoft AD login ไม่ติด 400 desktop_redirect_not_allowed'
+            },
+            {
+                id: 'INF-02',
+                team: 'Infra / DevOps',
+                env: 'prod',
+                priority: 'High',
+                status: 'Pending Verify',
+                task: 'หลัง Dev/QA ยืนยันว่า dev ผ่านแล้ว ให้อัปเดต DESKTOP_REDIRECT_URIS ใน Infisical (prod) ด้วยรายการเดียวกัน แล้ว Restart Mittr API (prod)',
+                location: 'Infisical (prod) → DESKTOP_REDIRECT_URIS',
+                verification: 'ทดสอบ Mittr Code: Sign In บน Antigravity IDE ด้วย env=prod ต้องล็อกอินและเรียกโมเดลได้จริง พร้อมตรวจว่า VS Code และ MittrCraft ยังเข้าได้ปกติ'
+            },
+            {
+                id: 'INF-03',
+                team: 'Infra / DevOps',
+                env: 'local',
+                priority: 'Medium',
+                status: 'Action Required',
+                task: 'อัปเดตเอกสาร/template .env สำหรับการรัน local API (http://localhost:3000) ให้มี antigravity://techflow.mittr-coder/auth/callback ใน DESKTOP_REDIRECT_URIS',
+                location: 'Mittr API .env / local setup',
+                verification: 'นักพัฒนาที่ตั้ง mittrCoder.mittr.environment=local สามารถ Sign In จาก Antigravity IDE ได้โดยไม่ติด 400'
+            },
+            {
+                id: 'INF-04',
+                team: 'Infra / DevOps',
+                env: 'all',
+                priority: 'Low',
+                status: 'No Change Needed',
+                task: 'Microsoft Entra ID (Azure AD) App Registration — ไม่ต้องเพิ่ม antigravity:// ใน Azure Redirect URIs',
+                location: 'Azure Entra ID / Auth Callback',
+                verification: 'Microsoft AD callback กลับมาที่ /auth/desktop/callback ของ Mittr API เสมอ ก่อนที่ API จะ 302 ไปยัง editor scheme'
+            },
+            {
+                id: 'INF-05',
+                team: 'Infra / DevOps',
+                env: 'all',
+                priority: 'Low',
+                status: 'No Change Needed',
+                task: 'CORS / Reverse Proxy / Firewall — ไม่ต้องแก้ไข policy เพิ่มเติม',
+                location: 'API Gateway / Nginx / Cloudflare',
+                verification: '/auth/desktop/start เปิดผ่าน browser ปกติ ส่วน /exchange, /refresh และ /v1/* เรียกจาก Extension Host (Node.js)'
+            },
+            {
+                id: 'INF-06',
+                team: 'Infra / DevOps',
+                env: 'all',
+                priority: 'Low',
+                status: 'No Change Needed',
+                task: 'User Entitlement & Weekly Quota — ไม่ต้องตั้งค่าสิทธิ์หรือโควต้าใหม่สำหรับ Antigravity IDE',
+                location: 'DesktopAccessService / Quota',
+                verification: 'ใช้สิทธิ์โมเดลและโควต้ารายสัปดาห์ชุดเดียวกับ MittrCraft และ VS Code ตามบัญชี Mittr ของผู้ใช้'
+            },
+            {
+                id: 'BE-01',
+                team: 'Mittr Backend Team',
+                env: 'all',
+                priority: 'High',
+                status: 'Action Required',
+                task: 'ตรวจสอบโค้ดฝั่ง Mittr API ว่าการตั้งค่า DESKTOP_REDIRECT_URIS แทนที่ค่า default ทั้งหมดหรือไม่ และแจ้งรายการค่าปัจจุบันที่ต้องคงไว้ให้ทีม Infra',
+                location: 'apps/api/src/desktop/desktop.module.ts (Mittr API repo)',
+                verification: 'ยืนยันกับทีม Infra ว่าค่าใหม่มี mittrcraft://, mittrcraft-dev://, vscode://, vscode-insiders:// และ antigravity:// ครบถ้วน'
+            },
+            {
+                id: 'BE-02',
+                team: 'Mittr Backend Team',
+                env: 'all',
+                priority: 'Medium',
+                status: 'Pending Verify',
+                task: 'พิจารณาเพิ่ม URI scheme ของ editor อื่นที่ทีมใช้งาน (เช่น cursor://, windsurf://) ในรอบเดียว หรือวางแผนรองรับ loopback redirect (RFC 8252) ในระยะยาว',
+                location: 'apps/api/src/desktop/desktop.module.ts',
+                verification: 'ลดภาระการขอเปิด allowlist ทีละ IDE เมื่อมีผู้ใช้งาน editor ตัวใหม่ในองค์กร'
+            },
+            {
+                id: 'QA-01',
+                team: 'Developer / QA',
+                env: 'dev',
+                priority: 'High',
+                status: 'Pending Verify',
+                task: 'ติดตั้ง .vsix บน Antigravity IDE, ตั้ง mittrCoder.mittr.environment=dev, เปิด Output Channel "Mittr Code" เพื่อตรวจค่า redirect_uri และทดสอบ Sign In จนแชทได้จริง',
+                location: 'Antigravity IDE → Output "Mittr Code" & Mittr Chat',
+                verification: 'Sign In ผ่านในเบราว์เซอร์, redirect กลับมาเปิด Antigravity IDE อัตโนมัติ, โหลด model catalog และตอบแชทได้'
+            },
+            {
+                id: 'QA-02',
+                team: 'Developer / QA',
+                env: 'prod',
+                priority: 'High',
+                status: 'Pending Verify',
+                task: 'หลัง Infra อัปเดต prod แล้ว ให้ทดสอบ Sign In, Token Refresh, Sign Out บน Antigravity IDE (env=prod) และทำ regression test บน VS Code',
+                location: 'Antigravity IDE & VS Code (env=prod)',
+                verification: 'ทั้ง Antigravity IDE และ VS Code ล็อกอิน Mittr prod ได้ปกติ ไม่มีอาการ token หลุดหรือเปิดผิดโปรแกรม'
+            },
+            {
+                id: 'EXT-01',
+                team: 'Extension Maintainer',
+                env: 'all',
+                priority: 'Medium',
+                status: 'Done',
+                task: 'เพิ่ม safe diagnostic log ใน MittrSession.startSignIn() เพื่อบันทึก environment และ redirect_uri ลง Output Channel "Mittr Code" (ห้าม log secret) พร้อม unit tests',
+                location: 'packages/host/src/mittr-session.ts & mittr-session.test.ts',
+                verification: 'Output Channel แสดง "sign-in: starting on ... (redirect_uri ...)" โดยไม่พบ verifier, challenge, code หรือ token'
+            },
+            {
+                id: 'EXT-02',
+                team: 'Extension Maintainer',
+                env: 'all',
+                priority: 'Medium',
+                status: 'Done',
+                task: 'อัปเดตเอกสารติดตั้ง VSIX บน Antigravity IDE และตาราง DESKTOP_REDIRECT_URIS ในเอกสารโปรเจค พร้อม test redirectUriFor สำหรับ scheme antigravity',
+                location: 'docs/architecture.md, docs/sign-in-api.md, README.md, apps/extension/README.md',
+                verification: 'pnpm run compile, pnpm run check-types, pnpm run lint, pnpm test และ vsce package ผ่านสมบูรณ์'
+            }
+        ];
+
+        const TEAM_ORDER = ['Infra / DevOps', 'Mittr Backend Team', 'Developer / QA', 'Extension Maintainer'];
+        const STATUS_ORDER = ['Action Required', 'Pending Verify', 'Done', 'No Change Needed'];
+        const PRIORITY_RANK = { Critical: 4, High: 3, Medium: 2, Low: 1 };
+
+        const TEAM_COLORS = {
+            'Infra / DevOps': '#ef4444',
+            'Mittr Backend Team': '#f59e0b',
+            'Developer / QA': '#3b82f6',
+            'Extension Maintainer': '#10b981'
+        };
+
+        const STATUS_COLORS = {
+            'Action Required': '#ef4444',
+            'Pending Verify': '#f59e0b',
+            'Done': '#10b981',
+            'No Change Needed': '#64748b'
+        };
+
+        function escapeHtml(value) {
+            return String(value)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function priorityBadgeClass(priority) {
+            switch (priority) {
+                case 'Critical': return 'badge-critical';
+                case 'High': return 'badge-high';
+                case 'Medium': return 'badge-medium';
+                default: return 'badge-low';
+            }
+        }
+
+        function statusBadgeClass(status) {
+            switch (status) {
+                case 'Action Required': return 'badge-action';
+                case 'Pending Verify': return 'badge-pending';
+                case 'Done': return 'badge-done';
+                default: return 'badge-nochange';
+            }
+        }
+
+        class HandoverDashboard {
+            constructor(items) {
+                this.rawData = items;
+                this.filteredData = [...items];
+                this.sortCol = null;
+                this.sortDir = 'asc';
+                this.checkedIds = this.loadChecks();
+                this.charts = {};
+                this.init();
+            }
+
+            loadChecks() {
+                try {
+                    const saved = localStorage.getItem(STORAGE_KEY);
+                    if (!saved) return new Set(['EXT-01', 'EXT-02']);
+                    const parsed = JSON.parse(saved);
+                    return Array.isArray(parsed) ? new Set(parsed) : new Set(['EXT-01', 'EXT-02']);
+                } catch {
+                    return new Set(['EXT-01', 'EXT-02']);
+                }
+            }
+
+            saveChecks() {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify([...this.checkedIds]));
+                } catch {
+                    // Ignore storage quota / privacy mode errors.
+                }
+            }
+
+            init() {
+                this.populateSelect('filter-team', TEAM_ORDER);
+                this.populateSelect('filter-env', ['dev', 'prod', 'local', 'all']);
+                this.populateSelect('filter-status', STATUS_ORDER);
+                this.populateSelect('filter-priority', ['Critical', 'High', 'Medium', 'Low']);
+                this.bindEvents();
+                this.renderKPIs();
+                this.initCharts();
+                this.renderTable();
+                this.updateChecklistProgress();
+            }
+
+            populateSelect(id, values) {
+                const select = document.getElementById(id);
+                values.forEach((val) => {
+                    const option = document.createElement('option');
+                    option.value = val;
+                    option.textContent = val;
+                    select.appendChild(option);
+                });
+            }
+
+            bindEvents() {
+                ['filter-team', 'filter-env', 'filter-status', 'filter-priority'].forEach((id) => {
+                    document.getElementById(id).addEventListener('change', () => this.applyFilters());
+                });
+
+                document.getElementById('btn-reset-filters').addEventListener('click', () => {
+                    ['filter-team', 'filter-env', 'filter-status', 'filter-priority'].forEach((id) => {
+                        document.getElementById(id).value = 'all';
+                    });
+                    this.applyFilters();
+                });
+
+                document.getElementById('btn-reset-checks').addEventListener('click', () => {
+                    this.checkedIds = new Set(['EXT-01', 'EXT-02']);
+                    this.saveChecks();
+                    this.renderTable();
+                    this.updateChecklistProgress();
+                });
+
+                document.getElementById('btn-copy-env').addEventListener('click', () => this.copyEnvSnippet());
+            }
+
+            async copyEnvSnippet() {
+                const text = document.getElementById('env-snippet').textContent.trim();
+                const feedback = document.getElementById('copy-feedback');
+                let copied = false;
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    try {
+                        await navigator.clipboard.writeText(text);
+                        copied = true;
+                    } catch {
+                        copied = false;
+                    }
+                }
+                if (!copied) {
+                    const area = document.createElement('textarea');
+                    area.value = text;
+                    area.setAttribute('readonly', '');
+                    area.style.position = 'fixed';
+                    area.style.opacity = '0';
+                    document.body.appendChild(area);
+                    area.select();
+                    try {
+                        copied = document.execCommand('copy');
+                    } catch {
+                        copied = false;
+                    }
+                    document.body.removeChild(area);
+                }
+                if (copied) {
+                    feedback.style.display = 'inline';
+                    setTimeout(() => {
+                        feedback.style.display = 'none';
+                    }, 2200);
+                }
+            }
+
+            applyFilters() {
+                const team = document.getElementById('filter-team').value;
+                const env = document.getElementById('filter-env').value;
+                const status = document.getElementById('filter-status').value;
+                const priority = document.getElementById('filter-priority').value;
+
+                this.filteredData = this.rawData.filter((row) => {
+                    if (team !== 'all' && row.team !== team) return false;
+                    if (env !== 'all' && row.env !== env) return false;
+                    if (status !== 'all' && row.status !== status) return false;
+                    if (priority !== 'all' && row.priority !== priority) return false;
+                    return true;
+                });
+
+                this.renderKPIs();
+                this.updateCharts();
+                this.renderTable();
+            }
+
+            renderKPIs() {
+                const total = this.filteredData.length;
+                const actionRequired = this.filteredData.filter((r) => r.status === 'Action Required').length;
+                const pendingVerify = this.filteredData.filter((r) => r.status === 'Pending Verify').length;
+                const noChange = this.filteredData.filter((r) => r.status === 'No Change Needed').length;
+
+                document.getElementById('kpi-total').textContent = total.toLocaleString();
+                document.getElementById('kpi-total-note').textContent = `จากทั้งหมด ${this.rawData.length} รายการ`;
+                document.getElementById('kpi-action').textContent = actionRequired.toLocaleString();
+                document.getElementById('kpi-pending-inline').textContent = pendingVerify.toLocaleString();
+                document.getElementById('kpi-allowlist').textContent = ALLOWLIST_COUNT.toLocaleString();
+                document.getElementById('kpi-nochange').textContent = noChange.toLocaleString();
+            }
+
+            teamCounts() {
+                return TEAM_ORDER.map((team) => this.filteredData.filter((r) => r.team === team).length);
+            }
+
+            statusCounts() {
+                return STATUS_ORDER.map((status) => this.filteredData.filter((r) => r.status === status).length);
+            }
+
+            initCharts() {
+                if (typeof Chart === 'undefined') {
+                    document.getElementById('team-chart').style.display = 'none';
+                    document.getElementById('status-chart').style.display = 'none';
+                    document.getElementById('team-chart-fallback').style.display = 'block';
+                    document.getElementById('status-chart-fallback').style.display = 'block';
+                    return;
+                }
+
+                const teamCtx = document.getElementById('team-chart').getContext('2d');
+                this.charts.team = new Chart(teamCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: TEAM_ORDER,
+                        datasets: [{
+                            label: 'จำนวนงาน (รายการ)',
+                            data: this.teamCounts(),
+                            backgroundColor: TEAM_ORDER.map((t) => TEAM_COLORS[t] + 'CC'),
+                            borderColor: TEAM_ORDER.map((t) => TEAM_COLORS[t]),
+                            borderWidth: 1,
+                            borderRadius: 6
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    label: (ctx) => `${ctx.parsed.y} รายการ`
+                                }
+                            }
+                        },
+                        scales: {
+                            x: { grid: { display: false } },
+                            y: {
+                                beginAtZero: true,
+                                ticks: { stepSize: 1, precision: 0 }
+                            }
+                        }
+                    }
+                });
+
+                const statusCtx = document.getElementById('status-chart').getContext('2d');
+                this.charts.status = new Chart(statusCtx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: STATUS_ORDER,
+                        datasets: [{
+                            data: this.statusCounts(),
+                            backgroundColor: STATUS_ORDER.map((s) => STATUS_COLORS[s] + 'D9'),
+                            borderColor: '#ffffff',
+                            borderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '58%',
+                        plugins: {
+                            legend: {
+                                position: 'right',
+                                labels: { usePointStyle: true, padding: 14 }
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: (ctx) => {
+                                        const total = ctx.dataset.data.reduce((a, b) => a + b, 0) || 1;
+                                        const pct = ((ctx.parsed / total) * 100).toFixed(1);
+                                        return `${ctx.label}: ${ctx.parsed} รายการ (${pct}%)`;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            updateCharts() {
+                if (this.charts.team) {
+                    this.charts.team.data.datasets[0].data = this.teamCounts();
+                    this.charts.team.update('none');
+                }
+                if (this.charts.status) {
+                    this.charts.status.data.datasets[0].data = this.statusCounts();
+                    this.charts.status.update('none');
+                }
+            }
+
+            sortedRows() {
+                if (!this.sortCol) return [...this.filteredData];
+                const col = this.sortCol;
+                const dir = this.sortDir === 'asc' ? 1 : -1;
+                return [...this.filteredData].sort((a, b) => {
+                    if (col === 'priority') {
+                        return (PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority]) * dir;
+                    }
+                    const aVal = String(a[col] ?? '');
+                    const bVal = String(b[col] ?? '');
+                    return aVal.localeCompare(bVal, 'th') * dir;
+                });
+            }
+
+            toggleSort(col) {
+                if (this.sortCol === col) {
+                    this.sortDir = this.sortDir === 'asc' ? 'desc' : 'asc';
+                } else {
+                    this.sortCol = col;
+                    this.sortDir = col === 'priority' ? 'desc' : 'asc';
+                }
+                this.renderTable();
+            }
+
+            toggleCheck(id, checked) {
+                if (checked) {
+                    this.checkedIds.add(id);
+                } else {
+                    this.checkedIds.delete(id);
+                }
+                this.saveChecks();
+                this.renderTable();
+                this.updateChecklistProgress();
+            }
+
+            updateChecklistProgress() {
+                const doneCount = this.rawData.filter((r) => this.checkedIds.has(r.id)).length;
+                document.getElementById('checklist-progress').textContent =
+                    `ติ๊กเสร็จแล้ว ${doneCount} / ${this.rawData.length} รายการ (เก็บในเครื่องนี้)`;
+            }
+
+            renderTable() {
+                const container = document.getElementById('action-table-container');
+                const rows = this.sortedRows();
+                document.getElementById('table-count-label').textContent =
+                    `กำลังแสดง ${rows.length} จาก ${this.rawData.length} รายการ`;
+
+                if (rows.length === 0) {
+                    container.innerHTML = '<div class="empty-state">ไม่พบรายการที่ตรงกับตัวกรองที่เลือก กรุณากด "ล้างตัวกรอง"</div>';
+                    return;
+                }
+
+                const columns = [
+                    { key: 'id', label: 'รหัส' },
+                    { key: 'team', label: 'ทีมผู้รับผิดชอบ' },
+                    { key: 'env', label: 'Env' },
+                    { key: 'priority', label: 'Priority' },
+                    { key: 'status', label: 'สถานะ' },
+                    { key: 'task', label: 'รายการที่ต้องทำ' },
+                    { key: 'location', label: 'ตำแหน่ง / ไฟล์อ้างอิง' },
+                    { key: 'verification', label: 'วิธีตรวจสอบ & ข้อควรระวัง' }
+                ];
+
+                let html = '<table class="data-table"><thead><tr>';
+                html += '<th class="no-sort check-cell">ทำแล้ว</th>';
+                columns.forEach((col) => {
+                    const arrow = this.sortCol === col.key ? (this.sortDir === 'asc' ? ' ▲' : ' ▼') : '';
+                    html += `<th data-sort-key="${escapeHtml(col.key)}">${escapeHtml(col.label)}${arrow}</th>`;
+                });
+                html += '</tr></thead><tbody>';
+
+                rows.forEach((row) => {
+                    const checked = this.checkedIds.has(row.id);
+                    html += `<tr class="${checked ? 'row-checked' : ''}">`;
+                    html += `<td class="check-cell"><input type="checkbox" data-check-id="${escapeHtml(row.id)}" ${checked ? 'checked' : ''} aria-label="ทำเครื่องหมายเสร็จสำหรับ ${escapeHtml(row.id)}"></td>`;
+                    html += `<td><strong>${escapeHtml(row.id)}</strong></td>`;
+                    html += `<td>${escapeHtml(row.team)}</td>`;
+                    html += `<td><code>${escapeHtml(row.env)}</code></td>`;
+                    html += `<td><span class="badge ${priorityBadgeClass(row.priority)}">${escapeHtml(row.priority)}</span></td>`;
+                    html += `<td><span class="badge ${statusBadgeClass(row.status)}">${escapeHtml(row.status)}</span></td>`;
+                    html += `<td>${escapeHtml(row.task)}</td>`;
+                    html += `<td><code>${escapeHtml(row.location)}</code></td>`;
+                    html += `<td>${escapeHtml(row.verification)}</td>`;
+                    html += '</tr>';
+                });
+
+                html += '</tbody></table>';
+                container.innerHTML = html;
+
+                container.querySelectorAll('th[data-sort-key]').forEach((th) => {
+                    th.addEventListener('click', () => this.toggleSort(th.getAttribute('data-sort-key')));
+                });
+                container.querySelectorAll('input[data-check-id]').forEach((cb) => {
+                    cb.addEventListener('change', (e) => {
+                        this.toggleCheck(e.target.getAttribute('data-check-id'), e.target.checked);
+                    });
+                });
+            }
+        }
+
+        new HandoverDashboard(ACTION_ITEMS);
+    </script>
+</body>
+</html>

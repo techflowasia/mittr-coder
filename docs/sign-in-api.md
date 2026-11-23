@@ -221,7 +221,7 @@ Pitfalls specific to VS Code:
   trips reuse detection and revokes the session. Re-read the stored session
   right before refreshing and serialise (e.g. a lock file, or only refresh from
   the window that holds it, others re-read).
-- `vscode.env.uriScheme` is `vscode`, `vscode-insiders`, `cursor`, `windsurf`…
+- `vscode.env.uriScheme` is `vscode`, `vscode-insiders`, `antigravity`, `cursor`, `windsurf`…
   Each distinct scheme is a distinct `redirect_uri` that must be allowlisted.
 - Never send the token to a webview; keep calls in the extension host.
 
@@ -234,11 +234,12 @@ Pitfalls specific to VS Code:
 
 **Setting it is believed to replace the defaults** (taken from the Mittr team's
 docs, not checked against the server code; confirm with the Mittr team before
-setting it). If it does, the value must keep the MittrCraft entries or
-MittrCraft sign-in breaks:
+setting it). If it does, the value must keep the existing MittrCraft and editor
+entries (such as VS Code) whenever adding new editor schemes like
+`antigravity://techflow.mittr-coder/auth/callback`, or existing clients break:
 
 ```
-DESKTOP_REDIRECT_URIS=mittrcraft://auth/callback,mittrcraft-dev://auth/callback,vscode://<publisher>.<extension-name>/auth/callback
+DESKTOP_REDIRECT_URIS=mittrcraft://auth/callback,mittrcraft-dev://auth/callback,vscode://<publisher>.<extension-name>/auth/callback,antigravity://<publisher>.<extension-name>/auth/callback
 ```
 
 Set it per environment (Infisical dev first, prod after the extension is proven

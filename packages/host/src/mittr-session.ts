@@ -126,6 +126,7 @@ export class MittrSession {
 		const url = new URL('/auth/desktop/start', MITTR_ORIGINS[environment]);
 		url.searchParams.set('code_challenge', challenge);
 		url.searchParams.set('redirect_uri', attempt.redirectUri);
+		this.deps.log?.(`sign-in: starting on ${environment} (redirect_uri ${attempt.redirectUri})`);
 		let opened = false;
 		try {
 			opened = await this.deps.browser.open(url.toString());
@@ -136,6 +137,7 @@ export class MittrSession {
 			if (this.pending === attempt) {
 				this.pending = undefined;
 			}
+			this.deps.log?.(`sign-in: could not open browser for ${environment} (redirect_uri ${attempt.redirectUri})`);
 			return { ok: false, message: 'Could not open the browser to sign in to Mittr.' };
 		}
 		return { ok: true };
