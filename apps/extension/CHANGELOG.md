@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-11-23
+
 Sign in with a Mittr account (editor only).
 
 ### Added
@@ -13,6 +15,7 @@ Sign in with a Mittr account (editor only).
 - **Sign in with Mittr.** A new `mittr` provider: run **Mittr Code: Sign In**, finish in the browser, pick a model from the list your Mittr server offers. **Mittr Code: Sign Out** ends it. The sign-in uses PKCE, is kept in the editor's secret storage, and is renewed before it expires; windows share it and do not sign each other out.
 - `mittrCoder.mittr.environment` (`prod`, `dev`, `local`; user settings only, never an address). A sign-in belongs to one environment.
 - The extension now has a `publisher` (`techflow`), so its id is `techflow.mittr-coder` and the return address is `vscode://techflow.mittr-coder/auth/callback`. The extension starts when the editor opens that address.
+- The model list now loads when you choose `mittr` or open the tab with a sign-in already stored (for example after a reload), not only right after signing in.
 - Plain messages for a refused account, a reached usage limit and an expired sign-in. A reply cut off at the model's length limit now ends with a notice instead of silently stopping (OpenAI-compatible servers and Mittr; Anthropic is unchanged).
 
 ### Safety
@@ -22,7 +25,7 @@ Sign in with a Mittr account (editor only).
 ### Known limits
 
 - The server must list the return address for each editor (see `docs/architecture.md`, section 10) or sign-in fails. The terminal and `mittr serve` do not support this provider.
-- Checked by automated tests with fake servers and a VS Code test instance. **Not checked yet:** a real sign-in against the dev server, and two windows renewing at once on real files.
+- Checked by automated tests with fake servers and a VS Code test instance. A real sign-in against the dev server was checked by hand: sign-in works and the models load. **Not checked yet:** two windows renewing at once on real files.
 
 ## [0.9.0] - 2026-11-21
 
