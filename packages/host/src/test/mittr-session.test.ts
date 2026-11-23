@@ -156,6 +156,31 @@ suite('Mittr sign-in', () => {
 		}
 	});
 
+	test('a failed exchange is logged with the status and the server code, and the log never holds a code, verifier or token', async () => {
+		const logs: string[] = [];
+		const ctx = makeSession({ log: (message) => logs.push(message) });
+		ctx.server.reply('/auth/desktop/exchange', { status: 401, json: { message: 'desktop_code_invalid', error: 'Unauthorized', statusCode: 401 } });
+		await start(ctx);
+		await ctx.session.completeSignIn('secret-code');
+		assert.ok(logs.some((line) => line.includes('401') && line.includes('desktop_code_invalid')), logs.join('\n'));
+		for (const line of logs) {
+			assert.ok(!line.includes('secret-code') && !line.includes(ctx.crypto.verifiers[0]), line);
+		}
+
+		const shape: string[] = [];
+		const odd = makeSession({ log: (message) => shape.push(message) });
+		odd.server.reply('/auth/desktop/exchange', { json: { token: 'leaked-value', other: 1 } });
+		await start(odd);
+		await odd.session.completeSignIn('c');
+		assert.ok(shape.some((line) => line.includes('token, other')), shape.join('\n'));
+		assert.ok(shape.every((line) => !line.includes('leaked-value')));
+
+		const none: string[] = [];
+		const idle = makeSession({ log: (message) => none.push(message) });
+		await idle.session.completeSignIn('c');
+		assert.ok(none.some((line) => line.includes('no sign-in was started')), none.join('\n'));
+	});
+
 	test('a second sign-in replaces the first attempt: only the newer one can be completed', async () => {
 		const ctx = makeSession();
 		ctx.server.reply('/auth/desktop/exchange', tokenReply(ctx.clock, { access: 'a', refresh: 'r' }));
