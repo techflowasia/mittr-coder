@@ -27,7 +27,7 @@ Options: a free URL setting; a fixed list.
 Chosen: a setting `mittrCoder.mittr.environment` with the values `prod`, `dev` and `local`, scope `application`, so a workspace cannot send the token to another host. The addresses are constants in the host package. `local` is the only HTTP address and is a loopback address, which `validateBaseUrl` already allows.
 
 ### 6. Redirect address
-`${vscode.env.uriScheme}://${context.extension.id}/auth/callback`. This needs a `publisher` in `apps/extension/package.json`, which does not exist yet; the owner of the Marketplace or release channel chooses it (open decision 3 in `docs/architecture.md`). The Mittr team must add one allowlist entry per editor scheme (`vscode`, `vscode-insiders`, `cursor`, ...). The allowlist is exact match and setting it replaces the defaults, so the MittrCraft entries must be kept. Dev first.
+`${vscode.env.uriScheme}://${context.extension.id}/auth/callback`. This needs a `publisher` in `apps/extension/package.json`, which does not exist yet; the owner of the Marketplace or release channel chooses it (open decision 3 in `docs/architecture.md`). The Mittr team must add one allowlist entry per editor scheme (`vscode`, `vscode-insiders`, `cursor`, ...). The allowlist is exact match. Setting it is believed to replace the defaults (from the Mittr team's docs, not checked against the server code), so confirm with the Mittr team and, if it does, keep the MittrCraft entries. Dev first.
 
 ### 7. What `ProviderStatus` says for `mittr`
 Options: reuse `keyPresent`; add new fields only.
@@ -44,7 +44,7 @@ Chosen: out of scope. The CLI refuses `--provider mittr` and `/model mittr/...` 
 
 ## Risks
 
-- Setting `DESKTOP_REDIRECT_URIS` replaces the defaults. A value without the MittrCraft entries breaks MittrCraft sign-in.
+- Setting `DESKTOP_REDIRECT_URIS` is believed to replace the defaults (not checked against the server code). If it does, a value without the MittrCraft entries breaks MittrCraft sign-in.
 - What the catalog contains is not known yet (whether Claude, Codex or local models appear). The design does not depend on it.
 - A callback with a code can be triggered by any local application that opens a `vscode://` address. The one-time code is useless without the verifier, which exists only in memory in this window, and a callback with no pending sign-in is ignored.
 - Lock files can be left behind. The lock has a timeout, and a stale lock is taken over.
