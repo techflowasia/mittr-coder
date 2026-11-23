@@ -34,7 +34,7 @@ Run `pnpm run compile` and `pnpm test` before marking a task complete. Use fakes
 - [x] 5.5 Tests in a VS Code instance: commands registered, URI handler ignores bad callbacks, workspace environment ignored, adapters.
 - [x] 5.6 `docs/architecture.md`: record this follow-up work and decide open decision 3 (`publisher`). Verify: the doc names the phase and the chosen publisher, and `openspec validate --strict --all` passes.
 - [x] 5.7 `apps/extension/README.md` and `CHANGELOG.md`: sign-in, the environment setting, what leaves the machine, and that the terminal is not supported. Verify: the README names the commands and the setting exactly as `package.json` does.
-- [x] 5.8 A request for the Mittr team, as a section of `docs/architecture.md`: the exact redirect entry per editor scheme, that `DESKTOP_REDIRECT_URIS` replaces the defaults and must keep the MittrCraft entries, dev first. Verify: the section lists one entry per scheme and names the MittrCraft entries to keep.
+- [x] 5.8 A request for the Mittr team, as a section of `docs/architecture.md`: the exact redirect entry per editor scheme, that `DESKTOP_REDIRECT_URIS` is believed to replace the defaults (to confirm with the Mittr team) and, if so, must keep the MittrCraft entries, dev first. Verify: the section lists one entry per scheme and names the MittrCraft entries to keep.
 
 ## 6. Web UI
 - [x] 6.1 Provider label for `mittr`; Sign in and Sign out controls with the display name; model control as a list of labels for `mittr` and the text box for the others. Verify: the 6.2 tests pass and the tab renders in the Extension Development Host.
