@@ -197,6 +197,24 @@ suite('Commands', () => {
 		assert.match(s.out(), /Give a model name/);
 	});
 
+	test('/model mittr/... is refused with the editor-only message, changes nothing and sends nothing', async () => {
+		const s = session([[{ text: 'x' }]], []);
+		await s.controller.handle({ type: 'ready' });
+		await s.repl.handleLine('/model mittr/mittr-fast');
+		assert.match(s.out(), /sign-in is available in the editor only/i);
+		assert.doesNotMatch(s.out(), /Provider: mittr/);
+		assert.deepStrictEqual([s.renderer.state?.provider, s.renderer.state?.model], ['openai-compatible', 'm1']);
+		await s.repl.handleLine('/model mittr/');
+		assert.deepStrictEqual([s.renderer.state?.provider, s.renderer.state?.model], ['openai-compatible', 'm1']);
+		assert.strictEqual(s.shared.requests.length, 0, 'nothing reached a provider');
+	});
+
+	test('the help does not list mittr as a provider', async () => {
+		const s = session([[{ text: 'x' }]], []);
+		await s.repl.handleLine('/help');
+		assert.match(s.out(), /providers: anthropic, openai-compatible\)/);
+	});
+
 	test('/add attaches a file the host accepts, /drop takes it off, and a refused file is named with the reason', async () => {
 		const s = session([[{ text: 'x' }]], [], { files: { 'src/a.ts': 'export const a = 1;\n', '.env': 'KEY=secret\n' } });
 		await s.controller.handle({ type: 'ready' });

@@ -9,6 +9,7 @@ export * from './keys';
 export * from './mittr-environment';
 export * from './mittr-session';
 export * from './mittr-catalog';
+export { EDITOR_ONLY_NOTICE } from './mittr-messages';
 export * from './context';
 export * from './mentions';
 export * from './skills';

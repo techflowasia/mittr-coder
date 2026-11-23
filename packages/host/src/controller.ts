@@ -1,6 +1,6 @@
 import { ChatSession, ProviderError, createAskUserTool, createDelegateTool, defaultIdGenerator, isSecretFileName, type ApprovalPort, type EventSink, type FileSystemPort, type IdGenerator, type LLMChunk, type LLMProvider, type Tool, type ToolRegistry } from '@mittr/core';
 import type { MittrCatalog } from './mittr-catalog';
-import { CUT_OFF_NOTICE, NO_MODELS_NOTICE, describeGatewayFailure } from './mittr-messages';
+import { CUT_OFF_NOTICE, EDITOR_ONLY_NOTICE, NO_MODELS_NOTICE, describeGatewayFailure } from './mittr-messages';
 import type { MittrSession, SignInOutcome } from './mittr-session';
 import type { MittrEnvironment } from './mittr-environment';
 import { ConversationStore, prepareForSave } from './history-store';
@@ -873,6 +873,12 @@ export class ChatController {
 
 	private async setModel(message: Extract<WebviewToHost, { type: 'set_model' }>): Promise<void> {
 		if (this.running) {
+			return;
+		}
+		// A host with no sign-in (the terminal, `mittr serve`) cannot use Mittr. Say so and change nothing.
+		if (message.provider === 'mittr' && !this.deps.mittr) {
+			this.transcript.push({ kind: 'error', id: this.newId(), text: EDITOR_ONLY_NOTICE });
+			await this.pushState();
 			return;
 		}
 		this.provider = message.provider;

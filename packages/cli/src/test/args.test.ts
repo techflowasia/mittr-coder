@@ -1,5 +1,5 @@
 import * as assert from 'assert';
-import { parseArgs } from '../args';
+import { USAGE, parseArgs } from '../args';
 
 const ok = (argv: string[]) => {
 	const r = parseArgs(argv);
@@ -39,6 +39,14 @@ suite('Command line', () => {
 		assert.strictEqual(ok(['--model', ' claude-x ']).model, 'claude-x');
 		assert.match(bad(['--model']), /needs a name/);
 		assert.match(bad(['--model', '  ']), /needs a name/);
+	});
+
+	test('--provider mittr is refused with the editor-only message, in both spellings, and is not in the list of choices', () => {
+		assert.match(bad(['--provider', 'mittr']), /sign-in is available in the editor only/i);
+		assert.match(bad(['--provider=mittr']), /sign-in is available in the editor only/i);
+		assert.match(bad(['serve', '--provider', 'mittr']), /sign-in is available in the editor only/i);
+		assert.doesNotMatch(bad(['--provider', 'x']), /mittr/);
+		assert.doesNotMatch(USAGE, /--provider anthropic\|openai-compatible\|mittr/);
 	});
 
 	test('flags', () => {

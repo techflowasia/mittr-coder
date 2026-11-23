@@ -260,6 +260,34 @@ suite('Mittr in the chat', () => {
 		assert.deepStrictEqual(ctx.panel.last().recentModels, ['typed']);
 	});
 
+	test('a host that cannot sign in refuses the mittr provider in set_model, says why, and keeps the old choice', async () => {
+		const panel = new FakePanel();
+		const controller = new ChatController({ panel, keys: new KeyStore(new FakeSecrets()), settings: new FakeSettings({ provider: 'anthropic', model: 'm1' }), editor: new FakeEditor(), setup: new FakeSetup() });
+		await controller.handle({ type: 'set_model', provider: 'mittr', model: 'mittr-fast' });
+		const state = panel.last();
+		assert.deepStrictEqual([state.provider, state.model], ['anthropic', 'm1']);
+		assert.deepStrictEqual(state.recentModels, ['m1']);
+		const last = lastItem(state) as { kind: string; text: string };
+		assert.strictEqual(last.kind, 'error');
+		assert.match(last.text, /sign-in is available in the editor only/i);
+	});
+
+	test('a host that cannot sign in and is configured for mittr sends nothing and says it is editor only', async () => {
+		const panel = new FakePanel();
+		let fetched = 0;
+		const controller = new ChatController({
+			panel,
+			keys: new KeyStore(new FakeSecrets()),
+			settings: new FakeSettings({ provider: 'mittr', model: 'mittr-fast' }),
+			editor: new FakeEditor(),
+			setup: new FakeSetup(),
+			providerDeps: { fetch: async () => { fetched++; throw new Error('must not be called'); } },
+		});
+		await controller.handle({ type: 'send', text: 'hi' });
+		assert.deepStrictEqual(panel.last().setupIssue, { kind: 'not_signed_in' });
+		assert.strictEqual(fetched, 0);
+	});
+
 	test('a host that cannot sign in sends no model list', async () => {
 		const panel = new FakePanel();
 		const controller = new ChatController({ panel, keys: new KeyStore(new FakeSecrets()), settings: new FakeSettings(), editor: new FakeEditor(), setup: new FakeSetup() });

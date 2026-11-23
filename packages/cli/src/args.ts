@@ -1,4 +1,5 @@
-import { MODE_IDS, PROVIDER_IDS, isModeId, type ModeId, type ProviderId } from '@mittr/protocol';
+import { KEY_PROVIDER_IDS, MODE_IDS, PROVIDER_IDS, isModeId, type ModeId, type ProviderId } from '@mittr/protocol';
+import { EDITOR_ONLY_NOTICE } from '@mittr/host';
 
 export interface Args {
 	help: boolean;
@@ -115,8 +116,11 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
 			}
 			case '--provider': {
 				const provider = value();
-				if (!(PROVIDER_IDS as readonly string[]).includes(provider ?? '')) {
-					return fail(`--provider must be one of: ${PROVIDER_IDS.join(', ')}.`);
+				if (provider === 'mittr') {
+					return fail(`--provider mittr: ${EDITOR_ONLY_NOTICE}`);
+				}
+				if (!(KEY_PROVIDER_IDS as readonly string[]).includes(provider ?? '')) {
+					return fail(`--provider must be one of: ${KEY_PROVIDER_IDS.join(', ')}.`);
 				}
 				args.provider = provider as ProviderId;
 				break;

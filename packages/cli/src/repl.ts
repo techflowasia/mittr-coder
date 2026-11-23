@@ -1,5 +1,5 @@
-import { checkMention, type ChatController } from '@mittr/host';
-import { MODE_IDS, PROVIDER_IDS, isModeId, type PendingRequest, type ProviderId } from '@mittr/protocol';
+import { EDITOR_ONLY_NOTICE, checkMention, type ChatController } from '@mittr/host';
+import { KEY_PROVIDER_IDS, MODE_IDS, PROVIDER_IDS, isModeId, type PendingRequest, type ProviderId } from '@mittr/protocol';
 import { INTERRUPTED, type LineSource } from './lines';
 import { describePending, type Renderer } from './render';
 import { stripControl, visible } from './sanitize';
@@ -8,7 +8,7 @@ export const HELP = `Type a message and press Enter to send it. Commands:
   /help                       this help
   /new                        start a new chat
   /mode [code|architect|debug]   show or change the mode
-  /model [provider/]name      show or change the model (providers: ${PROVIDER_IDS.join(', ')})
+  /model [provider/]name      show or change the model (providers: ${KEY_PROVIDER_IDS.join(', ')})
   /add NAME, /drop PATH       attach a file to your next message (NAME can be part of a name;
                               matches are numbered, then /add N picks one), or take it off
   /skill [NAME]               list the skills of this folder, or attach one to your next message
@@ -260,6 +260,10 @@ export class Repl {
 				const prefix = slash === -1 ? '' : arg.slice(0, slash);
 				const provider = (PROVIDER_IDS as readonly string[]).includes(prefix) ? (prefix as ProviderId) : (state?.provider ?? 'anthropic');
 				const model = (PROVIDER_IDS as readonly string[]).includes(prefix) ? arg.slice(slash + 1) : arg;
+				if (provider === 'mittr') {
+					renderer.info(EDITOR_ONLY_NOTICE);
+					return;
+				}
 				if (model.trim() === '') {
 					renderer.info('Give a model name, for example /model claude-sonnet-5-5.');
 					return;

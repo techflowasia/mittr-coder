@@ -5,6 +5,9 @@ import { MITTR_SIGN_IN_REQUIRED } from './mittr-session';
 /** The text shown for a reply that the model's output limit cut short. A notice, not an error. */
 export const CUT_OFF_NOTICE = 'The reply was cut off because it reached the model\u2019s output limit. Ask it to continue.';
 
+/** Said by every host that has no sign-in (the terminal, `mittr serve`) when someone names the `mittr` provider. */
+export const EDITOR_ONLY_NOTICE = 'Mittr sign-in is available in the editor only.';
+
 export const NO_MODELS_NOTICE = 'Mittr has no models available for your account. Ask your Mittr administrator to enable one.';
 
 function waitText(ms: number | undefined): string {

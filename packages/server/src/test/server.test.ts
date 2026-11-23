@@ -185,6 +185,29 @@ suite('Server: messages', () => {
 		assert.deepStrictEqual(r.handled, [{ type: 'send', text: 'hi' }]);
 	});
 
+	test('choosing the mittr provider is refused with the editor-only message, and the old choice stays', async () => {
+		const r = await start([[{ text: 'never' }]]);
+		const events = await r.events();
+		await events.waitFor((m) => m.type === 'snapshot' || m.type === 'state', 'the first state');
+		assert.strictEqual((await r.post({ type: 'set_model', provider: 'mittr', model: 'mittr-fast' })).status, 202);
+		await events.waitFor((m) => m.type === 'state' && JSON.stringify(m.state.transcript).includes('available in the editor only'), 'the refusal');
+		const state = events.messages.filter((m) => m.type === 'state').at(-1)!.state;
+		assert.deepStrictEqual([state.provider, state.model], ['openai-compatible', 'm1']);
+		assert.ok(!JSON.stringify(state).includes('mittr-fast'), 'the Mittr alias is not kept anywhere in the state');
+		assert.strictEqual('mittrModels' in state, false, 'no model list is offered where there is no sign-in');
+	});
+
+	test('the sign-in messages do nothing on the server', async () => {
+		const r = await start([]);
+		const events = await r.events();
+		await events.waitFor((m) => m.type === 'snapshot' || m.type === 'state', 'the first state');
+		const before = events.messages.length;
+		assert.strictEqual((await r.post({ type: 'sign_in' })).status, 202);
+		assert.strictEqual((await r.post({ type: 'sign_out' })).status, 202);
+		await new Promise((resolve) => setTimeout(resolve, 100));
+		assert.strictEqual(events.messages.length, before, 'nothing was shown or opened');
+	});
+
 	test('the reply is not waited for: the call returns while the turn is still running', async () => {
 		const r = await start([[{ waitForAbort: true }]]);
 		const began = Date.now();
