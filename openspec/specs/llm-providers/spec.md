@@ -33,7 +33,7 @@ The Anthropic adapter SHALL call the Messages API with streaming enabled, authen
 - **THEN** the adapter fails with an error instead of reporting a normal completion
 
 ### Requirement: OpenAI-compatible adapter
-The OpenAI-compatible adapter SHALL call the chat completions endpoint of a configurable base URL with streaming enabled, sending the system prompt as a leading system message. The API key SHALL be optional so local servers without authentication work.
+The OpenAI-compatible adapter SHALL call the chat completions endpoint of a configurable base URL with streaming enabled, sending the system prompt as a leading system message. The credential SHALL be optional so local servers work without authentication, and SHALL be a fixed value or a function asked for on every request. On HTTP 401 the adapter SHALL ask the caller to renew the credential once and, if it succeeds, repeat the request once.
 
 #### Scenario: Request contents with a key
 - **WHEN** a request with system "Be brief" and messages "Hi" runs with an API key
@@ -42,6 +42,24 @@ The OpenAI-compatible adapter SHALL call the chat completions endpoint of a conf
 #### Scenario: No API key
 - **WHEN** the adapter is created without an API key
 - **THEN** requests carry no authorization header
+
+#### Scenario: Credential asked for on every request
+- **GIVEN** a credential function that returns "t1" and then "t2"
+- **WHEN** two requests run
+- **THEN** the first carries "t1" and the second carries "t2"
+
+#### Scenario: Renewed after a 401
+- **GIVEN** a credential that can be renewed
+- **WHEN** a request is answered with HTTP 401 and renewing succeeds
+- **THEN** the request is sent once more with the new credential and its reply is used
+
+#### Scenario: Second 401
+- **WHEN** the repeated request is also answered with HTTP 401
+- **THEN** the adapter fails with category authentication and does not try again
+
+#### Scenario: Renewal refused
+- **WHEN** a request is answered with HTTP 401 and renewing reports failure
+- **THEN** the adapter fails with category authentication and sends nothing more
 
 #### Scenario: Reply text mapping
 - **WHEN** the server streams content deltas "Hel" and "lo" and then its end marker
@@ -52,7 +70,7 @@ The OpenAI-compatible adapter SHALL call the chat completions endpoint of a conf
 - **THEN** the adapter yields done and does not fail
 
 ### Requirement: Normalized failures
-Each adapter SHALL report failures as an error with a category of authentication, rate limit, invalid request, server, network, or unknown, plus a readable message that includes the vendor's own message when one is available.
+Each adapter SHALL report failures as an error with a category of authentication, rate limit, invalid request, server, network, or unknown, plus a readable message that includes the vendor's own message when one is available. When a response body or a stream frame carries an error code, the adapter SHALL use the code as well as the status to choose the category, and SHALL keep the code on the error so the host can tell cases apart.
 
 #### Scenario: Bad credentials
 - **WHEN** the service answers with HTTP 401 and an error message
@@ -69,6 +87,18 @@ Each adapter SHALL report failures as an error with a category of authentication
 #### Scenario: Error inside the stream
 - **WHEN** the service sends an error event after the stream has started
 - **THEN** the adapter fails with a categorized error and stops yielding text
+
+#### Scenario: Quota code with a status that is not 429
+- **WHEN** the service answers with a non-success status and the error code "llm_quota_exhausted"
+- **THEN** the adapter fails with category rate limit and the code "llm_quota_exhausted"
+
+#### Scenario: Quota code inside the stream
+- **WHEN** a stream frame carries the error code "llm_quota_exhausted"
+- **THEN** the adapter fails with category rate limit and the code "llm_quota_exhausted"
+
+#### Scenario: Entitlement code
+- **WHEN** the service answers 403 with the error code "desktop_entitlement_required"
+- **THEN** the adapter fails with category authentication and that code
 
 ### Requirement: Abort stops the request
 Each adapter SHALL abort the underlying HTTP request and stop yielding output when the caller's abort signal fires, without reporting an error.
@@ -109,11 +139,16 @@ Each adapter SHALL resolve its base URL from these sources, first match wins: an
 - **THEN** that source is treated as unset and the next source is used
 
 ### Requirement: API key protection
-The adapters SHALL send the API key only in the authentication header, SHALL NOT include it in any error message or log output, and SHALL refuse a base URL from any source that is not HTTPS unless its host is a loopback address.
+The adapters SHALL send the credential (an API key or a session token) only in the authentication header, SHALL NOT include it in any error message or log output, and SHALL refuse a base URL from any source that is not HTTPS unless its host is a loopback address. The credential removed from an error SHALL be the one that request used, including a credential that changed during the turn.
 
 #### Scenario: Key not echoed in errors
 - **WHEN** a request fails and the vendor response or error text contains the API key
 - **THEN** the key does not appear in the reported error
+
+#### Scenario: Token that changed is not echoed
+- **GIVEN** a credential function whose value changed between two requests
+- **WHEN** the second request fails and the error text contains the second value
+- **THEN** that value does not appear in the reported error
 
 #### Scenario: Plain HTTP to a remote host
 - **WHEN** an adapter is created with the base URL "http://example.com/v1"
@@ -202,3 +237,10 @@ Each adapter SHALL report the host name of the address it sends requests to (the
 #### Scenario: Nothing sensitive in it
 - **WHEN** the base URL contains credentials or a query
 - **THEN** the reported value contains neither
+
+### Requirement: Cut-off replies are reported
+The OpenAI-compatible adapter SHALL tell the caller when the server ends a reply with the finish reason "length", so the host can tell the user the reply was cut. The reply text received SHALL still be yielded, and the stream SHALL still end with one done marker.
+
+#### Scenario: Reply cut at the model's limit
+- **WHEN** the server streams text and then a chunk with the finish reason "length"
+- **THEN** the adapter yields the text, reports that the reply was cut, and then yields done
