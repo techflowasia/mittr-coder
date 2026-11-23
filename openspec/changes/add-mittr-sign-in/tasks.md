@@ -21,10 +21,10 @@ Run `pnpm run compile` and `pnpm test` before marking a task complete. Use fakes
 - [x] 3.5 Catalog loader: load after sign-in, keep the last list on failure, reload on `agent_not_granted`. Tests for choose, withdrawn, failure and empty.
 
 ## 4. Host wiring
-- [ ] 4.1 `provider-factory.ts`: a `mittr` branch building the OpenAI-compatible adapter at `<origin>/v1` with the token function and `onUnauthorized`; return `not_signed_in` with no session. Never fall back to another provider's key.
-- [ ] 4.2 `keys.ts`: `status()` reports `mittr` from the session (present, signed in, display name) and set/clear key flows list only providers that use a key.
-- [ ] 4.3 Controller: show the gateway messages (not entitled, quota, sign-in needed, no models), the neutral notice for a cut-off reply, and reload the catalog on a withdrawn model.
-- [ ] 4.4 Tests: setup guidance for `mittr`, key flows exclude `mittr`, controller messages, notice styling kind is `notice` and not `error`, `layering.test.ts` still passes.
+- [x] 4.1 `provider-factory.ts`: a `mittr` branch building the OpenAI-compatible adapter at `<origin>/v1` with the token function and `onUnauthorized`; return `not_signed_in` with no session. Never fall back to another provider's key.
+- [x] 4.2 `keys.ts`: `status()` reports `mittr` from the session (present, signed in, display name) and set/clear key flows list only providers that use a key.
+- [x] 4.3 Controller: show the gateway messages (not entitled, quota, sign-in needed, no models), the neutral notice for a cut-off reply, and reload the catalog on a withdrawn model.
+- [x] 4.4 Tests: setup guidance for `mittr`, key flows exclude `mittr`, controller messages, notice styling kind is `notice` and not `error`, `layering.test.ts` still passes.
 
 ## 5. Extension
 - [ ] 5.1 Choose and add `publisher` to `apps/extension/package.json` (open decision 3 in `docs/architecture.md`). Blocked until the owner chooses the value. Verify: `package.json` has `publisher` and the 5.5 test shows the redirect address is `vscode://<publisher>.mittr-coder/auth/callback`.

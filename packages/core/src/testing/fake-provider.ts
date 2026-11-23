@@ -6,6 +6,8 @@ export type FakeStep =
 	/** A complete tool call. `id` defaults to `call-<n>` in order of appearance across the provider's lifetime. */
 	| { toolCall: { name: string; input?: unknown; id?: string } }
 	| { error: Error }
+	/** The reply ends at the model's output limit: the closing `done` is marked `truncated`. */
+	| { truncated: true }
 	/** Wait for the caller to abort, then reject the way `fetch` does. */
 	| { waitForAbort: true }
 	/** Wait for a promise the test controls. */
@@ -47,11 +49,14 @@ export class FakeProvider implements LLMProvider {
 		if (!reply) {
 			throw new Error(`FakeProvider has no scripted reply for request ${this.requests.length}.`);
 		}
+		let truncated = false;
 		for (const step of reply) {
 			if (signal.aborted) {
 				throw abortError();
 			}
-			if ('text' in step) {
+			if ('truncated' in step) {
+				truncated = true;
+			} else if ('text' in step) {
 				yield { type: 'text', text: step.text };
 			} else if ('toolCall' in step) {
 				this.callCount += 1;
@@ -74,6 +79,6 @@ export class FakeProvider implements LLMProvider {
 				throw abortError();
 			}
 		}
-		yield { type: 'done' };
+		yield truncated ? { type: 'done', truncated: true } : { type: 'done' };
 	}
 }

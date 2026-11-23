@@ -198,6 +198,7 @@ export async function runChatTurn(options: RunChatTurnOptions): Promise<ChatTurn
 		let text = '';
 		const calls: ToolCall[] = [];
 		let finished = false;
+		let truncated = false;
 		let failure: string | undefined;
 
 		try {
@@ -220,6 +221,7 @@ export async function runChatTurn(options: RunChatTurnOptions): Promise<ChatTurn
 					calls.push(chunk.call);
 				} else {
 					finished = true;
+					truncated = chunk.truncated === true;
 					break;
 				}
 			}
@@ -256,7 +258,8 @@ export async function runChatTurn(options: RunChatTurnOptions): Promise<ChatTurn
 			if (text.length > 0) {
 				record(assistant());
 			}
-			events.emit({ type: 'done', reason: 'completed' });
+			// A reply cut at the model's output limit still completes; the flag lets the host say so.
+			events.emit({ type: 'done', reason: 'completed', ...(truncated ? { truncated: true as const } : {}) });
 			return finish({ outcome: 'completed', text, messageId, newMessages: added });
 		}
 

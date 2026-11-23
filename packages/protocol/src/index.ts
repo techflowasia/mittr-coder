@@ -158,7 +158,8 @@ export type AgentEvent =
 	| { type: 'approval_request'; request: ApprovalRequest }
 	| { type: 'context_condensed'; report: CondenseReport }
 	| { type: 'error'; message: string }
-	| { type: 'done'; reason: 'completed' | 'cancelled' | 'step_limit' | 'error' };
+	/** `truncated` is set only on a completed reply that the model's output limit cut short. */
+	| { type: 'done'; reason: 'completed' | 'cancelled' | 'step_limit' | 'error'; truncated?: true };
 
 /** Commands a UI sends to the agent. */
 export type ClientCommand =

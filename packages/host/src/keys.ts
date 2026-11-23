@@ -6,9 +6,18 @@ export function secretName(provider: KeyProviderId): string {
 	return `mittr-coder.apiKey.${provider}`;
 }
 
+/** What `KeyStore.status` needs from the Mittr session: whether someone is signed in, and the name. Never a token. */
+export interface MittrStatusSource {
+	status(): Promise<{ signedIn: boolean; displayName?: string }>;
+}
+
 /** API keys in secret storage, one per provider. Nothing here returns key material to the UI. */
 export class KeyStore {
-	constructor(private readonly secrets: SecretsPort) {}
+	/** `mittr` is optional: a host that cannot sign in reports no entry for it. */
+	constructor(
+		private readonly secrets: SecretsPort,
+		private readonly mittr?: MittrStatusSource
+	) {}
 
 	async get(provider: KeyProviderId): Promise<string | undefined> {
 		const value = await this.secrets.get(secretName(provider));
@@ -23,11 +32,27 @@ export class KeyStore {
 		await this.secrets.delete(secretName(provider));
 	}
 
-	/** What the UI may know: whether a key exists for each provider that uses one. `mittr` has no key. */
+	/**
+	 * What the UI may know: whether a key exists for each provider that uses one, and for `mittr` (which has no key)
+	 * whether a session exists and whose it is. `keyPresent` means "a credential is present" for every entry.
+	 */
 	async status(): Promise<ProviderStatus[]> {
-		return Promise.all(
+		const keyed: ProviderStatus[] = await Promise.all(
 			KEY_PROVIDER_IDS.map(async (provider) => ({ provider, keyPresent: (await this.get(provider)) !== undefined }))
 		);
+		if (!this.mittr) {
+			return keyed;
+		}
+		const session = await this.mittr.status();
+		return [
+			...keyed,
+			{
+				provider: 'mittr',
+				keyPresent: session.signedIn,
+				signedIn: session.signedIn,
+				...(session.signedIn && session.displayName ? { displayName: session.displayName } : {}),
+			},
+		];
 	}
 }
 

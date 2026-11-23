@@ -1,4 +1,8 @@
-import { ChatSession, createAskUserTool, createDelegateTool, defaultIdGenerator, isSecretFileName, type ApprovalPort, type EventSink, type FileSystemPort, type IdGenerator, type LLMProvider, type Tool, type ToolRegistry } from '@mittr/core';
+import { ChatSession, ProviderError, createAskUserTool, createDelegateTool, defaultIdGenerator, isSecretFileName, type ApprovalPort, type EventSink, type FileSystemPort, type IdGenerator, type LLMChunk, type LLMProvider, type Tool, type ToolRegistry } from '@mittr/core';
+import type { MittrCatalog } from './mittr-catalog';
+import { CUT_OFF_NOTICE, NO_MODELS_NOTICE, describeGatewayFailure } from './mittr-messages';
+import type { MittrSession, SignInOutcome } from './mittr-session';
+import type { MittrEnvironment } from './mittr-environment';
 import { ConversationStore, prepareForSave } from './history-store';
 import { MAX_MENTIONS, attachMentions, checkMention, rankPaths } from './mentions';
 import { attachSkill, composeSkill, listSkills } from './skills';
@@ -48,6 +52,11 @@ export interface ControllerDeps {
 	/** Replaceable in tests so a fake provider can be used. */
 	resolveProvider?: (provider: ProviderId, model: string, deps: ProviderFactoryDeps) => Promise<ResolvedProvider>;
 	providerDeps?: Pick<ProviderFactoryDeps, 'fetch' | 'env'>;
+	/**
+	 * Signing in to Mittr: the session, the model catalog, and the chosen environment. Only the editor gives this. Without
+	 * it the `mittr` provider reports "not signed in" and the sign-in messages do nothing.
+	 */
+	mittr?: { session: MittrSession; catalog: MittrCatalog; environment: () => MittrEnvironment };
 	/** Tools the assistant may use. Without them every turn is a plain text reply. */
 	tools?: ToolRegistry;
 	/**
@@ -158,6 +167,8 @@ export class ChatController {
 	/** The list of saved conversations is open; `historyError` is why the last open or delete failed. */
 	private historyOpen = false;
 	private historyError: string | undefined;
+	/** The last provider error of the turn in progress, kept with its code (the loop passes on only its text). */
+	private turnFailure: ProviderError | undefined;
 
 	constructor(private readonly deps: ControllerDeps) {
 		this.newId = deps.newId ?? defaultIdGenerator;
@@ -235,8 +246,10 @@ export class ChatController {
 				await this.fixSetup(message);
 				return;
 			case 'sign_in':
+				await this.startSignIn();
+				return;
 			case 'sign_out':
-				// Wired to the Mittr session in task 4 of add-mittr-sign-in. Until then they change nothing.
+				await this.signOut();
 				return;
 			case 'history_show':
 				this.historyOpen = true;
@@ -338,6 +351,7 @@ export class ChatController {
 		const resolved = await (this.deps.resolveProvider ?? resolveProvider)(this.provider, this.model, {
 			settings: this.deps.settings,
 			keys: this.deps.keys,
+			...(this.deps.mittr ? { mittr: { session: this.deps.mittr.session, environment: this.deps.mittr.environment } } : {}),
 			...this.deps.providerDeps,
 		});
 		if (!resolved.ok) {
@@ -352,6 +366,7 @@ export class ChatController {
 		}
 		this.setupIssue = undefined;
 		this.turnEndpoint = resolved.provider.endpoint;
+		this.turnFailure = undefined;
 		this.policy.startMessage();
 		this.historyOpen = false;
 		this.historyError = undefined;
@@ -436,12 +451,14 @@ export class ChatController {
 			}
 		}
 		this.turnMaxSteps = resolveMaxSteps(this.deps.settings);
+		// The loop turns an error into plain text, so the provider is watched to keep the error with its code.
+		const watched = this.watchProvider(resolved.provider);
 		const session = new ChatSession({
-			provider: resolved.provider,
+			provider: watched,
 			model: this.model,
 			system: typeof this.deps.systemPrompt === 'function' ? this.deps.systemPrompt(turnMode, { mcp: mcpTools.length > 0, diagnostics: this.deps.tools?.get('get_diagnostics') !== undefined, skills: skillNames }) : this.deps.systemPrompt,
 			// ask_user needs a way to ask, so it exists only when the host also offers tools.
-			tools: this.offeredTools(turnMode, resolved.provider, turnEvents, mcpTools, skillNames.length > 0),
+			tools: this.offeredTools(turnMode, watched, turnEvents, mcpTools, skillNames.length > 0),
 			approval: this.approvalPort,
 			maxSteps: this.turnMaxSteps,
 			contextWindow: resolveContextWindow(this.deps.settings),
@@ -453,7 +470,7 @@ export class ChatController {
 			await session.send(composed, abort.signal);
 			this.history = session.history;
 		} catch (error) {
-			const messageText = redactKey(error instanceof Error ? error.message : String(error), apiKey);
+			const messageText = this.failureText(error instanceof Error ? error.message : String(error), apiKey);
 			this.transcript.push({ kind: 'error', id: this.newId(), text: messageText });
 		} finally {
 			// Whatever ended the reply, the changes it made are kept so they can be undone.
@@ -477,6 +494,87 @@ export class ChatController {
 			}
 			endTurn();
 		}
+	}
+
+	/** The same provider, but a `ProviderError` that passes through is remembered so its code can be acted on. */
+	private watchProvider(provider: LLMProvider): LLMProvider {
+		const watch = async function* (this: ChatController, source: AsyncIterable<LLMChunk>): AsyncIterable<LLMChunk> {
+			try {
+				yield* source;
+			} catch (error) {
+				if (error instanceof ProviderError) {
+					this.turnFailure = error;
+				}
+				throw error;
+			}
+		}.bind(this);
+		return {
+			id: provider.id,
+			...(provider.endpoint !== undefined ? { endpoint: provider.endpoint } : {}),
+			stream: (request, signal) => watch(provider.stream(request, signal)),
+		};
+	}
+
+	/**
+	 * The text for a failed turn. A gateway code gets the host's own words; anything else keeps the adapter's message.
+	 * A withdrawn model also reloads the catalog, so the list the tab shows is current.
+	 */
+	private failureText(message: string, apiKey: string | undefined): string {
+		const failure = this.turnFailure;
+		const own = failure ? describeGatewayFailure(failure) : undefined;
+		if (failure && this.deps.mittr) {
+			const catalog = this.deps.mittr.catalog;
+			void catalog.reloadIfWithdrawn(failure).then((reloaded) => (reloaded && !this.disposed ? this.pushState() : undefined));
+		}
+		return redactKey(own ?? message, apiKey);
+	}
+
+	/** Opens the browser at Mittr. A browser that cannot be opened is said in the chat. */
+	private async startSignIn(): Promise<void> {
+		const mittr = this.deps.mittr;
+		if (!mittr) {
+			return;
+		}
+		const started = await mittr.session.startSignIn();
+		if (!started.ok) {
+			this.transcript.push({ kind: 'error', id: this.newId(), text: started.message });
+		}
+		await this.pushState();
+	}
+
+	/**
+	 * Called by the editor with the code from the browser. The session decides whether it belongs to a sign-in started
+	 * here. On success the models are loaded; what went wrong is said in the chat, never with a token in it.
+	 */
+	async completeSignIn(code: string | undefined): Promise<SignInOutcome> {
+		const mittr = this.deps.mittr;
+		if (!mittr || this.disposed) {
+			return { kind: 'ignored' };
+		}
+		const outcome = await mittr.session.completeSignIn(code);
+		if (outcome.kind === 'signed_in') {
+			this.setupIssue = this.setupIssue?.kind === 'not_signed_in' ? undefined : this.setupIssue;
+			const loaded = await mittr.catalog.load();
+			if (loaded.ok && loaded.models.length === 0) {
+				this.transcript.push({ kind: 'notice', id: this.newId(), text: NO_MODELS_NOTICE });
+			}
+		} else if (outcome.kind === 'expired' || outcome.kind === 'failed') {
+			this.transcript.push({ kind: 'error', id: this.newId(), text: outcome.message });
+		}
+		if (outcome.kind !== 'ignored') {
+			await this.pushState();
+		}
+		return outcome;
+	}
+
+	private async signOut(): Promise<void> {
+		const mittr = this.deps.mittr;
+		if (!mittr) {
+			return;
+		}
+		await mittr.session.signOut();
+		mittr.catalog.clear();
+		await this.pushState();
 	}
 
 	private offeredTools(mode: ModeId, provider: LLMProvider, events: EventSink, mcpTools: Tool[], withSkills: boolean): ToolRegistry | undefined {
@@ -567,6 +665,10 @@ export class ChatController {
 				void this.pushState();
 				break;
 			case 'done':
+				if (event.reason === 'completed' && event.truncated) {
+					// Neutral on purpose: a cut-off reply is not a failure, and the reply itself is kept.
+					this.transcript.push({ kind: 'notice', id: this.newId(), text: CUT_OFF_NOTICE });
+				}
 				if (event.reason === 'step_limit') {
 					this.transcript.push({
 						kind: 'notice',
@@ -576,7 +678,7 @@ export class ChatController {
 				}
 				break;
 			case 'error': {
-				const text = redactKey(event.message, apiKey);
+				const text = this.failureText(event.message, apiKey);
 				forwarded = { type: 'error', message: text };
 				this.transcript.push({ kind: 'error', id: this.newId(), text });
 				this.deps.log?.info(`Chat error: ${text}`);
