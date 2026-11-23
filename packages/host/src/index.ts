@@ -27,6 +27,8 @@ export * from './mcp-host';
 export * from './controller';
 
 export * from './node/node-fs';
+export * from './node/node-system';
+export * from './node/node-lock';
 export * from './node/node-history-files';
 export * from './node/node-mcp-transport';
 export * from './node/node-terminal';

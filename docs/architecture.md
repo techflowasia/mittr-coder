@@ -251,12 +251,31 @@ Introduce through `AgentRuntime` so the host does not change:
 | **4 — Multi-agent & MCP** | Sub-agents, MCP client, checkpoints/rollback (Mastra runtime deferred until a loop limitation needs it) | Orchestrator delegates to sub-agents; MCP tools usable. **Status:** done, three changes merged and archived: `add-checkpoints` (the newest reply's file changes can be undone), `add-sub-agents` (a read-only sub-agent returns a summary), `add-mcp-client` (the user's stdio MCP servers, every call asked). The Mastra runtime was not adopted. Summary, safeguards, known limits: [phase-4-multi-agent-and-mcp.md](phase-4-multi-agent-and-mcp.md) |
 | **5 — Other hosts** | Host package, CLI, Hono server, web UI | Same `core` runs outside VS Code. **Status:** done, five changes merged and archived: `extract-host-package` (the editor-free host logic is in `packages/host`), `add-cli` (the `mittr` terminal host, see 3.5a), `extract-node-session` (the shared Node layer), `add-server` (the local server and `mittr serve`, see 3.6), `add-web-ui` (the browser page, see 3.6). Summary, safeguards, known limits: [phase-5-other-hosts.md](phase-5-other-hosts.md) |
 
-Phases 1–2 are the MVP, and they are complete: a single-agent assistant that reads the project, edits files, and runs commands with the user's approval (see [phase-2-tools-and-editing.md](phase-2-tools-and-editing.md)). Phase 3 (agentic: history, condensing, mentions and diagnostics, modes) and Phase 4 (checkpoints, sub-agents, MCP client) are complete too; see [phase-3-agentic.md](phase-3-agentic.md) and [phase-4-multi-agent-and-mcp.md](phase-4-multi-agent-and-mcp.md). Phase 5 (other hosts: a CLI, a local server and a web page) is complete too; see [phase-5-other-hosts.md](phase-5-other-hosts.md). Work after Phase 5: loading a workspace skill with `/` (`add-skill-loading`, see the Skills item in 3.4), which builds on the `@file` mentions of Phase 3 and reaches every host Phase 5 added, and the assistant asking to load a skill itself (`add-model-skill-loading`, same item), which builds on the approval flow of Phase 2 and the modes of Phase 3; neither is part of a numbered phase.
+Phases 1–2 are the MVP, and they are complete: a single-agent assistant that reads the project, edits files, and runs commands with the user's approval (see [phase-2-tools-and-editing.md](phase-2-tools-and-editing.md)). Phase 3 (agentic: history, condensing, mentions and diagnostics, modes) and Phase 4 (checkpoints, sub-agents, MCP client) are complete too; see [phase-3-agentic.md](phase-3-agentic.md) and [phase-4-multi-agent-and-mcp.md](phase-4-multi-agent-and-mcp.md). Phase 5 (other hosts: a CLI, a local server and a web page) is complete too; see [phase-5-other-hosts.md](phase-5-other-hosts.md). Work after Phase 5: loading a workspace skill with `/` (`add-skill-loading`, see the Skills item in 3.4), which builds on the `@file` mentions of Phase 3 and reaches every host Phase 5 added, and the assistant asking to load a skill itself (`add-model-skill-loading`, same item), which builds on the approval flow of Phase 2 and the modes of Phase 3; neither is part of a numbered phase. Also after Phase 5: signing in with a Mittr account (`add-mittr-sign-in`, editor only), which adds the `mittr` provider. The editor opens the browser, Mittr sends it back to `vscode://techflow.mittr-coder/auth/callback`, and the extension exchanges the code (PKCE) for a token it keeps in secret storage and refreshes before it expires. Chat then goes to the Mittr gateway at `<origin>/v1` (OpenAI Chat Completions) with a model chosen from the gateway's catalog by `alias`. The server (`prod`, `dev` or `local`) is a fixed list chosen with the user-level setting `mittrCoder.mittr.environment`, never an address, so the token cannot be sent to another host. The terminal and `mittr serve` refuse this provider, because the server accepts only exact redirect entries and none exists for them. See section 10 for what the Mittr team must add.
 
 ## 9. Open decisions
 
 1. ~~**First provider**~~ — **Decided:** Anthropic and OpenAI-compatible (covers Ollama/OpenRouter) from day one, since the interface is the same. See [phase-1-chat-agent-core.md](phase-1-chat-agent-core.md).
 2. ~~**Server in MVP**~~ — **Decided:** in-process core; Hono arrives in Phase 5 wrapping the same event stream.
-3. **Distribution** — private `.vsix` via GitHub Releases, or Marketplace (needs `publisher`)?
+3. ~~**Distribution**~~ — **Decided for `publisher`:** `techflow`, so the extension id is `techflow.mittr-coder` and the sign-in redirect address is `vscode://techflow.mittr-coder/auth/callback` (see section 10). Still open: whether to publish on the Marketplace or keep the private `.vsix` on GitHub Releases.
 4. **License** — none yet; needed before sharing outside the team.
 5. **Name of packages** — `@mittr/*` scope assumed.
+
+## 10. Request for the Mittr team (sign-in from the editor)
+
+`/auth/desktop/start` refuses a `redirect_uri` that is not on the allowlist (`400 desktop_redirect_not_allowed`), and the match is exact. The extension builds the address as `<editor scheme>://techflow.mittr-coder/auth/callback`, where the scheme is the editor's own (`vscode.env.uriScheme`), so there must be one entry per editor people use:
+
+| Editor | Entry to add |
+|---|---|
+| VS Code | `vscode://techflow.mittr-coder/auth/callback` |
+| VS Code Insiders | `vscode-insiders://techflow.mittr-coder/auth/callback` |
+
+Another editor (for example VSCodium) needs its own entry with its own scheme; add it when someone uses it. A missing entry shows up as a failed sign-in, not as a silent one.
+
+`DESKTOP_REDIRECT_URIS` (comma-separated, read in `apps/api/src/desktop/desktop.module.ts`) **replaces the defaults**. The value must keep the MittrCraft entries, or MittrCraft sign-in breaks:
+
+```
+DESKTOP_REDIRECT_URIS=mittrcraft://auth/callback,mittrcraft-dev://auth/callback,vscode://techflow.mittr-coder/auth/callback,vscode-insiders://techflow.mittr-coder/auth/callback
+```
+
+Set it on dev first (Infisical dev), prove the extension there, then prod, and restart the API after each change. The terminal (`mittr`) and `mittr serve` have no entry on purpose: they refuse the `mittr` provider.

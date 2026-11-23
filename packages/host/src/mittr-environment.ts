@@ -20,6 +20,15 @@ export function parseMittrEnvironment(value: string | undefined): MittrEnvironme
 	return MITTR_ENVIRONMENTS.find((name) => name === value) ?? DEFAULT_MITTR_ENVIRONMENT;
 }
 
+/**
+ * The environment from the user's own settings level only (`globalValue`). A value in a workspace or a folder is ignored,
+ * whatever the editor allowed, so a repository cannot point the sign-in at another environment.
+ */
+export function readMittrEnvironment(inspect: (key: string) => { globalValue?: unknown } | undefined): MittrEnvironment {
+	const value = inspect('mittr.environment')?.globalValue;
+	return parseMittrEnvironment(typeof value === 'string' ? value : undefined);
+}
+
 /** The OpenAI-compatible gateway of an environment, for the adapter's base URL. */
 export function mittrGatewayUrl(environment: MittrEnvironment): string {
 	return `${MITTR_ORIGINS[environment]}/v1`;

@@ -21,6 +21,7 @@ import {
 } from '@mittr/host';
 import { EditorBuffers, EditorTracker, WorkspaceFileLister, autoApproveSettings, diagnosticsAdapter, keyPrompt, mcpConfig, settingsAdapter, setupActions } from './vscode-adapters';
 import { buildWebviewHtml } from './webview-html';
+import type { MittrWiring } from './mittr-auth';
 
 export const OPEN_CHAT_COMMAND = 'mittr-coder.openChat';
 export const SET_API_KEY_COMMAND = 'mittr-coder.setApiKey';
@@ -53,8 +54,42 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
 
 	constructor(
 		private readonly context: vscode.ExtensionContext,
-		private readonly keys: KeyStore
+		private readonly keys: KeyStore,
+		private readonly mittr?: MittrWiring
 	) {}
+
+	/** Starts the Mittr sign-in in the browser. */
+	async signIn(): Promise<void> {
+		await this.ensureController().handle({ type: 'sign_in' });
+	}
+
+	async signOut(): Promise<void> {
+		await this.ensureController().handle({ type: 'sign_out' });
+	}
+
+	/** The browser came back with a code. Shows the chat so the person sees the result. */
+	async completeSignIn(code: string | undefined): Promise<void> {
+		const outcome = await this.ensureController().completeSignIn(code);
+		if (outcome.kind !== 'ignored') {
+			await this.focus();
+		}
+	}
+
+	/**
+	 * The stored session changed, perhaps in another window. Keeps this window's model list in step with it: dropped when
+	 * nobody is signed in, loaded when someone is and the list is empty. Then the tab is refreshed.
+	 */
+	async sessionChanged(): Promise<void> {
+		const mittr = this.mittr;
+		if (mittr) {
+			if (!(await mittr.session.status()).signedIn) {
+				mittr.catalog.clear();
+			} else if (mittr.catalog.models().length === 0) {
+				await mittr.catalog.load();
+			}
+		}
+		this.scheduleRefresh();
+	}
 
 	state(): ChatViewState {
 		return { controllersCreated: () => this.created, resolved: () => this.wasResolved };
@@ -119,6 +154,7 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
 		this.controller = new ChatController({
 			panel: this.port,
 			keys,
+			...(this.mittr ? { mittr: this.mittr } : {}),
 			settings: settingsAdapter(),
 			autoApprove: { settings: autoApproveSettings, trusted: () => vscode.workspace.isTrusted },
 			// Conversations are saved in the editor's own storage for this workspace, never in the folder itself, and only

@@ -6,6 +6,24 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/).
 
 ## [Unreleased]
 
+Sign in with a Mittr account (editor only).
+
+### Added
+
+- **Sign in with Mittr.** A new `mittr` provider: run **Mittr Code: Sign In**, finish in the browser, pick a model from the list your Mittr server offers. **Mittr Code: Sign Out** ends it. The sign-in uses PKCE, is kept in the editor's secret storage, and is renewed before it expires; windows share it and do not sign each other out.
+- `mittrCoder.mittr.environment` (`prod`, `dev`, `local`; user settings only, never an address). A sign-in belongs to one environment.
+- The extension now has a `publisher` (`techflow`), so its id is `techflow.mittr-coder` and the return address is `vscode://techflow.mittr-coder/auth/callback`. The extension starts when the editor opens that address.
+- Plain messages for a refused account, a reached usage limit and an expired sign-in. A reply cut off at the model's length limit now ends with a notice instead of silently stopping (OpenAI-compatible servers and Mittr; Anthropic is unchanged).
+
+### Safety
+
+- The sign-in token is sent only to the chosen Mittr server and never to Anthropic or an OpenAI-compatible server. A workspace cannot change which server is used.
+
+### Known limits
+
+- The server must list the return address for each editor (see `docs/architecture.md`, section 10) or sign-in fails. The terminal and `mittr serve` do not support this provider.
+- Checked by automated tests with fake servers and a VS Code test instance. **Not checked yet:** a real sign-in against the dev server, and two windows renewing at once on real files.
+
 ## [0.9.0] - 2026-11-21
 
 Skills: the assistant can now use the workspace's shared skills, either one you choose or one it asks to load.
