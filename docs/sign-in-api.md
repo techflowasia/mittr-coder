@@ -232,8 +232,10 @@ Pitfalls specific to VS Code:
 `DESKTOP_REDIRECT_URIS` (comma-separated, exact match), read in
 `apps/api/src/desktop/desktop.module.ts`.
 
-**Setting it replaces the defaults.** The value must keep the MittrCraft
-entries or MittrCraft sign-in breaks:
+**Setting it is believed to replace the defaults** (taken from the Mittr team's
+docs, not checked against the server code; confirm with the Mittr team before
+setting it). If it does, the value must keep the MittrCraft entries or
+MittrCraft sign-in breaks:
 
 ```
 DESKTOP_REDIRECT_URIS=mittrcraft://auth/callback,mittrcraft-dev://auth/callback,vscode://<publisher>.<extension-name>/auth/callback

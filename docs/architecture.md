@@ -272,7 +272,7 @@ Phases 1–2 are the MVP, and they are complete: a single-agent assistant that r
 
 Another editor (for example VSCodium) needs its own entry with its own scheme; add it when someone uses it. A missing entry shows up as a failed sign-in, not as a silent one.
 
-`DESKTOP_REDIRECT_URIS` (comma-separated, read in `apps/api/src/desktop/desktop.module.ts`) **replaces the defaults**. The value must keep the MittrCraft entries, or MittrCraft sign-in breaks:
+`DESKTOP_REDIRECT_URIS` (comma-separated, read in `apps/api/src/desktop/desktop.module.ts`) is believed to **replace the defaults**. This comes from the Mittr team's docs and has not been checked against the server code, so confirm where the allowlist is read from before setting it. If it does replace them, the value must keep the MittrCraft entries, or MittrCraft sign-in breaks:
 
 ```
 DESKTOP_REDIRECT_URIS=mittrcraft://auth/callback,mittrcraft-dev://auth/callback,vscode://techflow.mittr-coder/auth/callback,vscode-insiders://techflow.mittr-coder/auth/callback
