@@ -100,13 +100,28 @@ The **History** button next to New chat lists the saved conversations of this wo
 
 The extension is distributed as a `.vsix` file.
 
-1. Download the latest `mittr-coder-<version>.vsix` from the [Releases](https://github.com/techflowasia/mittr-coder/releases) page. If a release has no attached file, build it from the tag (see Development).
-2. Install it:
-   ```sh
-   code --install-extension mittr-coder-<version>.vsix
-   ```
-   or in VS Code open Extensions → `...` → **Install from VSIX...**
-3. Reload the window (**Developer: Reload Window**).
+Install from a local file: download `mittr-coder-0.10.0.vsix` from the [v0.10.0 release](https://github.com/techflowasia/mittr-coder/releases/tag/v0.10.0), then run from the download folder:
+
+```sh
+code --install-extension ./mittr-coder-0.10.0.vsix
+```
+
+Alternatively, download the file directly from the GitHub release URL and install it:
+
+```sh
+curl -fL -o mittr-coder-0.10.0.vsix https://github.com/techflowasia/mittr-coder/releases/download/v0.10.0/mittr-coder-0.10.0.vsix
+code --install-extension ./mittr-coder-0.10.0.vsix
+```
+
+For VS Code Insiders, download the same VSIX using either method above, then install it with:
+
+```sh
+code-insiders --install-extension ./mittr-coder-0.10.0.vsix
+```
+
+You can also install a downloaded file in VS Code or VS Code Insiders via Extensions → `...` → **Install from VSIX...**. Reload the window (**Developer: Reload Window**) after installation. VS Code installs extensions for the current user/profile, not per project; there is no npm-style global VSIX installation. For remote development, install the extension in the appropriate remote environment.
+
+For other versions, see [Releases](https://github.com/techflowasia/mittr-coder/releases). If a release has no attached file, build it from the tag (see Development).
 
 ## Extension Settings
 

@@ -17,6 +17,29 @@ See [docs/architecture.md](docs/architecture.md) for the design and phased plan.
 | [packages/host](packages/host) | Host logic with no editor (chat controller, modes, checkpoints, history, mentions, skills, MCP host) plus Node adapters in `src/node`. Must not import `vscode` |
 | [packages/core](packages/core) | Host-agnostic agent core (ports, provider interface, agent loop, tools). Must not import `vscode` |
 
+## Installing the VS Code extension
+
+Install the [v0.10.0 release](https://github.com/techflowasia/mittr-coder/releases/tag/v0.10.0) from a downloaded local VSIX file:
+
+```sh
+code --install-extension ./mittr-coder-0.10.0.vsix
+```
+
+Or download it from GitHub and install it:
+
+```sh
+curl -fL -o mittr-coder-0.10.0.vsix https://github.com/techflowasia/mittr-coder/releases/download/v0.10.0/mittr-coder-0.10.0.vsix
+code --install-extension ./mittr-coder-0.10.0.vsix
+```
+
+For VS Code Insiders, download the same VSIX using either method above, then install it with:
+
+```sh
+code-insiders --install-extension ./mittr-coder-0.10.0.vsix
+```
+
+Reload the editor after installation. Extensions are installed for the current user/profile rather than per project; VS Code has no npm-style global VSIX installation. See the [extension installation guide](apps/extension/README.md#installation) for requirements and the graphical installation option.
+
 ## Development
 
 ```sh
