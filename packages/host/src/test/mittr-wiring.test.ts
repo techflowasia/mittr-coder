@@ -198,6 +198,7 @@ suite('Mittr in the chat', () => {
 		assert.strictEqual(state.setupIssue, undefined);
 		assert.deepStrictEqual(state.providers.find((p) => p.provider === 'mittr'), { provider: 'mittr', keyPresent: true, signedIn: true, displayName: 'Somchai J.' });
 		assert.deepStrictEqual(ctx.catalog.models(), [{ alias: 'mittr-fast', label: 'MITTR Fast' }]);
+		assert.deepStrictEqual(ctx.panel.last().mittrModels, [{ alias: 'mittr-fast', label: 'MITTR Fast' }]);
 		assert.ok(!JSON.stringify(ctx.panel.messages).includes('access-1'), 'no token reaches the tab');
 	});
 
@@ -239,6 +240,31 @@ suite('Mittr in the chat', () => {
 		assert.strictEqual(ctx.secrets.store.size, 0);
 		assert.deepStrictEqual(ctx.catalog.models(), []);
 		assert.deepStrictEqual(ctx.panel.last().providers.find((p) => p.provider === 'mittr'), { provider: 'mittr', keyPresent: false, signedIn: false });
+		assert.deepStrictEqual(ctx.panel.last().mittrModels, [], 'the list is gone from the tab too');
+	});
+
+	test('the tab gets the model list as aliases and labels only', async () => {
+		const ctx = rig();
+		ctx.server.reply('/desktop/catalog', { json: { models: [{ alias: 'a', label: 'A', family: 'claude', secret: 'x' }] } });
+		await ctx.catalog.load();
+		await ctx.controller.handle({ type: 'ready' });
+		assert.deepStrictEqual(ctx.panel.last().mittrModels, [{ alias: 'a', label: 'A' }]);
+	});
+
+	test('a model picked from the Mittr list is not offered later as a name for the other providers', async () => {
+		const ctx = rig();
+		await ctx.controller.handle({ type: 'set_model', provider: 'mittr', model: 'mittr-fast' });
+		assert.strictEqual(ctx.panel.last().model, 'mittr-fast');
+		assert.deepStrictEqual(ctx.panel.last().recentModels, []);
+		await ctx.controller.handle({ type: 'set_model', provider: 'anthropic', model: 'typed' });
+		assert.deepStrictEqual(ctx.panel.last().recentModels, ['typed']);
+	});
+
+	test('a host that cannot sign in sends no model list', async () => {
+		const panel = new FakePanel();
+		const controller = new ChatController({ panel, keys: new KeyStore(new FakeSecrets()), settings: new FakeSettings(), editor: new FakeEditor(), setup: new FakeSetup() });
+		await controller.handle({ type: 'ready' });
+		assert.strictEqual('mittrModels' in panel.last(), false);
 	});
 
 	test('the sign-in messages do nothing in a host that cannot sign in', async () => {

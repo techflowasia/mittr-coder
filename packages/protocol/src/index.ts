@@ -233,6 +233,12 @@ export interface ProviderStatus {
 	displayName?: string;
 }
 
+/** A model the signed-in Mittr account may use. The alias is opaque and goes back unchanged as the model name. */
+export interface ModelOption {
+	alias: string;
+	label: string;
+}
+
 export type ToolCardState = 'running' | 'waiting' | 'done' | 'failed' | 'refused' | 'declined' | 'cancelled';
 
 /** A transcript entry. Messages, tool cards, neutral notices, and errors the host wants shown inline. */
@@ -288,6 +294,8 @@ export interface PanelState {
 	model: string;
 	recentModels: string[];
 	providers: ProviderStatus[];
+	/** Present only where Mittr sign-in exists (the editor): the models the account may use, empty until loaded. Never carries a token. */
+	mittrModels?: ModelOption[];
 	setupIssue?: SetupIssue;
 	chips: ContextChip[];
 	/** Why no chip is offered for the active editor, when that is because of an exclusion. */

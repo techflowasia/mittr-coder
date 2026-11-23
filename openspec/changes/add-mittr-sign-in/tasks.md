@@ -37,8 +37,8 @@ Run `pnpm run compile` and `pnpm test` before marking a task complete. Use fakes
 - [x] 5.8 A request for the Mittr team, as a section of `docs/architecture.md`: the exact redirect entry per editor scheme, that `DESKTOP_REDIRECT_URIS` replaces the defaults and must keep the MittrCraft entries, dev first. Verify: the section lists one entry per scheme and names the MittrCraft entries to keep.
 
 ## 6. Web UI
-- [ ] 6.1 Provider label for `mittr`; Sign in and Sign out controls with the display name; model control as a list of labels for `mittr` and the text box for the others. Verify: the 6.2 tests pass and the tab renders in the Extension Development Host.
-- [ ] 6.2 Tests: not signed in guidance, signed in display, catalog list sends the alias, text box for other providers, narrow width, keyboard use.
+- [x] 6.1 Provider label for `mittr`; Sign in and Sign out controls with the display name; model control as a list of labels for `mittr` and the text box for the others. Verify: the 6.2 tests pass and the tab renders in the Extension Development Host.
+- [x] 6.2 Tests: not signed in guidance, signed in display, catalog list sends the alias, text box for other providers, narrow width, keyboard use.
 
 ## 7. Terminal and server
 - [ ] 7.1 `packages/cli` (`args.ts`, `repl.ts`) and the server refuse the `mittr` provider with "sign-in is available in the editor only". Verify: the 7.2 tests pass.

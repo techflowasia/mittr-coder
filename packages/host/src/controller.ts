@@ -200,7 +200,8 @@ export class ChatController {
 		const configured = deps.settings.get('provider');
 		this.provider = isProviderId(configured) ? configured : 'anthropic';
 		this.model = deps.settings.get('model')?.trim() ?? '';
-		if (this.model) {
+		// A Mittr alias comes from the account's own list, so it is not a name to suggest for other providers.
+		if (this.model && this.provider !== 'mittr') {
 			this.recentModels.push(this.model);
 		}
 	}
@@ -876,7 +877,8 @@ export class ChatController {
 		}
 		this.provider = message.provider;
 		this.model = message.model.trim();
-		if (this.model) {
+		// A Mittr alias is picked from the account's own list, so it is not a name to suggest for other providers.
+		if (this.model && this.provider !== 'mittr') {
 			this.recentModels = [this.model, ...this.recentModels.filter((m) => m !== this.model)].slice(
 				0,
 				MAX_RECENT_MODELS
@@ -1016,6 +1018,7 @@ export class ChatController {
 			model: this.model,
 			recentModels: [...this.recentModels],
 			providers,
+			...(this.deps.mittr ? { mittrModels: this.deps.mittr.catalog.models().map(({ alias, label }) => ({ alias, label })) } : {}),
 			setupIssue: this.setupIssue,
 			chips: buildChips(offer, this.toggles),
 			contextNotice: [offer.notice, this.mentionNotice, this.skillNotice].filter((n): n is string => !!n).join(' ') || undefined,
