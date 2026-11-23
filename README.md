@@ -47,17 +47,28 @@ Settings are read from `~/.config/mittr/config.json` (the CLI never writes it, a
 
 `mittr serve [--port N]` starts a local server for the current folder (same settings, keys and folder trust as above) and prints one address on standard output, `http://127.0.0.1:PORT/#token=…`, until Ctrl-C. Security notes: it listens on this computer only and cannot be told otherwise; the token is in the address's fragment and is needed for every API call, so do not share or paste the address; requests with a foreign `Host` or `Origin` are refused; one session per server. Open that address in a browser to use the same chat as the editor's sidebar view (build it first with `pnpm run build:ui`, which also writes the page into `packages/server/web`; without it the address shows a notice page). The page reads the token from the address and removes it from the address bar at once, keeps it in memory only, and stores nothing but your unsent draft (for that tab). It has the `@` file picker but no attach-active-file or selection (no editor), and if the token is wrong or the server is locked it says so instead of retrying. The API (`GET /api/events`, `POST /api/message`) can also be driven with curl.
 
-## Installing `mittr` from a file
+## Installing the CLI
 
-`mittr` (the terminal and `mittr serve`) can be packed into one tarball that needs no clone and no build to install: the command as one bundled file plus the web page, with no dependencies and no install scripts (installing it fetches and runs nothing). It needs Node 22 or newer on macOS or Linux (on Windows, through WSL, see below), and it is not published to any registry; the owner attaches the file to a release next to the `.vsix`.
+The `mittr` CLI requires Node.js 22 or newer on macOS or Linux. On Windows, install and run it inside WSL (see [Windows](#windows)). It is not published to a registry.
 
-```sh
-pnpm run package:cli                    # build the libraries and the page, bundle and pack: packages/cli/mittr-<version>.tgz
-npm install -g ./mittr-<version>.tgz    # install it
-mittr --version
-```
+1. Download the CLI tarball (`mittr-0.10.0.tgz`) from the [v0.10.0 release](https://github.com/techflowasia/mittr-coder/releases/tag/v0.10.0).
+2. In a terminal, change to the folder containing the downloaded file and install it:
 
-Its version is always the extension's version (a test fails if they differ), so one release carries both files. CI builds the tarball on every change, installs it into an empty folder and runs the installed command on Node 22 and Node 24 (`pnpm --filter @mittr/cli run smoke` does the same locally).
+   ```sh
+   npm install -g ./mittr-0.10.0.tgz
+   mittr --version
+   ```
+
+3. Configure a provider key and start the CLI in your project folder, for example:
+
+   ```sh
+   export ANTHROPIC_API_KEY=your-api-key
+   mittr
+   ```
+
+Run `mittr --help` for options, or `mittr -p "explain this folder"` for a one-shot prompt. See [Using the CLI](#using-the-cli) for settings and other features.
+
+The tarball includes the bundled command and web page, with no dependencies or install scripts. To build it from a checkout instead, run `pnpm run package:cli`, then install `packages/cli/mittr-<version>.tgz` with `npm install -g`. Its version matches the extension's version. CI installs and tests the tarball on Node 22 and Node 24 (`pnpm --filter @mittr/cli run smoke` does the same locally).
 
 ## Windows
 
