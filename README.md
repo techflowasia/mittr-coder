@@ -59,7 +59,14 @@ The `mittr` CLI requires Node.js 22 or newer on macOS or Linux. On Windows, inst
    mittr --version
    ```
 
-3. Configure a provider key and start the CLI in your project folder, for example:
+Alternatively, install the tarball directly from the GitHub release URL:
+
+```sh
+npm install -g https://github.com/techflowasia/mittr-coder/releases/download/v0.10.0/mittr-0.10.0.tgz
+mittr --version
+```
+
+After installation, configure a provider key and start the CLI in your project folder, for example:
 
    ```sh
    export ANTHROPIC_API_KEY=your-api-key
