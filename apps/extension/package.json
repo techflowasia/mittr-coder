@@ -74,8 +74,8 @@
             "openai-compatible",
             "mittr"
           ],
-          "default": "anthropic",
-          "description": "LLM provider used by the Mittr Code chat. Choose \"mittr\" to sign in with your Mittr account (run \"Mittr Code: Sign In\"); the other two use an API key."
+          "default": "mittr",
+          "description": "LLM provider used by the Mittr Code chat. Mittr uses your signed-in account (run \"Mittr Code: Sign In\"); the other providers use an API key."
         },
         "mittrCoder.mittr.environment": {
           "type": "string",

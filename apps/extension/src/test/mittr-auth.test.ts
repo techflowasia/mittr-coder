@@ -1,5 +1,6 @@
 import * as assert from 'assert';
 import * as vscode from 'vscode';
+import { settingsAdapter } from '../vscode-adapters';
 import { AUTH_CALLBACK_PATH, SIGN_IN_COMMAND, SIGN_OUT_COMMAND, browserAdapter, currentEnvironment, parseAuthCallback, redirectUriFor } from '../mittr-auth';
 
 suite('Mittr sign-in in the editor', () => {
@@ -63,10 +64,28 @@ suite('Mittr sign-in in the editor', () => {
 		assert.strictEqual(currentEnvironment(), 'prod');
 	});
 
-	test('the provider setting offers mittr and still defaults to anthropic', () => {
+	test('the provider setting offers mittr and defaults to it', () => {
 		const property = manifest().contributes.configuration.properties['mittrCoder.provider'];
 		assert.deepStrictEqual(property.enum, ['anthropic', 'openai-compatible', 'mittr']);
-		assert.strictEqual(property.default, 'anthropic');
+		assert.strictEqual(property.default, 'mittr');
+	});
+
+	test('explicit user and workspace providers override the default', async function () {
+		const config = vscode.workspace.getConfiguration('mittrCoder');
+		const original = config.inspect<string>('provider');
+		try {
+			await config.update('provider', 'anthropic', vscode.ConfigurationTarget.Global);
+			assert.strictEqual(settingsAdapter().get('provider'), 'anthropic');
+			if (vscode.workspace.workspaceFolders?.length) {
+				await config.update('provider', 'openai-compatible', vscode.ConfigurationTarget.Workspace);
+				assert.strictEqual(settingsAdapter().get('provider'), 'openai-compatible');
+			}
+		} finally {
+			if (vscode.workspace.workspaceFolders?.length) {
+				await config.update('provider', original?.workspaceValue, vscode.ConfigurationTarget.Workspace);
+			}
+			await config.update('provider', original?.globalValue, vscode.ConfigurationTarget.Global);
+		}
 	});
 
 	test('a workspace value for the environment is ignored', async function () {

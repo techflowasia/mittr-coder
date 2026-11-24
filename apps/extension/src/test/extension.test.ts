@@ -81,7 +81,8 @@ suite('Mittr Code chat view', () => {
 
 	test('settings have their defaults', () => {
 		const config = vscode.workspace.getConfiguration('mittrCoder');
-		assert.strictEqual(config.get('provider'), 'anthropic');
+		assert.strictEqual(config.inspect('provider')?.defaultValue, 'mittr');
+		assert.strictEqual(config.get('provider'), 'mittr');
 		assert.strictEqual(config.get('model'), 'claude-sonnet-5-5');
 		assert.strictEqual(config.get('anthropic.baseUrl'), '');
 		assert.strictEqual(config.get('openaiCompatible.baseUrl'), '');
