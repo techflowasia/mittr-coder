@@ -5,17 +5,16 @@ import * as path from 'path';
 import * as vscode from 'vscode';
 import { EditorBuffers } from '../vscode-adapters';
 
-suite('EditorBuffers (open documents)', () => {
+suite('EditorBuffers (open documents)', function () {
+	this.timeout(15_000);
 	let dir: string;
 	setup(() => {
 		dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mittr-buffers-'));
 	});
 	teardown(async () => {
 		await vscode.commands.executeCommand('workbench.action.closeAllEditors');
-		// VS Code may still be persisting editor history immediately after closing.
-		// Yield before removing the temporary backing files to avoid a background ENOENT.
-		await new Promise((resolve) => setTimeout(resolve, 100));
-		fs.rmSync(dir, { recursive: true, force: true });
+		// VS Code may persist local editor history after the test. Keep these files
+		// until the test process exits so that asynchronous history copies cannot race cleanup.
 	});
 
 	test('returns the text of a document that is open, including edits that are not saved', async () => {

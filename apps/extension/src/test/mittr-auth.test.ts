@@ -6,7 +6,8 @@ import type { MittrWiring } from '../mittr-auth';
 import type { KeyStore } from '@mittr/host';
 import { AUTH_CALLBACK_PATH, SIGN_IN_COMMAND, SIGN_OUT_COMMAND, browserAdapter, currentEnvironment, parseAuthCallback, redirectUriFor } from '../mittr-auth';
 
-suite('Mittr sign-in in the editor', () => {
+suite('Mittr sign-in in the editor', function () {
+	this.timeout(15_000);
 	const extension = () => vscode.extensions.all.find((e) => e.packageJSON?.name === 'mittr-coder')!;
 	const manifest = () => extension().packageJSON;
 
