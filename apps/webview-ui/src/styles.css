@@ -628,9 +628,11 @@ button:disabled {
 
 .mode-picker .top-dropdown-list {
 	position: fixed;
-	left: var(--mode-list-left, 0px);
-	width: var(--mode-list-width, 100vw);
+	left: auto;
 	right: auto;
+	width: auto;
+	max-width: none;
+	min-width: 0;
 }
 
 .top-dropdown-trigger {

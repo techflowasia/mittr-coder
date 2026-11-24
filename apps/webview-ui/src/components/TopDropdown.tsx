@@ -19,20 +19,37 @@ export function TopDropdown({ label, value, options, disabled = false, className
 	const [active, setActive] = useState(() => Math.max(0, options.findIndex((option) => option.value === value)));
 	const listId = useId();
 	const triggerRef = useRef<HTMLButtonElement>(null);
+	const dropdownRef = useRef<HTMLDivElement>(null);
 	const [popupStyle, setPopupStyle] = useState<React.CSSProperties>({});
 	const selected = options.find((option) => option.value === value);
 
 	useLayoutEffect(() => {
-		if (!open || label !== 'Mode' || !triggerRef.current) return;
+		if (!open || label !== 'Mode' || !triggerRef.current) {
+			return;
+		}
 		const composer = triggerRef.current.closest('.composer-box');
-		if (!composer) return;
+		if (!composer) {
+			return;
+		}
+		const popup = triggerRef.current.parentElement?.querySelector('.top-dropdown-list');
+		if (!popup) {
+			return;
+		}
 		const update = () => {
 			const rect = composer.getBoundingClientRect();
+			const width = rect.width;
+			const left = rect.left;
 			setPopupStyle({
-				left: rect.left,
-				width: rect.width,
+				position: 'fixed',
+				left,
+				right: 'auto',
+				width,
+				minWidth: width,
+				maxWidth: width,
+				boxSizing: 'border-box',
 				bottom: window.innerHeight - rect.top + 6,
 			});
+			popup.setAttribute('data-chat-width', String(width));
 		};
 		update();
 		window.addEventListener('resize', update);
@@ -42,6 +59,23 @@ export function TopDropdown({ label, value, options, disabled = false, className
 			window.removeEventListener('scroll', update, true);
 		};
 	}, [open, label]);
+
+	useLayoutEffect(() => {
+		if (!open) {
+			return;
+		}
+		const handleOutsideInteraction = (event: Event) => {
+			if (event.target instanceof Node && !dropdownRef.current?.contains(event.target)) {
+				setOpen(false);
+			}
+		};
+		document.addEventListener('pointerdown', handleOutsideInteraction, true);
+		document.addEventListener('click', handleOutsideInteraction, true);
+		return () => {
+			document.removeEventListener('pointerdown', handleOutsideInteraction, true);
+			document.removeEventListener('click', handleOutsideInteraction, true);
+		};
+	}, [open]);
 
 	const close = (restoreFocus = false) => {
 		setOpen(false);
@@ -59,7 +93,7 @@ export function TopDropdown({ label, value, options, disabled = false, className
 	};
 
 	return (
-		<div className={`top-dropdown ${className}`.trim()}>
+		<div ref={dropdownRef} className={`top-dropdown ${className}`.trim()}>
 			<button
 				id={`${listId}-trigger`}
 				ref={triggerRef}

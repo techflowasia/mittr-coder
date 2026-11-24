@@ -20,6 +20,18 @@ describe('ModePicker', () => {
 		expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['Code', 'Architect', 'Debug']);
 	});
 
+	it('closes the list when clicking outside the dropdown', async () => {
+		const user = userEvent.setup();
+		setup();
+		const trigger = screen.getByRole('button', { name: 'Mode' });
+		await user.click(trigger);
+		expect(trigger).toHaveAttribute('aria-expanded', 'true');
+		await user.pointer({ keys: '[MouseLeft]', target: document.body });
+		expect(trigger).toHaveAttribute('aria-expanded', 'false');
+
+
+	});
+
 	it('shows only concise labels without inline mode descriptions', () => {
 		setup();
 		expect(screen.getByLabelText('Mode')).toBeInTheDocument();
