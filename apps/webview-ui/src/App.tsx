@@ -113,7 +113,19 @@ export function App({ host }: { host: HostApi }) {
 				{host.features.mentions && <MentionChips paths={state.mentions} onRemove={(path) => host.post({ type: 'mention_remove', path })} />}
 				{host.features.skills && <SkillChip skill={state.skill} onRemove={() => host.post({ type: 'skill_remove' })} />}
 				<Composer
-					modePicker={<ModePicker mode={state.mode} disabled={state.running} onChange={(mode) => host.post({ type: 'set_mode', mode })} />}
+					modePicker={
+						<>
+							<ModePicker mode={state.mode} disabled={state.running} onChange={(mode) => host.post({ type: 'set_mode', mode })} />
+							<ModelControls
+								provider={state.provider}
+								model={state.model}
+								recentModels={state.recentModels}
+								{...(state.mittrModels ? { mittrModels: state.mittrModels } : {})}
+								disabled={state.running}
+								onChange={(provider, model) => host.post({ type: 'set_model', provider, model })}
+							/>
+						</>
+					}
 					running={state.running}
 					waiting={state.pending !== undefined}
 					initialDraft={savedDraft(host)}
@@ -134,14 +146,6 @@ export function App({ host }: { host: HostApi }) {
 							}
 						: {})}
 					skillResults={skillResults}
-				/>
-				<ModelControls
-					provider={state.provider}
-					model={state.model}
-					recentModels={state.recentModels}
-					{...(state.mittrModels ? { mittrModels: state.mittrModels } : {})}
-					disabled={state.running}
-					onChange={(provider, model) => host.post({ type: 'set_model', provider, model })}
 				/>
 			</footer>
 		</div>

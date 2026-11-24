@@ -525,7 +525,57 @@ button:disabled {
 	z-index: 12;
 	padding: 0;
 	border: 0;
+	border-radius: 0;
 	background: transparent;
+	box-shadow: none;
+}
+
+.composer-controls > :first-child {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+}
+
+.composer-controls .model-controls {
+	position: relative;
+	z-index: 12;
+	display: flex;
+	align-items: flex-end;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+	box-shadow: none;
+	flex-wrap: nowrap;
+	gap: 6px;
+}
+
+.composer-controls .model-controls legend {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
+}
+
+.composer-controls .model-controls .control-label span {
+	display: none;
+}
+
+.composer-controls .model-controls select,
+.composer-controls .model-controls input {
+	border: 0;
+	border-radius: 10px;
+	padding: 9px 8px;
+	background: transparent;
+	color: var(--vscode-input-foreground);
+	font: inherit;
 }
 
 .mention-picker {
@@ -853,10 +903,10 @@ button:focus-visible,
 	display: flex;
 	flex: 0 0 auto;
 	align-items: flex-end;
-	padding: 1px;
-	border: 1px solid var(--vscode-input-border, var(--vscode-panel-border));
-	border-radius: 12px;
-	background: var(--vscode-input-background);
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
 }
 
 .control-label {
@@ -878,14 +928,18 @@ button:focus-visible,
 	flex: 1 1 140px;
 }
 
-.mode-picker select {
+.mode-picker select,
+.composer-controls .model-controls select,
+.composer-controls .model-controls input {
 	max-width: 100%;
 	background: transparent;
 	color: var(--vscode-input-foreground);
 	border: 0;
 	border-radius: 10px;
 	padding: 9px 8px;
-	font: inherit;
+	font-family: var(--vscode-font-family);
+	font-size: var(--vscode-font-size);
+	font-weight: normal;
 }
 
 .mode-hint {
