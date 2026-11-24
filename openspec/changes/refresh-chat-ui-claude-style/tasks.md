@@ -2,7 +2,7 @@
 
 ## 1. Visual foundation and transcript
 
-- [ ] 1.1 Define theme-aware layout tokens and refresh app/header/transcript spacing and readable message measure; verify layout adapts to user-selected chat widths without page-level horizontal overflow.
+- [x] 1.1 Define theme-aware layout tokens and refresh app/header/transcript spacing and readable message measure; verify layout adapts to user-selected chat widths without page-level horizontal overflow (CSS contract test added; full browser visual check remains in 2.5).
 - [ ] 1.2 Refine user/assistant turn hierarchy and markdown/code presentation without changing message semantics; add/update component tests for role distinction, code wrapping/scrolling, and copy action.
 - [ ] 1.3 Restyle tool, approval, setup, history, account and status surfaces using existing theme variables; verify related component tests and focus/contrast behavior.
 

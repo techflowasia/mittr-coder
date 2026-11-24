@@ -16,11 +16,19 @@ describe('styles', () => {
 		expect(css).not.toMatch(/@import/);
 		expect(css).not.toMatch(/url\(/);
 	});
+
+	it('lets the chat use its available width while bounding the conversation measure', () => {
+		expect(css).toContain('width: 100%;');
+		expect(css).toContain('min-width: 0;');
+		expect(css).toContain('--chat-content-measure: 760px;');
+		expect(css).toContain('width: min(100%, var(--chat-content-measure));');
+		expect(css).toContain('overflow-x: hidden;');
+	});
 });
 
 describe('tool card styles', () => {
 	it('style tool cards and notices with theme variables only', () => {
-		const block = css.slice(css.indexOf('.item.tool {'), css.indexOf('.thinking {'));
+		const block = css.slice(css.indexOf('.item.tool {'), css.indexOf('\n.thinking {'));
 		expect(block.length).toBeGreaterThan(200);
 		expect(block).toContain('var(--vscode-');
 		expect(block).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
@@ -105,7 +113,7 @@ describe('command styles', () => {
 
 describe('request card styles', () => {
 	it('style the pending card, the waiting and declined states, and the disabled box with theme variables only', () => {
-		const block = css.slice(css.indexOf('.item.tool.waiting {'), css.indexOf('.thinking {'));
+		const block = css.slice(css.indexOf('.item.tool.waiting {'), css.indexOf('\n.thinking {'));
 		expect(block).toContain('.item.pending {');
 		expect(block).toContain('.item.tool.declined {');
 		expect(block).toContain('.composer textarea:disabled');
