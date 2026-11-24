@@ -47,6 +47,7 @@ jobs:
           version="${GITHUB_REF_NAME#v}"
           notes="$(awk -v version="$version" 'index($0, "## [" version "] - ") == 1 { found=1; next } found && /^## \[/ { exit } found { print }' apps/extension/CHANGELOG.md)"
           test -n "$notes"
+          notes+=$(printf '\n\nFull history: [CHANGELOG](https://github.com/%s/blob/develop/apps/extension/CHANGELOG.md). Install the extension: `code --install-extension mittr-coder-%s.vsix`. Install the command (Node 22+): `npm install -g ./mittr-%s.tgz`.' "$GITHUB_REPOSITORY" "$version" "$version")
           gh release create "$GITHUB_REF_NAME" \
             "apps/extension/mittr-coder-${version}.vsix" \
             "packages/cli/mittr-${version}.tgz" \
