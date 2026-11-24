@@ -12,6 +12,9 @@ suite('EditorBuffers (open documents)', () => {
 	});
 	teardown(async () => {
 		await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+		// VS Code may still be persisting editor history immediately after closing.
+		// Yield before removing the temporary backing files to avoid a background ENOENT.
+		await new Promise((resolve) => setTimeout(resolve, 100));
 		fs.rmSync(dir, { recursive: true, force: true });
 	});
 
