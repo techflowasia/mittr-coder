@@ -85,9 +85,22 @@ button:disabled {
 	background: var(--vscode-button-hoverBackground);
 }
 
+.composer-controls .send,
+.composer-controls .stop {
+	min-width: 64px;
+	border: 1px solid var(--vscode-input-border, var(--vscode-panel-border));
+	border-radius: 8px;
+	padding: 6px 12px;
+	font-weight: 600;
+}
+
 .stop {
 	background: var(--vscode-errorForeground);
 	color: var(--vscode-editor-background);
+}
+
+.composer-controls .stop:hover:not(:disabled) {
+	filter: brightness(1.08);
 }
 
 .messages {
@@ -508,6 +521,8 @@ button:disabled {
 }
 
 .composer-controls .mode-picker {
+	position: relative;
+	z-index: 12;
 	padding: 0;
 	border: 0;
 	background: transparent;
@@ -517,8 +532,7 @@ button:disabled {
 	position: absolute;
 	left: 0;
 	right: 0;
-	bottom: 100%;
-	margin-bottom: 4px;
+	bottom: calc(100% + 4px);
 	max-height: 240px;
 	overflow-y: auto;
 	z-index: 10;
