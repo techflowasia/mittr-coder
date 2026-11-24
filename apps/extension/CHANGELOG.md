@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-11-24
+
+A smoother Mittr model setup when you reopen the chat.
+
+### Fixed
+
+- Mittr is now the default provider for new VS Code settings; an explicitly configured provider is preserved.
+- The Mittr model catalog is reconciled on chat reload and after sign-in. Stale catalog responses and session changes no longer leave an unavailable model selected or overwrite a newer session.
+- Extension integration tests are more reliable on slower CI runners.
+
 ## [0.10.0] - 2026-11-23
 
 Sign in with a Mittr account (editor only).
