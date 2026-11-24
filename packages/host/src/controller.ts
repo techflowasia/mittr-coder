@@ -582,6 +582,7 @@ export class ChatController {
 		if (!mittr) {
 			return;
 		}
+		mittr.catalog.clear();
 		await mittr.session.signOut();
 		mittr.catalog.clear();
 		await this.pushState();

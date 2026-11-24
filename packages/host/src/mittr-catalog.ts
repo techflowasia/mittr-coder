@@ -49,24 +49,44 @@ function parseModels(json: unknown): MittrModel[] | undefined {
 export class MittrCatalog {
 	private list: MittrModel[] = [];
 	private loading: Promise<CatalogResult> | undefined;
+	private generation = 0;
+	private environment: MittrEnvironment | undefined;
 
 	constructor(private readonly deps: MittrCatalogDeps) {}
 
 	/** The last list that loaded. A copy: changing it does not change the catalog. */
 	models(): MittrModel[] {
+		this.checkEnvironment();
 		return this.list.map((model) => ({ ...model }));
 	}
 
 	/** Forgets the list, for example after sign out. */
 	clear(): void {
+		this.generation++;
 		this.list = [];
+		this.loading = undefined;
+	}
+
+	private checkEnvironment(): void {
+		const current = this.deps.environment();
+		if (this.environment !== current) {
+			this.clear();
+			this.environment = current;
+		}
 	}
 
 	/** Loads the list. Calls that arrive while one is running share its result. A failure keeps the last list. */
 	load(): Promise<CatalogResult> {
-		this.loading ??= this.fetchList().finally(() => {
-			this.loading = undefined;
-		});
+		this.checkEnvironment();
+		if (!this.loading) {
+			const generation = this.generation;
+			const loading = this.fetchList(generation).finally(() => {
+				if (this.loading === loading) {
+					this.loading = undefined;
+				}
+			});
+			this.loading = loading;
+		}
 		return this.loading;
 	}
 
@@ -83,7 +103,7 @@ export class MittrCatalog {
 		return { ok: false, message, models: this.models() };
 	}
 
-	private async fetchList(): Promise<CatalogResult> {
+	private async fetchList(generation: number): Promise<CatalogResult> {
 		const url = `${MITTR_ORIGINS[this.deps.environment()]}/desktop/catalog`;
 		for (let attempt = 0; ; attempt++) {
 			let token: string;
@@ -120,6 +140,10 @@ export class MittrCatalog {
 			const models = parseModels(await response.json().catch(() => undefined));
 			if (!models) {
 				return this.failure('Mittr sent a list of models that could not be read.');
+			}
+			this.checkEnvironment();
+			if (generation !== this.generation) {
+				return this.failure('The Mittr session or environment changed while loading models.');
 			}
 			this.list = models;
 			return { ok: true, models: this.models() };

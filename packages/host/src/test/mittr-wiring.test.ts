@@ -251,6 +251,26 @@ suite('Mittr in the chat', () => {
 		}
 	});
 
+	test('sign-out invalidates a catalog response already in flight', async () => {
+		const ctx = rig([], true, 'other-provider-model');
+		let release!: () => void;
+		let started!: () => void;
+		const gate = new Promise<void>((resolve) => { release = resolve; });
+		const entered = new Promise<void>((resolve) => { started = resolve; });
+		ctx.server.reply('/desktop/catalog', { json: { models: [] } });
+		ctx.server.onCall = async (call) => {
+			if (call.path === '/desktop/catalog') { started(); await gate; }
+		};
+		const ready = ctx.controller.handle({ type: 'ready' });
+		await entered;
+		await ctx.controller.handle({ type: 'sign_out' });
+		release();
+		await ready;
+		assert.deepStrictEqual(ctx.catalog.models(), []);
+		assert.strictEqual(ctx.panel.last().model, 'other-provider-model');
+		assert.ok(!ctx.panel.last().transcript.some((item) => item.kind === 'notice' && item.text === NO_MODELS_NOTICE));
+	});
+
 	test('an explicit Mittr selection remains visible if it is unavailable', async () => {
 		const ctx = rig();
 		ctx.server.reply('/desktop/catalog', { json: { models: [{ alias: 'mittr-fast', label: 'MITTR Fast' }] } });

@@ -125,6 +125,35 @@ suite('Mittr model catalog', () => {
 		assert.strictEqual(ctx.server.callsTo(CATALOG).length, 1);
 	});
 
+	test('invalidated in-flight loads cannot replace a newer catalog or detach its request', async () => {
+		for (const invalidate of ['clear', 'environment'] as const) {
+			const ctx = setup();
+			let releaseOld!: () => void;
+			let startedOld!: () => void;
+			const gate = new Promise<void>((resolve) => { releaseOld = resolve; });
+			const entered = new Promise<void>((resolve) => { startedOld = resolve; });
+			let first = true;
+			ctx.server.onCall = async (call) => {
+				if (call.path === CATALOG && first) { first = false; startedOld(); await gate; }
+			};
+			ctx.server.reply(CATALOG, catalogOf({ alias: 'new' }), catalogOf({ alias: 'old' }));
+			const old = ctx.catalog.load();
+			await entered;
+			if (invalidate === 'clear') {
+				ctx.catalog.clear();
+			} else {
+				ctx.state.environment = 'prod';
+				ctx.catalog.models();
+				ctx.state.environment = 'dev';
+			}
+			const newer = ctx.catalog.load();
+			await newer;
+			releaseOld();
+			assert.strictEqual((await old).ok, false);
+			assert.deepStrictEqual(ctx.catalog.models(), [{ alias: 'new', label: 'new' }]);
+		}
+	});
+
 	test('clear forgets the list, and the list handed out is a copy', async () => {
 		const ctx = setup();
 		ctx.server.reply(CATALOG, catalogOf({ alias: 'a', label: 'A' }));
