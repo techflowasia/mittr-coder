@@ -37,6 +37,21 @@ describe('styles', () => {
 		expect(css).toContain('button:focus-visible');
 		expect(css).toContain('overflow-wrap: anywhere;');
 	});
+
+	it('adapts header, transcript and composer controls at the narrow supported width', () => {
+		const narrow = css.slice(css.indexOf('@media (max-width: 360px)'));
+		expect(narrow).toContain('.topbar');
+		expect(narrow).toContain('.messages');
+		expect(narrow).toContain('.footer');
+		expect(narrow).toContain('.composer-controls');
+		expect(narrow).toContain('padding-inline: 10px;');
+	});
+
+	it('keeps keyboard focus visible and uses theme tokens rather than fixed theme colors', () => {
+		expect(css).toContain('button:focus-visible');
+		expect(css).toContain('var(--vscode-focusBorder)');
+		expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\\b/);
+	});
 });
 
 describe('tool card styles', () => {

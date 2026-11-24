@@ -340,6 +340,45 @@ button:disabled {
 	color: var(--vscode-descriptionForeground);
 }
 
+/* Secondary surfaces share the editor's theme and remain usable in a narrow sidebar. */
+.item.tool,
+.item.pending,
+.history-item .history-open {
+	min-width: 0;
+}
+
+.item.tool:focus-within,
+.item.pending:focus-within,
+.history-item button:focus-visible {
+	outline: 2px solid var(--vscode-focusBorder);
+	outline-offset: 2px;
+}
+
+.item.pending.approval {
+	border-inline-start: 3px solid var(--vscode-editorWarning-foreground, var(--vscode-focusBorder));
+}
+
+.item.pending.question {
+	border-inline-start: 3px solid var(--vscode-textLink-foreground, var(--vscode-focusBorder));
+}
+
+.banner {
+	flex-wrap: wrap;
+	min-width: 0;
+	color: var(--vscode-editor-foreground);
+	overflow-wrap: anywhere;
+}
+
+.banner span {
+	flex: 1 1 180px;
+	min-width: 0;
+}
+
+.account {
+	min-width: 0;
+	padding: 4px 0;
+}
+
 .topbar-actions {
 	display: flex;
 	flex: 0 0 auto;
