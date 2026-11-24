@@ -53,6 +53,27 @@ async function rejectsWith(promise: Promise<unknown>, check: (error: ProviderErr
 }
 
 suite('Mittr sign-in', () => {
+	test('session identity survives rotation and changes on a new sign-in', async () => {
+		const ctx = await signedIn();
+		const identity = await ctx.session.cacheIdentity();
+		assert.ok(identity);
+		ctx.server.reply('/auth/desktop/refresh', tokenReply(ctx.clock, { access: 'rotated', refresh: 'rotated-refresh' }));
+		assert.strictEqual(await ctx.session.renewAfterRejection('access-1'), true);
+		assert.strictEqual(await ctx.session.cacheIdentity(), identity);
+		ctx.server.reply('/auth/desktop/exchange', tokenReply(ctx.clock, { access: 'next', refresh: 'next-refresh' }));
+		await start(ctx);
+		await ctx.session.completeSignIn('next-code');
+		assert.notStrictEqual(await ctx.session.cacheIdentity(), identity);
+	});
+
+	test('legacy sessions remain readable without a cache identity', async () => {
+		const ctx = makeSession();
+		storeSession(ctx.secrets, { access: 'legacy', refresh: 'legacy-refresh', expiresAt: ctx.clock.now() + 3_600_000 });
+		assert.strictEqual(await ctx.session.cacheIdentity(), undefined);
+		assert.strictEqual(await ctx.session.accessToken(), 'legacy');
+		await ctx.session.signOut();
+		assert.strictEqual(await ctx.session.cacheIdentity(), null);
+	});
 	test('sign-in opens the browser at the chosen environment with an S256 challenge and the redirect address', async () => {
 		const ctx = makeSession();
 		const url = await start(ctx);

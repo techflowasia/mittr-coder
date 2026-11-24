@@ -49,6 +49,7 @@ export interface MittrSessionStatus {
 }
 
 interface Stored {
+	id?: string;
 	accessToken: string;
 	refreshToken: string;
 	/** Epoch milliseconds. */
@@ -189,6 +190,7 @@ export class MittrSession {
 			return failed;
 		}
 		const stored: Stored = {
+			id: this.deps.crypto.randomHex(32),
 			accessToken: tokens.accessToken,
 			refreshToken: tokens.refreshToken,
 			expiresAt: tokens.expiresAt,
@@ -206,6 +208,12 @@ export class MittrSession {
 		this.pending = undefined;
 		await this.deps.secrets.delete(MITTR_SESSION_SECRET);
 		this.deps.onChange?.();
+	}
+
+	/** Local cache identity; undefined for legacy sessions, null when signed out. Never sent to the UI. */
+	async cacheIdentity(): Promise<string | null | undefined> {
+		const stored = await this.read();
+		return stored ? stored.id : null;
 	}
 
 	async status(): Promise<MittrSessionStatus> {
@@ -326,6 +334,7 @@ export class MittrSession {
 			return now;
 		}
 		const next: Stored = {
+			id: current.id,
 			accessToken: tokens.accessToken,
 			refreshToken: tokens.refreshToken,
 			expiresAt: tokens.expiresAt,
@@ -354,6 +363,7 @@ export class MittrSession {
 			return undefined;
 		}
 		return {
+			id: typeof (json as { id?: unknown }).id === 'string' && (json as { id: string }).id ? (json as { id: string }).id : undefined,
 			accessToken: tokens.accessToken,
 			refreshToken: tokens.refreshToken,
 			expiresAt: tokens.expiresAt,
@@ -366,6 +376,7 @@ export class MittrSession {
 		await this.deps.secrets.set(
 			MITTR_SESSION_SECRET,
 			JSON.stringify({
+				id: stored.id,
 				accessToken: stored.accessToken,
 				refreshToken: stored.refreshToken,
 				expiresAt: stored.expiresAt,

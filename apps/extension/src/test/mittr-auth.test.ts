@@ -1,6 +1,9 @@
 import * as assert from 'assert';
 import * as vscode from 'vscode';
 import { settingsAdapter } from '../vscode-adapters';
+import { ChatViewProvider } from '../chat-view';
+import type { MittrWiring } from '../mittr-auth';
+import type { KeyStore } from '@mittr/host';
 import { AUTH_CALLBACK_PATH, SIGN_IN_COMMAND, SIGN_OUT_COMMAND, browserAdapter, currentEnvironment, parseAuthCallback, redirectUriFor } from '../mittr-auth';
 
 suite('Mittr sign-in in the editor', () => {
@@ -102,6 +105,34 @@ suite('Mittr sign-in in the editor', () => {
 		}
 		assert.strictEqual(currentEnvironment(), 'prod');
 		await config.update('mittr.environment', undefined, vscode.ConfigurationTarget.Workspace).then(undefined, () => undefined);
+	});
+
+	test('secret changes distinguish rotations, replacements, sign-out and legacy sessions', async () => {
+		let identity: string | null | undefined = 'first';
+		let clears = 0;
+		let loads = 0;
+		const wiring = {
+			session: { cacheIdentity: async () => identity },
+			catalog: { clear: () => { clears++; }, load: async () => { loads++; } },
+		} as unknown as MittrWiring;
+		const chat = new ChatViewProvider({} as vscode.ExtensionContext, {} as KeyStore, wiring);
+		try {
+			await Promise.resolve(); // initial identity read
+			await chat.sessionChanged(); // token rotation
+			assert.deepStrictEqual([clears, loads], [0, 0]);
+			identity = 'second';
+			await chat.sessionChanged();
+			assert.deepStrictEqual([clears, loads], [1, 1]);
+			identity = null;
+			await chat.sessionChanged();
+			assert.deepStrictEqual([clears, loads], [2, 1]);
+			identity = undefined;
+			await chat.sessionChanged();
+			await chat.sessionChanged();
+			assert.deepStrictEqual([clears, loads], [4, 3]);
+		} finally {
+			chat.dispose();
+		}
 	});
 
 	test('the browser adapter says no, and does not throw, for an address it cannot open', async () => {

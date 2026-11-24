@@ -30,6 +30,10 @@ An explicit model/provider selection supersedes pending initial reconciliation. 
 
 Alternative: reconcile on every state refresh. Rejected because it can silently erase a later explicit selection and turn a temporary catalog failure into a destructive change.
 
+### Distinguish sign-in sessions from token rotation
+
+Generate an opaque random local session ID for each successful sign-in, store it inside the existing secret, and preserve it when tokens refresh. Compare this ID and environment on secret-change events: invalidate the account catalog on sign-out, sign-in replacement, or environment change, but not on token rotation. Do not expose the ID to the webview or logs. Legacy secrets without an ID remain readable; treat their identity as unknown and invalidate conservatively on secret changes until a fresh sign-in establishes an ID. Avoid deriving identity from tokens or display names. Verify concurrent secret-change events and refresh do not create reload loops or accept stale catalog results.
+
 ## Risks / Trade-offs
 
 - [An existing VS Code user without an explicit provider sees Mittr instead of Anthropic] → Keep explicit settings untouched and describe the default change in release notes; users can set Anthropic explicitly.
@@ -39,4 +43,4 @@ Alternative: reconcile on every state refresh. Rejected because it can silently 
 
 ## Migration Plan
 
-Ship the VS Code manifest default and host reconciliation together. No settings or stored credentials are migrated or rewritten. On rollback, restore the former extension default and reconciliation behavior; explicitly configured settings remain intact. Validate with extension and host regression tests, plus repository compile and test commands.
+Ship the VS Code manifest default and host reconciliation together. No settings are migrated; existing session secrets without an ID remain readable, and a new sign-in writes the optional local ID. On rollback, older versions ignore the extra field; explicitly configured settings remain intact. Validate with extension and host regression tests, plus repository compile and test commands.

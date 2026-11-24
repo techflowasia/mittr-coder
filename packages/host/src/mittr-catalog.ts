@@ -115,6 +115,12 @@ export class MittrCatalog {
 				}
 				return this.failure('Could not load the list of models from Mittr.');
 			}
+			// The environment or session may have changed while obtaining (or refreshing) the token.
+			// Never send a token to an origin captured for an earlier environment.
+			this.checkEnvironment();
+			if (generation !== this.generation) {
+				return this.failure('The Mittr session or environment changed while loading models.');
+			}
 			let response: Response;
 			try {
 				response = await this.deps.fetch(url, {

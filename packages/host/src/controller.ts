@@ -561,6 +561,7 @@ export class ChatController {
 		const outcome = await mittr.session.completeSignIn(code);
 		if (outcome.kind === 'signed_in') {
 			this.setupIssue = this.setupIssue?.kind === 'not_signed_in' ? undefined : this.setupIssue;
+			mittr.catalog.clear();
 			const loaded = await mittr.catalog.load();
 			if (loaded.ok) {
 				this.reconcileConfiguredMittrModel(loaded.models);
