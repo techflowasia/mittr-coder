@@ -181,6 +181,47 @@ suite('Mittr sign-in', () => {
 		assert.ok(none.some((line) => line.includes('no sign-in was started')), none.join('\n'));
 	});
 
+	test('starting sign-in logs the environment and redirect_uri (including Antigravity) without leaking verifier or challenge', async () => {
+		const logs: string[] = [];
+		const antigravityRedirect = 'antigravity://techflow.mittr-coder/auth/callback';
+		const ctx = makeSession({
+			redirectUri: () => antigravityRedirect,
+			log: (message) => logs.push(message),
+		});
+		const url = await start(ctx);
+		const verifier = ctx.crypto.verifiers[0];
+		const challenge = ctx.crypto.sha256Base64Url(verifier);
+		assert.strictEqual(url.searchParams.get('redirect_uri'), antigravityRedirect);
+		assert.ok(
+			logs.some((line) => line.includes('sign-in: starting on dev') && line.includes(antigravityRedirect)),
+			logs.join('\n')
+		);
+		for (const line of logs) {
+			assert.ok(!line.includes(verifier) && !line.includes(challenge), line);
+		}
+	});
+
+	test('failing to open the browser logs the environment and redirect_uri without leaking verifier or challenge', async () => {
+		const logs: string[] = [];
+		const antigravityRedirect = 'antigravity://techflow.mittr-coder/auth/callback';
+		const ctx = makeSession({
+			redirectUri: () => antigravityRedirect,
+			log: (message) => logs.push(message),
+		});
+		ctx.browser.result = false;
+		const result = await ctx.session.startSignIn();
+		assert.strictEqual(result.ok, false);
+		const verifier = ctx.crypto.verifiers[0];
+		const challenge = ctx.crypto.sha256Base64Url(verifier);
+		assert.ok(
+			logs.some((line) => line.includes('sign-in: could not open browser for dev') && line.includes(antigravityRedirect)),
+			logs.join('\n')
+		);
+		for (const line of logs) {
+			assert.ok(!line.includes(verifier) && !line.includes(challenge), line);
+		}
+	});
+
 	test('a second sign-in replaces the first attempt: only the newer one can be completed', async () => {
 		const ctx = makeSession();
 		ctx.server.reply('/auth/desktop/exchange', tokenReply(ctx.clock, { access: 'a', refresh: 'r' }));

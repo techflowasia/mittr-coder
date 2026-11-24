@@ -269,13 +269,14 @@ Phases 1–2 are the MVP, and they are complete: a single-agent assistant that r
 |---|---|
 | VS Code | `vscode://techflow.mittr-coder/auth/callback` |
 | VS Code Insiders | `vscode-insiders://techflow.mittr-coder/auth/callback` |
+| Antigravity IDE | `antigravity://techflow.mittr-coder/auth/callback` |
 
-Another editor (for example VSCodium) needs its own entry with its own scheme; add it when someone uses it. A missing entry shows up as a failed sign-in, not as a silent one.
+Another editor (for example Cursor, Windsurf, or VSCodium) needs its own entry with its own scheme; add it when someone uses it. When starting sign-in, the extension logs the exact `environment` and `redirect_uri` to the `"Mittr Code"` Output Channel (with no tokens, codes, or verifiers) so you can verify the active scheme directly. A missing entry shows up as a failed sign-in (`400 desktop_redirect_not_allowed`), not as a silent one.
 
 `DESKTOP_REDIRECT_URIS` (comma-separated, read in `apps/api/src/desktop/desktop.module.ts`) is believed to **replace the defaults**. This comes from the Mittr team's docs and has not been checked against the server code, so confirm where the allowlist is read from before setting it. If it does replace them, the value must keep the MittrCraft entries, or MittrCraft sign-in breaks:
 
 ```
-DESKTOP_REDIRECT_URIS=mittrcraft://auth/callback,mittrcraft-dev://auth/callback,vscode://techflow.mittr-coder/auth/callback,vscode-insiders://techflow.mittr-coder/auth/callback
+DESKTOP_REDIRECT_URIS=mittrcraft://auth/callback,mittrcraft-dev://auth/callback,vscode://techflow.mittr-coder/auth/callback,vscode-insiders://techflow.mittr-coder/auth/callback,antigravity://techflow.mittr-coder/auth/callback
 ```
 
-Set it on dev first (Infisical dev), prove the extension there, then prod, and restart the API after each change. The terminal (`mittr`) and `mittr serve` have no entry on purpose: they refuse the `mittr` provider.
+Set it on dev first (Infisical dev), prove the extension there, then prod, and restart the API after each change. The terminal (`mittr`) and `mittr serve` have no entry on purpose: they refuse the `mittr` provider. For the interactive infra/team handover checklist, see [docs/handover/001-antigravity-infra-action-plan.html](handover/001-antigravity-infra-action-plan.html).
