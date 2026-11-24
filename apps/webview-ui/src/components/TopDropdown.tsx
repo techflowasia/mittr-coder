@@ -24,7 +24,7 @@ export function TopDropdown({ label, value, options, disabled = false, className
 	const selected = options.find((option) => option.value === value);
 
 	useLayoutEffect(() => {
-		if (!open || label !== 'Mode' || !triggerRef.current) {
+		if (!open || !triggerRef.current) {
 			return;
 		}
 		const composer = triggerRef.current.closest('.composer-box');
@@ -131,7 +131,7 @@ export function TopDropdown({ label, value, options, disabled = false, className
 				{selected?.label ?? value}
 			</button>
 			{open && (
-				<div id={listId} className="top-dropdown-list" style={label === 'Mode' ? popupStyle : undefined} role="listbox" aria-label={label}>
+				<div id={listId} className="top-dropdown-list" style={popupStyle} role="listbox" aria-label={label}>
 					{options.map((option, index) => (
 						<button
 							key={option.value}
