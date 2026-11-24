@@ -477,8 +477,7 @@ button:disabled {
 }
 
 .composer-box:focus-within {
-	border-width: 2px;
-	border-color: var(--vscode-focusBorder);
+	border-color: var(--vscode-input-border, var(--vscode-panel-border));
 }
 
 .composer-box textarea {
@@ -498,6 +497,20 @@ button:disabled {
 	display: flex;
 	justify-content: flex-end;
 	padding: 0 8px 8px;
+}
+
+.composer-controls {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	padding: 0 8px 8px;
+}
+
+.composer-controls .mode-picker {
+	padding: 0;
+	border: 0;
+	background: transparent;
 }
 
 .mention-picker {
@@ -749,6 +762,7 @@ button:disabled {
 
 .composer {
 	display: flex;
+	flex-direction: row;
 	gap: 8px;
 	align-items: flex-end;
 	min-width: 0;
@@ -823,9 +837,12 @@ button:focus-visible,
 
 .mode-picker {
 	display: flex;
-	align-items: center;
-	gap: 8px;
-	margin-top: 8px;
+	flex: 0 0 auto;
+	align-items: flex-end;
+	padding: 1px;
+	border: 1px solid var(--vscode-input-border, var(--vscode-panel-border));
+	border-radius: 12px;
+	background: var(--vscode-input-background);
 }
 
 .control-label {
@@ -848,11 +865,12 @@ button:focus-visible,
 }
 
 .mode-picker select {
-	background: var(--vscode-dropdown-background, var(--vscode-input-background));
-	color: var(--vscode-dropdown-foreground, var(--vscode-input-foreground));
-	border: 1px solid var(--vscode-dropdown-border, var(--vscode-input-border, transparent));
-	border-radius: 2px;
-	padding: 3px 6px;
+	max-width: 100%;
+	background: transparent;
+	color: var(--vscode-input-foreground);
+	border: 0;
+	border-radius: 10px;
+	padding: 9px 8px;
 	font: inherit;
 }
 
