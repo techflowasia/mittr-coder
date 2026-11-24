@@ -16,5 +16,5 @@
 
 ## 3. Integration verification
 
-- [ ] 3.1 Run webview tests and `pnpm run compile`; resolve visual-change regressions.
-- [ ] 3.2 Run `pnpm test` and `openspec validate refresh-chat-ui-claude-style --strict`; confirm all requirements and scenarios are covered.
+- [x] 3.1 Run webview tests and `pnpm run compile`; resolve visual-change regressions.
+- [x] 3.2 Run `pnpm test` and `openspec validate refresh-chat-ui-claude-style --strict`; confirm all requirements and scenarios are covered.
