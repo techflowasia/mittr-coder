@@ -214,6 +214,43 @@ suite('Mittr in the chat', () => {
 		}
 	});
 
+	test('signed-out and failed catalog loads keep the configured model until a successful retry', async () => {
+		const ctx = rig([], false, 'other-provider-model');
+		await ctx.controller.handle({ type: 'ready' });
+		assert.strictEqual(ctx.panel.last().model, 'other-provider-model');
+		ctx.server.reply('/auth/desktop/exchange', tokenReply(ctx.clock, { access: 'a', refresh: 'r' }));
+		ctx.server.reply('/desktop/catalog', { status: 500, json: {} });
+		await ctx.controller.handle({ type: 'sign_in' });
+		await ctx.controller.completeSignIn('code');
+		assert.strictEqual(ctx.panel.last().model, 'other-provider-model');
+		ctx.server.reply('/desktop/catalog', { json: { models: [{ alias: 'mittr-fast', label: 'MITTR Fast' }] } });
+		await ctx.controller.handle({ type: 'ready' });
+		assert.strictEqual(ctx.panel.last().model, '');
+		assert.strictEqual(ctx.settings.get('model'), 'other-provider-model');
+	});
+
+	test('late catalog responses do not overwrite an explicit model or provider selection', async () => {
+		for (const selection of [{ provider: 'mittr' as const, model: 'withdrawn' }, { provider: 'anthropic' as const, model: 'claude' }]) {
+			const ctx = rig([], true, 'other-provider-model');
+			let release!: () => void;
+			let started!: () => void;
+			const gate = new Promise<void>((resolve) => { release = resolve; });
+			const entered = new Promise<void>((resolve) => { started = resolve; });
+			ctx.server.reply('/desktop/catalog', { json: { models: [{ alias: 'mittr-fast', label: 'MITTR Fast' }] } });
+			let first = true;
+			ctx.server.onCall = async (call) => {
+				if (call.path === '/desktop/catalog' && first) { first = false; started(); await gate; }
+			};
+			const ready = ctx.controller.handle({ type: 'ready' });
+			await entered;
+			const select = ctx.controller.handle({ type: 'set_model', ...selection });
+			release();
+			await Promise.all([ready, select]);
+			assert.strictEqual(ctx.panel.last().provider, selection.provider);
+			assert.strictEqual(ctx.panel.last().model, selection.model);
+		}
+	});
+
 	test('an explicit Mittr selection remains visible if it is unavailable', async () => {
 		const ctx = rig();
 		ctx.server.reply('/desktop/catalog', { json: { models: [{ alias: 'mittr-fast', label: 'MITTR Fast' }] } });
