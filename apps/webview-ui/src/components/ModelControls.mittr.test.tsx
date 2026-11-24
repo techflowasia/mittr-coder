@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { ModelControls } from './ModelControls';
 
 const MODELS = [
-	{ alias: 'mittr-fast', label: 'MITTR Fast' },
+	{ alias: 'mittr-fast', label: 'MITTR Fast', description: 'Fast responses' },
 	{ alias: 'claude-sonnet', label: 'Claude Sonnet' },
 ];
 
@@ -21,7 +21,7 @@ describe('ModelControls for Mittr', () => {
 		setup();
 		const model = screen.getByLabelText('Model');
 		expect(model.tagName).toBe('SELECT');
-		expect(optionTexts()).toEqual(['Choose a model', 'MITTR Fast', 'Claude Sonnet']);
+		expect(optionTexts()).toEqual(['Choose a model', 'MITTR Fast — Fast responses', 'Claude Sonnet']);
 		expect(document.querySelector('#recent-models')).toBeNull();
 	});
 
@@ -33,7 +33,7 @@ describe('ModelControls for Mittr', () => {
 
 	it('sends the alias, not the label', async () => {
 		const { onChange } = setup();
-		await userEvent.selectOptions(screen.getByLabelText('Model'), 'MITTR Fast');
+		await userEvent.selectOptions(screen.getByLabelText('Model'), 'mittr-fast');
 		expect(onChange).toHaveBeenCalledWith('mittr', 'mittr-fast');
 	});
 

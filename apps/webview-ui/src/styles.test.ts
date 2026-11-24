@@ -24,6 +24,19 @@ describe('styles', () => {
 		expect(css).toContain('width: min(100%, var(--chat-content-measure));');
 		expect(css).toContain('overflow-x: hidden;');
 	});
+
+	it('uses a theme-aware gradient composer outline with a thicker focus border and an embedded action row', () => {
+		expect(css).toContain('linear-gradient(90deg, var(--vscode-textLink-foreground');
+		expect(css).toContain('.composer-box:focus-within');
+		expect(css).toContain('border-width: 2px;');
+		expect(css).toContain('.composer-controls');
+	});
+
+	it('uses restrained transcript cards and focus-visible action affordances', () => {
+		expect(css).toContain('background: var(--vscode-editorWidget-background, var(--vscode-textCodeBlock-background));');
+		expect(css).toContain('button:focus-visible');
+		expect(css).toContain('overflow-wrap: anywhere;');
+	});
 });
 
 describe('tool card styles', () => {

@@ -2,13 +2,6 @@ import { MODE_IDS, isModeId, type ModeId } from '@mittr/protocol';
 
 const MODE_LABEL: Record<ModeId, string> = { code: 'Code', architect: 'Architect', debug: 'Debug' };
 
-/** What each mode lets the assistant do, shown under the picker so the choice is clear before it is made. */
-const MODE_HINT: Record<ModeId, string> = {
-	code: 'Can read, edit files and run commands, with your approval.',
-	architect: 'Can only read and plan. No edits, no commands.',
-	debug: 'Can read and run commands with your approval. No edits.',
-};
-
 export interface ModePickerProps {
 	mode: ModeId;
 	/** True while a reply runs: the mode changes only between turns. */
@@ -21,7 +14,6 @@ export function ModePicker({ mode, disabled, onChange }: ModePickerProps) {
 		<div className="mode-picker">
 			<select
 				aria-label="Mode"
-				aria-describedby="mode-hint"
 				value={mode}
 				disabled={disabled}
 				onChange={(e) => {
@@ -36,9 +28,6 @@ export function ModePicker({ mode, disabled, onChange }: ModePickerProps) {
 					</option>
 				))}
 			</select>
-			<span id="mode-hint" className="mode-hint">
-				{MODE_HINT[mode]}
-			</span>
 		</div>
 	);
 }

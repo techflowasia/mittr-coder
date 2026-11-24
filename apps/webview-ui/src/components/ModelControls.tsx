@@ -41,40 +41,50 @@ export function ModelControls({ provider, model, recentModels, disabled, mittrMo
 	const known = mittrModels?.some((m) => m.alias === model) ?? false;
 
 	return (
-		<div className="model-controls">
-			<select aria-label="Provider" value={provider} disabled={disabled} onChange={(e) => changeProvider(e.target.value as ProviderId)}>
-				{PROVIDER_IDS.map((id) => (
-					<option key={id} value={id}>
-						{PROVIDER_LABEL[id]}
-					</option>
-				))}
-			</select>
-			{fromList ? (
-				<select aria-label="Model" value={model} disabled={disabled || mittrModels.length === 0} onChange={(e) => onChange('mittr', e.target.value)}>
-					{model === '' && <option value="">{mittrModels.length === 0 ? 'No models available' : 'Choose a model'}</option>}
-					{model !== '' && !known && <option value={model}>{`${model} (not available)`}</option>}
-					{mittrModels.map((m) => (
-						<option key={m.alias} value={m.alias}>
-							{m.label}
+		<fieldset className="model-controls" disabled={disabled}>
+			<legend>Provider and model</legend>
+			<label className="control-label">
+				<span>Provider</span>
+				<select aria-label="Provider" value={provider} onChange={(e) => changeProvider(e.target.value as ProviderId)}>
+					{PROVIDER_IDS.map((id) => (
+						<option key={id} value={id}>
+							{PROVIDER_LABEL[id]}
 						</option>
 					))}
 				</select>
+			</label>
+			{fromList ? (
+				<label className="control-label model-picker-label">
+					<span>Model</span>
+					<select aria-label="Model" value={model} disabled={mittrModels.length === 0} onChange={(e) => onChange('mittr', e.target.value)}>
+						{model === '' && <option value="">{mittrModels.length === 0 ? 'No models available' : 'Choose a model'}</option>}
+						{model !== '' && !known && <option value={model}>{`${model} (not available)`}</option>}
+						{mittrModels.map((m) => (
+							<option key={m.alias} value={m.alias} title={m.description}>
+								{m.label}{m.description ? ` — ${m.description}` : ''}
+							</option>
+						))}
+					</select>
+				</label>
 			) : (
 				<>
-					<input
-						aria-label="Model"
-						list="recent-models"
-						value={draft}
-						disabled={disabled}
-						placeholder="model name"
-						onChange={(e) => setDraft(e.target.value)}
-						onBlur={commit}
-						onKeyDown={(e) => {
-							if (e.key === 'Enter') {
-								commit();
-							}
-						}}
-					/>
+					<label className="control-label model-picker-label">
+						<span>Model</span>
+						<input
+							aria-label="Model"
+							list="recent-models"
+							value={draft}
+							disabled={disabled}
+							placeholder="model name"
+							onChange={(e) => setDraft(e.target.value)}
+							onBlur={commit}
+							onKeyDown={(e) => {
+								if (e.key === 'Enter') {
+									commit();
+								}
+							}}
+						/>
+					</label>
 					<datalist id="recent-models">
 						{recentModels.map((m) => (
 							<option key={m} value={m} />
@@ -82,6 +92,6 @@ export function ModelControls({ provider, model, recentModels, disabled, mittrMo
 					</datalist>
 				</>
 			)}
-		</div>
+		</fieldset>
 	);
 }

@@ -83,6 +83,7 @@ describe('Composer: the / picker', () => {
 		expect(options).toHaveLength(2);
 		expect(options[0]).toHaveTextContent('openspec-propose');
 		expect(options[0]).toHaveTextContent('Propose a change');
+		expect(options[0]).toHaveAccessibleName('openspec-propose: Propose a change');
 		expect(options[0]).toHaveAttribute('aria-selected', 'true');
 		const combobox = screen.getByRole('combobox', { name: 'Message' });
 		expect(combobox).toHaveAttribute('aria-expanded', 'true');

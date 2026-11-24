@@ -17,10 +17,10 @@ describe('ModePicker', () => {
 		expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['Code', 'Architect', 'Debug']);
 	});
 
-	it('says what the current mode can do, and the select points at that text', () => {
-		setup({ mode: 'architect' });
-		const hint = screen.getByText(/Can only read and plan/);
-		expect(screen.getByLabelText('Mode')).toHaveAttribute('aria-describedby', hint.id);
+	it('shows only concise labels without inline mode descriptions', () => {
+		setup();
+		expect(screen.getByLabelText('Mode')).toBeInTheDocument();
+		expect(screen.queryByText(/Can read, edit files|Can only read and plan|No edits, no commands/)).toBeNull();
 	});
 
 	it('posts the chosen mode', async () => {

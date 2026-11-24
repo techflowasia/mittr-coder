@@ -33,6 +33,17 @@ describe('Composer', () => {
 		expect(onSend).not.toHaveBeenCalled();
 	});
 
+	it('shows optional picker shortcuts only when their host features are available', () => {
+		setup();
+		expect(screen.getByLabelText('Message')).toHaveAttribute('placeholder', 'Message Mittr Code (Enter to send, Shift+Enter for a new line)');
+	});
+
+	it('keeps keyboard hints accessible without duplicating the visible placeholder', () => {
+		setup({ onMentionSearch: vi.fn() });
+		expect(screen.getByLabelText('Message')).toHaveAttribute('id', 'message-box');
+		expect(screen.getByText('Mention a file or start typing a message')).toHaveAttribute('for', 'message-box');
+	});
+
 	it('shows Stop instead of Send while running, and Stop cancels', async () => {
 		const { onStop } = setup({ running: true });
 		expect(screen.queryByRole('button', { name: 'Send' })).toBeNull();
