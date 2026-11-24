@@ -6,10 +6,10 @@ Mittr Assistant for Developer — a VS Code extension. A chat in the Secondary S
 
 ## Quick start
 
-1. Run **Mittr Code: Set API Key** and pick a provider (Anthropic, or OpenAI-compatible).
-2. Click the **Mittr Code** icon in the Secondary Side Bar on the right (or run **Mittr Code: Open Chat**) and ask a question. If the side bar is hidden, show it with **View: Toggle Secondary Side Bar Visibility**.
+1. Run **Mittr Code: Sign In** and sign in with your Mittr account.
+2. Click the **Mittr Code** icon in the Secondary Side Bar on the right (or run **Mittr Code: Open Chat**), choose a model and ask a question. If the side bar is hidden, show it with **View: Toggle Secondary Side Bar Visibility**.
 
-To use your Mittr account instead of a key, see [Sign in with Mittr](#sign-in-with-mittr).
+Mittr is the default VS Code provider when none is explicitly configured; existing explicit provider settings are preserved. To keep using Anthropic, set `mittrCoder.provider` to `anthropic` in VS Code settings, run **Mittr Code: Set API Key**, and select your model. For Mittr details see [Sign in with Mittr](#sign-in-with-mittr).
 
 For a local server such as Ollama, choose **OpenAI-compatible**, set `mittrCoder.openaiCompatible.baseUrl` (for example `http://localhost:11434/v1`) and a model name; no key is needed for localhost.
 
@@ -38,7 +38,7 @@ Other commands: **Mittr Code: Sign In**, **Mittr Code: Sign Out**, **Mittr Code:
 
 Instead of an API key you can sign in with your Mittr account and use the models your Mittr server offers.
 
-1. Set `mittrCoder.provider` to `mittr` (or pick **Mittr** in the chat).
+1. Use the default `mittr` provider, or select **Mittr** in the chat if another provider is configured.
 2. Run **Mittr Code: Sign In** (or press **Sign in** in the chat). Your browser opens the Mittr sign-in page; when you finish, it sends you back to the editor.
 3. Pick a model from the list in the chat. The list comes from your Mittr server and shows what your account may use.
 
@@ -127,7 +127,7 @@ For other versions, see [Releases](https://github.com/techflowasia/mittr-coder/r
 
 | Setting | Default | Purpose |
 |---|---|---|
-| `mittrCoder.provider` | `anthropic` | `anthropic`, `openai-compatible` or `mittr` (sign in with your Mittr account) |
+| `mittrCoder.provider` | `mittr` | `anthropic`, `openai-compatible` or `mittr` (sign in with your Mittr account) |
 | `mittrCoder.mittr.environment` | `prod` | Which Mittr server to sign in to: `prod`, `dev` or `local` (user settings only; see Sign in with Mittr) |
 | `mittrCoder.model` | `claude-sonnet-5-5` | Model name sent to the provider |
 | `mittrCoder.anthropic.baseUrl` | empty | Override the Anthropic API address (HTTPS, or HTTP for localhost) |

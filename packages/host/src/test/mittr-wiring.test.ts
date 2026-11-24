@@ -12,7 +12,7 @@ import { FakeEditor, FakePanel, FakePrompt, FakeSecrets, FakeSetup, FakeSettings
 import { makeSession, storeSession, tokenReply } from './mittr-server';
 
 /** A controller wired to a Mittr session with fakes. `steps` is what the fake provider does when a turn runs. */
-function rig(script: FakeStep[] | FakeStep[][] = [{ text: 'ok' }], signedIn = true) {
+function rig(script: FakeStep[] | FakeStep[][] = [{ text: 'ok' }], signedIn = true, model = 'mittr-fast') {
 	// A list of lists answers the first turn with the first list, the second turn with the second, and so on.
 	const perTurn: FakeStep[][] = Array.isArray(script[0]) ? (script as FakeStep[][]) : [script as FakeStep[]];
 	let turn = 0;
@@ -22,13 +22,14 @@ function rig(script: FakeStep[] | FakeStep[][] = [{ text: 'ok' }], signedIn = tr
 	}
 	const catalog = new MittrCatalog({ session: ctx.session, fetch: ctx.server.fetch, environment: () => ctx.state.environment });
 	const panel = new FakePanel();
+	const settings = new FakeSettings({ provider: 'mittr', model });
 	const resolved: Array<{ provider: string; model: string; hadSession: boolean }> = [];
 	const providers: FakeProvider[] = [];
 	let n = 0;
 	const controller = new ChatController({
 		panel,
 		keys: new KeyStore(new FakeSecrets(), ctx.session),
-		settings: new FakeSettings({ provider: 'mittr', model: 'mittr-fast' }),
+		settings,
 		editor: new FakeEditor(),
 		setup: new FakeSetup(),
 		newId: () => `id${++n}`,
@@ -45,7 +46,7 @@ function rig(script: FakeStep[] | FakeStep[][] = [{ text: 'ok' }], signedIn = tr
 			return { ok: true, provider: fake, apiKey: undefined };
 		},
 	});
-	return { ...ctx, catalog, panel, controller, resolved, providers };
+	return { ...ctx, catalog, panel, controller, resolved, providers, settings };
 }
 
 const kinds = (state: PanelState) => state.transcript.map((i: TranscriptItem) => i.kind);
@@ -175,6 +176,108 @@ suite('Mittr status and key flows', () => {
 });
 
 suite('Mittr in the chat', () => {
+	test('reload checks the shared configured model against the Mittr catalog', async () => {
+		for (const [configured, expected] of [['claude-sonnet-5-5', ''], ['mittr-fast', 'mittr-fast']]) {
+			const ctx = rig([], true, configured);
+			ctx.server.reply('/desktop/catalog', { json: { models: [{ alias: 'mittr-fast', label: 'MITTR Fast' }] } });
+			await ctx.controller.handle({ type: 'ready' });
+			assert.strictEqual(ctx.panel.last().model, expected);
+		}
+	});
+
+	test('reconciliation handles cached and empty catalogs without writing settings', async () => {
+		for (const cached of [false, true]) {
+			const ctx = rig([], true, 'other-provider-model');
+			ctx.server.reply('/desktop/catalog', { json: { models: cached ? [{ alias: 'mittr-fast', label: 'MITTR Fast' }] : [] } });
+			if (cached) {
+				await ctx.catalog.load();
+			}
+			await ctx.controller.handle({ type: 'ready' });
+			assert.strictEqual(ctx.panel.last().model, '');
+			assert.strictEqual(ctx.settings.get('model'), 'other-provider-model');
+			if (!cached) {
+				assert.ok(ctx.panel.last().transcript.some((item) => item.kind === 'notice' && item.text === NO_MODELS_NOTICE));
+			}
+		}
+	});
+
+	test('sign-in reconciles the configured model against the account catalog', async () => {
+		for (const [configured, expected] of [['mittr-fast', 'mittr-fast'], ['other-provider-model', '']]) {
+			const ctx = rig([], false, configured);
+			ctx.server.reply('/auth/desktop/exchange', tokenReply(ctx.clock, { access: 'a', refresh: 'r' }));
+			ctx.server.reply('/desktop/catalog', { json: { models: [{ alias: 'mittr-fast', label: 'MITTR Fast' }] } });
+			await ctx.controller.handle({ type: 'ready' });
+			await ctx.controller.handle({ type: 'sign_in' });
+			await ctx.controller.completeSignIn('code');
+			assert.strictEqual(ctx.panel.last().model, expected);
+			assert.strictEqual(ctx.settings.get('model'), configured);
+		}
+	});
+
+	test('signed-out and failed catalog loads keep the configured model until a successful retry', async () => {
+		const ctx = rig([], false, 'other-provider-model');
+		await ctx.controller.handle({ type: 'ready' });
+		assert.strictEqual(ctx.panel.last().model, 'other-provider-model');
+		ctx.server.reply('/auth/desktop/exchange', tokenReply(ctx.clock, { access: 'a', refresh: 'r' }));
+		ctx.server.reply('/desktop/catalog', { status: 500, json: {} });
+		await ctx.controller.handle({ type: 'sign_in' });
+		await ctx.controller.completeSignIn('code');
+		assert.strictEqual(ctx.panel.last().model, 'other-provider-model');
+		ctx.server.reply('/desktop/catalog', { json: { models: [{ alias: 'mittr-fast', label: 'MITTR Fast' }] } });
+		await ctx.controller.handle({ type: 'ready' });
+		assert.strictEqual(ctx.panel.last().model, '');
+		assert.strictEqual(ctx.settings.get('model'), 'other-provider-model');
+	});
+
+	test('late catalog responses do not overwrite an explicit model or provider selection', async () => {
+		for (const selection of [{ provider: 'mittr' as const, model: 'withdrawn' }, { provider: 'anthropic' as const, model: 'claude' }]) {
+			const ctx = rig([], true, 'other-provider-model');
+			let release!: () => void;
+			let started!: () => void;
+			const gate = new Promise<void>((resolve) => { release = resolve; });
+			const entered = new Promise<void>((resolve) => { started = resolve; });
+			ctx.server.reply('/desktop/catalog', { json: { models: [{ alias: 'mittr-fast', label: 'MITTR Fast' }] } });
+			let first = true;
+			ctx.server.onCall = async (call) => {
+				if (call.path === '/desktop/catalog' && first) { first = false; started(); await gate; }
+			};
+			const ready = ctx.controller.handle({ type: 'ready' });
+			await entered;
+			const select = ctx.controller.handle({ type: 'set_model', ...selection });
+			release();
+			await Promise.all([ready, select]);
+			assert.strictEqual(ctx.panel.last().provider, selection.provider);
+			assert.strictEqual(ctx.panel.last().model, selection.model);
+		}
+	});
+
+	test('sign-out invalidates a catalog response already in flight', async () => {
+		const ctx = rig([], true, 'other-provider-model');
+		let release!: () => void;
+		let started!: () => void;
+		const gate = new Promise<void>((resolve) => { release = resolve; });
+		const entered = new Promise<void>((resolve) => { started = resolve; });
+		ctx.server.reply('/desktop/catalog', { json: { models: [] } });
+		ctx.server.onCall = async (call) => {
+			if (call.path === '/desktop/catalog') { started(); await gate; }
+		};
+		const ready = ctx.controller.handle({ type: 'ready' });
+		await entered;
+		await ctx.controller.handle({ type: 'sign_out' });
+		release();
+		await ready;
+		assert.deepStrictEqual(ctx.catalog.models(), []);
+		assert.strictEqual(ctx.panel.last().model, 'other-provider-model');
+		assert.ok(!ctx.panel.last().transcript.some((item) => item.kind === 'notice' && item.text === NO_MODELS_NOTICE));
+	});
+
+	test('an explicit Mittr selection remains visible if it is unavailable', async () => {
+		const ctx = rig();
+		ctx.server.reply('/desktop/catalog', { json: { models: [{ alias: 'mittr-fast', label: 'MITTR Fast' }] } });
+		await ctx.controller.handle({ type: 'set_model', provider: 'mittr', model: 'withdrawn' });
+		await ctx.controller.handle({ type: 'ready' });
+		assert.strictEqual(ctx.panel.last().model, 'withdrawn');
+	});
 	test('sending with no session shows the sign-in guidance and sends nothing', async () => {
 		const { controller, panel, providers } = rig([{ text: 'ok' }], false);
 		await controller.handle({ type: 'send', text: 'hi' });

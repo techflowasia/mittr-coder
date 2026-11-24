@@ -125,6 +125,67 @@ suite('Mittr model catalog', () => {
 		assert.strictEqual(ctx.server.callsTo(CATALOG).length, 1);
 	});
 
+	test('invalidated in-flight loads cannot replace a newer catalog or detach its request', async () => {
+		for (const invalidate of ['clear', 'environment'] as const) {
+			const ctx = setup();
+			let releaseOld!: () => void;
+			let startedOld!: () => void;
+			const gate = new Promise<void>((resolve) => { releaseOld = resolve; });
+			const entered = new Promise<void>((resolve) => { startedOld = resolve; });
+			let first = true;
+			ctx.server.onCall = async (call) => {
+				if (call.path === CATALOG && first) { first = false; startedOld(); await gate; }
+			};
+			ctx.server.reply(CATALOG, catalogOf({ alias: 'new' }), catalogOf({ alias: 'old' }));
+			const old = ctx.catalog.load();
+			await entered;
+			if (invalidate === 'clear') {
+				ctx.catalog.clear();
+			} else {
+				ctx.state.environment = 'prod';
+				ctx.catalog.models();
+				ctx.state.environment = 'dev';
+			}
+			const newer = ctx.catalog.load();
+			await newer;
+			releaseOld();
+			assert.strictEqual((await old).ok, false);
+			assert.deepStrictEqual(ctx.catalog.models(), [{ alias: 'new', label: 'new' }]);
+		}
+	});
+
+	test('finishing an invalidated request does not detach a newer in-flight request', async () => {
+		const ctx = setup();
+		let releaseOld!: () => void;
+		let releaseNew!: () => void;
+		let startOld!: () => void;
+		let startNew!: () => void;
+		const oldGate = new Promise<void>((resolve) => { releaseOld = resolve; });
+		const newGate = new Promise<void>((resolve) => { releaseNew = resolve; });
+		const oldStarted = new Promise<void>((resolve) => { startOld = resolve; });
+		const newStarted = new Promise<void>((resolve) => { startNew = resolve; });
+		let calls = 0;
+		ctx.server.onCall = async (call) => {
+			if (call.path !== CATALOG) return;
+			if (++calls === 1) { startOld(); await oldGate; }
+			else { startNew(); await newGate; }
+		};
+		ctx.server.reply(CATALOG, catalogOf({ alias: 'old' }), catalogOf({ alias: 'new' }));
+		const old = ctx.catalog.load();
+		await oldStarted;
+		ctx.catalog.clear();
+		const newer = ctx.catalog.load();
+		await newStarted;
+		releaseOld();
+		assert.strictEqual((await old).ok, false);
+		const joined = ctx.catalog.load();
+		assert.strictEqual(joined, newer);
+		releaseNew();
+		await Promise.all([newer, joined]);
+		assert.strictEqual(ctx.server.callsTo(CATALOG).length, 2);
+		assert.deepStrictEqual(ctx.catalog.models(), [{ alias: 'new', label: 'new' }]);
+	});
+
 	test('clear forgets the list, and the list handed out is a copy', async () => {
 		const ctx = setup();
 		ctx.server.reply(CATALOG, catalogOf({ alias: 'a', label: 'A' }));
@@ -133,6 +194,17 @@ suite('Mittr model catalog', () => {
 		assert.strictEqual(ctx.catalog.models()[0].label, 'A');
 		ctx.catalog.clear();
 		assert.deepStrictEqual(ctx.catalog.models(), []);
+	});
+
+	test('an environment change while obtaining a token never sends it to the old origin', async () => {
+		const ctx = setup();
+		let release!: (token: string) => void;
+		ctx.session.accessToken = () => new Promise<string>((resolve) => { release = resolve; });
+		const loading = ctx.catalog.load();
+		ctx.state.environment = 'prod';
+		release('new-environment-token');
+		assert.strictEqual((await loading).ok, false);
+		assert.strictEqual(ctx.server.calls.length, 0);
 	});
 
 	test('the catalog is read from the environment that is chosen, with that session only', async () => {

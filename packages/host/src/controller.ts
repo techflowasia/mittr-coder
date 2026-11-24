@@ -117,6 +117,8 @@ export class ChatController {
 	private disposed = false;
 	private provider: ProviderId;
 	private model: string;
+	/** The shared configured model has not yet been checked against the Mittr catalog. */
+	private configuredMittrModel = false;
 	private recentModels: string[] = [];
 	private toggles: Toggles = { fileEnabled: true, selectionEnabled: true };
 	private setupIssue: SetupIssue | undefined;
@@ -200,6 +202,7 @@ export class ChatController {
 		const configured = deps.settings.get('provider');
 		this.provider = isProviderId(configured) ? configured : 'anthropic';
 		this.model = deps.settings.get('model')?.trim() ?? '';
+		this.configuredMittrModel = this.provider === 'mittr' && this.model !== '';
 		// A Mittr alias comes from the account's own list, so it is not a name to suggest for other providers.
 		if (this.model && this.provider !== 'mittr') {
 			this.recentModels.push(this.model);
@@ -558,9 +561,13 @@ export class ChatController {
 		const outcome = await mittr.session.completeSignIn(code);
 		if (outcome.kind === 'signed_in') {
 			this.setupIssue = this.setupIssue?.kind === 'not_signed_in' ? undefined : this.setupIssue;
+			mittr.catalog.clear();
 			const loaded = await mittr.catalog.load();
-			if (loaded.ok && loaded.models.length === 0) {
-				this.transcript.push({ kind: 'notice', id: this.newId(), text: NO_MODELS_NOTICE });
+			if (loaded.ok) {
+				this.reconcileConfiguredMittrModel(loaded.models);
+				if (loaded.models.length === 0) {
+					this.transcript.push({ kind: 'notice', id: this.newId(), text: NO_MODELS_NOTICE });
+				}
 			}
 		} else if (outcome.kind === 'expired' || outcome.kind === 'failed') {
 			this.transcript.push({ kind: 'error', id: this.newId(), text: outcome.message });
@@ -576,6 +583,7 @@ export class ChatController {
 		if (!mittr) {
 			return;
 		}
+		mittr.catalog.clear();
 		await mittr.session.signOut();
 		mittr.catalog.clear();
 		await this.pushState();
@@ -886,6 +894,7 @@ export class ChatController {
 		}
 		this.provider = message.provider;
 		this.model = message.model.trim();
+		this.configuredMittrModel = false;
 		// A Mittr alias is picked from the account's own list, so it is not a name to suggest for other providers.
 		if (this.model && this.provider !== 'mittr') {
 			this.recentModels = [this.model, ...this.recentModels.filter((m) => m !== this.model)].slice(
@@ -907,12 +916,34 @@ export class ChatController {
 	 */
 	private async ensureMittrModels(): Promise<void> {
 		const mittr = this.deps.mittr;
-		if (!mittr || mittr.catalog.models().length > 0 || !(await mittr.session.status()).signedIn) {
+		if (!mittr) {
 			return;
 		}
-		const loaded = await mittr.catalog.load();
-		if (loaded.ok && loaded.models.length === 0) {
-			this.transcript.push({ kind: 'notice', id: this.newId(), text: NO_MODELS_NOTICE });
+		let models = mittr.catalog.models();
+		if (models.length === 0) {
+			if (!(await mittr.session.status()).signedIn) {
+				return;
+			}
+			const loaded = await mittr.catalog.load();
+			if (!loaded.ok) {
+				return;
+			}
+			models = loaded.models;
+			if (models.length === 0) {
+				this.transcript.push({ kind: 'notice', id: this.newId(), text: NO_MODELS_NOTICE });
+			}
+		}
+		this.reconcileConfiguredMittrModel(models);
+	}
+
+	private reconcileConfiguredMittrModel(models: ReadonlyArray<{ alias: string }>): void {
+		// The global model setting can belong to another provider. Only trust it for Mittr
+		// when the account catalog confirms the alias; explicit selections remain untouched.
+		if (this.configuredMittrModel && this.provider === 'mittr') {
+			if (!models.some((model) => model.alias === this.model)) {
+				this.model = '';
+			}
+			this.configuredMittrModel = false;
 		}
 	}
 

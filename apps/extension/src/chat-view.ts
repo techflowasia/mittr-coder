@@ -51,12 +51,25 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
 	private waitingCount = 0;
 	private created = 0;
 	private wasResolved = false;
+	private sessionIdentity: string | null | undefined;
+	private sessionChangeGeneration = 0;
 
 	constructor(
 		private readonly context: vscode.ExtensionContext,
 		private readonly keys: KeyStore,
 		private readonly mittr?: MittrWiring
-	) {}
+	) {
+		// Establish the existing session before its first token rotation, without racing
+		// a secret-change event that arrives while storage is being read.
+		if (mittr) {
+			const generation = this.sessionChangeGeneration;
+			void mittr.session.cacheIdentity().then((identity) => {
+				if (generation === this.sessionChangeGeneration) {
+					this.sessionIdentity = identity;
+				}
+			}).catch(() => undefined);
+		}
+	}
 
 	/** Starts the Mittr sign-in in the browser. */
 	async signIn(): Promise<void> {
@@ -76,16 +89,25 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
 	}
 
 	/**
-	 * The stored session changed, perhaps in another window. Keeps this window's model list in step with it: dropped when
-	 * nobody is signed in, loaded when someone is and the list is empty. Then the tab is refreshed.
+	 * The stored session changed, perhaps in another window. Invalidate the previous account's catalog before
+	 * checking the new session, then load its models if signed in and refresh the tab.
 	 */
 	async sessionChanged(): Promise<void> {
 		const mittr = this.mittr;
 		if (mittr) {
-			if (!(await mittr.session.status()).signedIn) {
+			const generation = ++this.sessionChangeGeneration;
+			const identity = await mittr.session.cacheIdentity();
+			if (generation !== this.sessionChangeGeneration) {
+				return;
+			}
+			if (identity === undefined || identity !== this.sessionIdentity) {
+				this.sessionIdentity = identity;
 				mittr.catalog.clear();
-			} else if (mittr.catalog.models().length === 0) {
-				await mittr.catalog.load();
+				// Legacy sessions have no stable identity, so reload conservatively too. A token
+				// rotation can cause one more event; the renewed token does not rotate again.
+				if (identity !== null) {
+					await mittr.catalog.load();
+				}
 			}
 		}
 		this.scheduleRefresh();

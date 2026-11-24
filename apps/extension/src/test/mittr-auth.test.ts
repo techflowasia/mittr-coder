@@ -1,8 +1,13 @@
 import * as assert from 'assert';
 import * as vscode from 'vscode';
+import { settingsAdapter } from '../vscode-adapters';
+import { ChatViewProvider } from '../chat-view';
+import type { MittrWiring } from '../mittr-auth';
+import type { KeyStore } from '@mittr/host';
 import { AUTH_CALLBACK_PATH, SIGN_IN_COMMAND, SIGN_OUT_COMMAND, browserAdapter, currentEnvironment, parseAuthCallback, redirectUriFor } from '../mittr-auth';
 
-suite('Mittr sign-in in the editor', () => {
+suite('Mittr sign-in in the editor', function () {
+	this.timeout(15_000);
 	const extension = () => vscode.extensions.all.find((e) => e.packageJSON?.name === 'mittr-coder')!;
 	const manifest = () => extension().packageJSON;
 
@@ -64,10 +69,29 @@ suite('Mittr sign-in in the editor', () => {
 		assert.strictEqual(currentEnvironment(), 'prod');
 	});
 
-	test('the provider setting offers mittr and still defaults to anthropic', () => {
+	test('the provider setting offers mittr and defaults to it', () => {
 		const property = manifest().contributes.configuration.properties['mittrCoder.provider'];
 		assert.deepStrictEqual(property.enum, ['anthropic', 'openai-compatible', 'mittr']);
-		assert.strictEqual(property.default, 'anthropic');
+		assert.strictEqual(property.default, 'mittr');
+	});
+
+	test('explicit user and workspace providers override the default', async function () {
+		assert.ok(vscode.workspace.workspaceFolders?.length, 'test requires a workspace folder');
+		const config = vscode.workspace.getConfiguration('mittrCoder');
+		const original = config.inspect<string>('provider');
+		try {
+			await config.update('provider', 'anthropic', vscode.ConfigurationTarget.Global);
+			assert.strictEqual(settingsAdapter().get('provider'), 'anthropic');
+			if (vscode.workspace.workspaceFolders?.length) {
+				await config.update('provider', 'openai-compatible', vscode.ConfigurationTarget.Workspace);
+				assert.strictEqual(settingsAdapter().get('provider'), 'openai-compatible');
+			}
+		} finally {
+			if (vscode.workspace.workspaceFolders?.length) {
+				await config.update('provider', original?.workspaceValue, vscode.ConfigurationTarget.Workspace);
+			}
+			await config.update('provider', original?.globalValue, vscode.ConfigurationTarget.Global);
+		}
 	});
 
 	test('a workspace value for the environment is ignored', async function () {
@@ -83,6 +107,34 @@ suite('Mittr sign-in in the editor', () => {
 		}
 		assert.strictEqual(currentEnvironment(), 'prod');
 		await config.update('mittr.environment', undefined, vscode.ConfigurationTarget.Workspace).then(undefined, () => undefined);
+	});
+
+	test('secret changes distinguish rotations, replacements, sign-out and legacy sessions', async () => {
+		let identity: string | null | undefined = 'first';
+		let clears = 0;
+		let loads = 0;
+		const wiring = {
+			session: { cacheIdentity: async () => identity },
+			catalog: { clear: () => { clears++; }, load: async () => { loads++; } },
+		} as unknown as MittrWiring;
+		const chat = new ChatViewProvider({} as vscode.ExtensionContext, {} as KeyStore, wiring);
+		try {
+			await Promise.resolve(); // initial identity read
+			await chat.sessionChanged(); // token rotation
+			assert.deepStrictEqual([clears, loads], [0, 0]);
+			identity = 'second';
+			await chat.sessionChanged();
+			assert.deepStrictEqual([clears, loads], [1, 1]);
+			identity = null;
+			await chat.sessionChanged();
+			assert.deepStrictEqual([clears, loads], [2, 1]);
+			identity = undefined;
+			await chat.sessionChanged();
+			await chat.sessionChanged();
+			assert.deepStrictEqual([clears, loads], [4, 3]);
+		} finally {
+			chat.dispose();
+		}
 	});
 
 	test('the browser adapter says no, and does not throw, for an address it cannot open', async () => {

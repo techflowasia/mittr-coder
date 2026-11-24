@@ -62,6 +62,16 @@ describe('ModelControls for Mittr', () => {
 		expect(optionTexts()).toContain('retired (not available)');
 	});
 
+	it('keeps an explicitly selected model visible when a later catalog withdraws it', () => {
+		const onChange = vi.fn();
+		const props = { provider: 'mittr' as const, model: 'mittr-fast', recentModels: [], disabled: false, onChange };
+		const view = render(<ModelControls {...props} mittrModels={MODELS} />);
+		view.rerender(<ModelControls {...props} mittrModels={[MODELS[1]]} />);
+		expect(screen.getByLabelText('Model')).toHaveValue('mittr-fast');
+		expect(optionTexts()).toContain('mittr-fast (not available)');
+		expect(onChange).not.toHaveBeenCalled();
+	});
+
 	it('shows label text as text, never as markup', () => {
 		setup({ mittrModels: [{ alias: 'x', label: '<img src=x onerror=alert(1)>' }] });
 		expect(document.querySelector('img')).toBeNull();
