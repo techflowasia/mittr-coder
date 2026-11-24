@@ -104,6 +104,19 @@ describe('skill picker styles', () => {
 	});
 });
 
+describe('secondary surface styles', () => {
+	it('keeps setup and account content flexible and gives approval/history controls a visible focus outline', () => {
+		expect(css).toContain('.banner {');
+		expect(css).toContain('flex-wrap: wrap;');
+		expect(css).toContain('.account {');
+		expect(css).toContain('.item.pending.approval {');
+		expect(css).toContain('.item.pending.question {');
+		expect(css).toContain('.history-item button:focus-visible');
+		expect(css).toContain('var(--vscode-focusBorder)');
+		expect(css).toContain('var(--vscode-editorWarning-foreground');
+	});
+});
+
 describe('history styles', () => {
 	it('style the list with theme variables only', () => {
 		const block = css.slice(css.indexOf('.topbar-actions {'), css.indexOf('.item.pending .command {'));
