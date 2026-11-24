@@ -38,15 +38,23 @@ The composer SHALL use a thin rounded outline around the entire box with a left-
 - **THEN** its thin rounded outline transitions from blue on the left to orange on the right, and becomes 1px thicker than its normal thickness on focus
 
 ### Requirement: Composer controls
-The primary Send action SHALL be positioned on the right. Provider and model SHALL be selected through one combined picker in the bottom control row. The picker SHALL show model details only when the catalog provides them; otherwise it SHALL omit the detail without placeholder copy.
+The primary Send action SHALL be positioned on the right. Provider and model controls SHALL be grouped in the bottom control row. For catalog-backed Mittr models, details supplied by the catalog SHALL be shown; otherwise, the detail SHALL be omitted without placeholder copy.
 
 #### Scenario: Composer control placement
 - **WHEN** the composer is displayed
-- **THEN** Send is aligned on the right and a combined provider/model picker is in the bottom row
+- **THEN** Send is aligned on the right and the grouped provider and model controls are in the bottom row
 
-#### Scenario: Optional model details
-- **WHEN** the user opens the combined provider/model picker
-- **THEN** catalog-provided model details are shown, and no placeholder detail is shown when the catalog provides none
+#### Scenario: Optional Mittr model details
+- **WHEN** the signed-in Mittr account provides model options with catalog details
+- **THEN** those details are shown in the model options, and no placeholder detail is shown when the catalog provides none
+
+#### Scenario: Provider and catalog model selection popups
+- **WHEN** the user opens the Provider selector or a Model selector backed by catalog options in the composer
+- **THEN** its custom popup opens above the composer, matches the composer width, and presents options consistently with the Mode selector
+
+#### Scenario: Popup dismissal and keyboard selection
+- **WHEN** a Mode, Provider, or catalog-backed Model popup is open
+- **THEN** clicking outside closes it; the user can open the selector, navigate options with the arrow keys, choose with Enter or Space, or dismiss with Escape, as well as select an option with the mouse
 
 ### Requirement: Concise mode selection and action help
 The mode selector SHALL preserve all existing modes, including `Code`, `Architect`, and `Debug`, and show only concise mode labels without explanatory copy beside the choices. Controls SHALL retain accessible names.
