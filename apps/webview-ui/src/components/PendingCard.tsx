@@ -132,10 +132,10 @@ function ApprovalCard({ pending, onApprove, onReject }: PendingCardProps & { pen
 				<div className="pending-detail">If you approve, the text of the file is sent to the model.</div>
 			)}
 			<div className="actions">
-				<button type="button" ref={rejectRef} className="reject" disabled={sent} onClick={() => answer(false)}>
+				<button type="button" ref={rejectRef} className="reject" disabled={sent} title="Reject requested action" onClick={() => answer(false)}>
 					Reject
 				</button>
-				<button type="button" className="approve" disabled={sent} onClick={() => answer(true)}>
+				<button type="button" className="approve" disabled={sent} title="Approve requested action" onClick={() => answer(true)}>
 					Approve
 				</button>
 			</div>
@@ -165,7 +165,7 @@ function QuestionCard({ pending, onAnswer }: PendingCardProps & { pending: Extra
 			{pending.options.length > 0 && (
 				<div className="actions suggestions">
 					{pending.options.map((option) => (
-						<button key={option} type="button" disabled={sent} onClick={() => send(option)}>
+						<button key={option} type="button" disabled={sent} title={`Answer: ${option}`} onClick={() => send(option)}>
 							{option}
 						</button>
 					))}
@@ -187,10 +187,10 @@ function QuestionCard({ pending, onAnswer }: PendingCardProps & { pending: Extra
 						}
 					}}
 				/>
-				<button type="button" className="send" disabled={sent || !text.trim()} onClick={() => send(text)}>
+				<button type="button" className="send" disabled={sent || !text.trim()} title="Send answer to assistant" onClick={() => send(text)}>
 					Send answer
 				</button>
-				<button type="button" disabled={sent} onClick={() => send(undefined)}>
+				<button type="button" disabled={sent} title="Decline to answer" onClick={() => send(undefined)}>
 					Don&apos;t answer
 				</button>
 			</div>

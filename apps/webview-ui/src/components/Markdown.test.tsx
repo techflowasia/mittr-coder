@@ -9,9 +9,16 @@ describe('Markdown', () => {
 		Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
 		const { container } = render(<Markdown text={'Here:\n\n```ts\nconst a = 1;\n```\n'} />);
 		expect(container.querySelector('pre code')?.textContent).toContain('const a = 1;');
-		await userEvent.click(screen.getByRole('button', { name: 'Copy' }));
+		await userEvent.click(screen.getByRole('button', { name: 'Copy code' }));
 		expect(writeText).toHaveBeenCalledWith('const a = 1;');
-		expect(await screen.findByRole('button', { name: 'Copied' })).toBeInTheDocument();
+		expect(await screen.findByRole('button', { name: 'Copied code' })).toBeInTheDocument();
+	});
+
+	it('wraps long code and message content without changing its text', () => {
+		const longCode = 'const longName = ' + 'x'.repeat(120) + ';';
+		const { container } = render(<Markdown text={'Long plain text: ' + 'y'.repeat(120) + `\n\n\`\`\`ts\n${longCode}\n\`\`\``} />);
+		expect(container.querySelector('.markdown')?.textContent).toContain(longCode);
+		expect(container.querySelector('pre code')?.textContent).toContain(longCode);
 	});
 
 	it('does not turn raw HTML into elements', () => {

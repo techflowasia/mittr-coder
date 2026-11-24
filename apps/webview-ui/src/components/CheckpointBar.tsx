@@ -29,7 +29,7 @@ export function CheckpointBar({ checkpoint, onUndo }: CheckpointBarProps) {
 				{checkpoint.commandRan && <span className="checkpoint-note">A command also ran; Undo does not reverse commands.</span>}
 				{checkpoint.mcpRan && <span className="checkpoint-note">An MCP tool also ran; Undo does not reverse what it did.</span>}
 			</div>
-			<button type="button" onClick={() => onUndo(checkpoint.id)}>
+			<button type="button"  onClick={() => onUndo(checkpoint.id)}>
 				Undo {count === 1 ? 'this change' : `these ${count} changes`}
 			</button>
 		</div>
