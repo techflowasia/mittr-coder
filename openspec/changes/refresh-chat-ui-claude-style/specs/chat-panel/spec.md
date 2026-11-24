@@ -3,9 +3,9 @@
 ### Requirement: Readable conversational layout
 The system SHALL present the conversation in a calm, readable hierarchy with a centered content measure within the available chat width. User and assistant turns SHALL be visually distinguishable through spacing, alignment, or restrained theme-aware surfaces without relying on color alone. Long replies, code, tool activity, and approval content SHALL remain readable and usable at sidebar widths.
 
-#### Scenario: Readable conversation at sidebar width
-- **WHEN** the chat is shown in a sidebar of at least 320 pixels
-- **THEN** message text is comfortably readable, controls remain reachable, and the page does not scroll horizontally
+#### Scenario: Readable conversation at user-selected chat width
+- **WHEN** the user resizes the chat to an available width
+- **THEN** message content and controls adapt to that width without page-level horizontal scrolling
 
 #### Scenario: Distinguish conversation roles
 - **WHEN** user and assistant turns are shown
@@ -22,16 +22,31 @@ The system SHALL present the message composer as a persistent writing area at th
 - **WHEN** the conversation is scrolled
 - **THEN** the composer remains available at the bottom of the chat without obscuring the transcript
 
-#### Scenario: Composer in a narrow sidebar
-- **WHEN** the chat is shown at a width of 320 pixels
-- **THEN** the composer and its controls fit without page-level horizontal scrolling and can be operated with a keyboard
+#### Scenario: Composer at user-selected chat width
+- **WHEN** the user resizes the chat to an available width
+- **THEN** the composer and its controls adapt without page-level horizontal scrolling and remain keyboard-operable
 
-### Requirement: Composer layout and accent
-The composer SHALL use a polished rounded outline with blue and orange accents. The primary Send action SHALL be positioned on the right, and provider/model selection SHALL be placed in a bottom control row.
+#### Scenario: Existing message behavior is preserved
+- **WHEN** the user sends, stops, resumes a draft, or uses an attachment/mention/skill control
+- **THEN** existing chat semantics and keyboard behavior are unchanged
 
-#### Scenario: Composer visual structure
+### Requirement: Composer gradient outline
+The composer SHALL use a thin rounded outline around the entire box with a left-to-right gradient transitioning from blue on the left to orange on the right. Gradient colors SHALL be derived from theme-aware CSS tokens with contrast-safe fallbacks. When the composer receives focus, its outline SHALL become 1px thicker than its normal thickness while retaining the active VS Code focus indicator independently of the gradient.
+
+#### Scenario: Composer outline and focus
+- **WHEN** the composer is displayed and then receives focus
+- **THEN** its thin rounded outline transitions from blue on the left to orange on the right, and becomes 1px thicker than its normal thickness on focus
+
+### Requirement: Composer controls
+The primary Send action SHALL be positioned on the right. Provider and model SHALL be selected through one combined picker in the bottom control row. The picker SHALL show model details only when the catalog provides them; otherwise it SHALL omit the detail without placeholder copy.
+
+#### Scenario: Composer control placement
 - **WHEN** the composer is displayed
-- **THEN** its rounded border visibly combines blue and orange accents, Send is aligned on the right, and provider/model selection is in the bottom row
+- **THEN** Send is aligned on the right and a combined provider/model picker is in the bottom row
+
+#### Scenario: Optional model details
+- **WHEN** the user opens the combined provider/model picker
+- **THEN** catalog-provided model details are shown, and no placeholder detail is shown when the catalog provides none
 
 ### Requirement: Concise mode selection and action help
 The mode selector SHALL preserve all existing modes, including `Code`, `Architect`, and `Debug`, and show only concise mode labels without explanatory copy beside the choices. Controls SHALL retain accessible names.
@@ -41,22 +56,14 @@ The mode selector SHALL preserve all existing modes, including `Code`, `Architec
 - **THEN** the existing choices include `Code`, `Architect`, and `Debug`, displayed without inline explanations
 
 ### Requirement: Action help uses tooltips
-Action-button explanations SHALL be available in tooltips on pointer hover and keyboard focus, not as persistent inline text. Controls SHALL retain accessible names.
+Action-button explanations SHALL be available in tooltips after a 4-second pointer-hover delay and immediately when reached by keyboard focus, not as persistent inline text. Controls SHALL retain accessible names.
 
 #### Scenario: Action help uses tooltips
-- **WHEN** the pointer hovers over an action button or keyboard focus reaches it
+- **WHEN** the pointer hovers over an action button for 4 seconds or keyboard focus reaches it
 - **THEN** explanatory help is available in a tooltip without redundant persistent inline text
-
-#### Scenario: Existing message behavior is preserved
-- **WHEN** the user sends, stops, resumes a draft, or uses an attachment/mention/skill control
-- **THEN** existing chat semantics and keyboard behavior are unchanged
 
 ### Requirement: Cohesive theme-aware chat chrome
 The system SHALL use a restrained visual hierarchy for the header, provider/model and mode controls, account/setup states, history actions, tool and approval cards, and composer. Surfaces, borders, typography, and focus indicators SHALL follow the active VS Code theme and SHALL remain legible in light, dark, and high-contrast themes. The interface SHALL use Mittr Code identity and SHALL NOT use Claude trademarks or assets.
-
-#### Scenario: Existing message behavior is preserved
-- **WHEN** the user sends, stops, resumes a draft, or uses an attachment/mention/skill control
-- **THEN** existing chat semantics and keyboard behavior are unchanged
 
 #### Scenario: Theme change
 - **WHEN** the editor theme changes
