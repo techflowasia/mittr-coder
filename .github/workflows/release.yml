@@ -1,0 +1,56 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 0
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Verify tag is on develop and package versions match
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          git fetch origin develop
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/develop
+          node -e 'const fs=require("fs"); const expected=process.argv[1]; for (const f of ["apps/extension/package.json","packages/cli/package.json"]) { const got=JSON.parse(fs.readFileSync(f,"utf8")).version; if (got!==expected) throw new Error(`${f}: ${got} != ${expected}`); }' "$version"
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Build libraries and web UI
+        run: pnpm run build:libs && pnpm run build:ui
+      - name: Package CLI and VS Code extension
+        run: |
+          pnpm --filter @mittr/cli run package
+          pnpm --filter mittr-coder exec vsce package --no-dependencies
+      - name: Publish GitHub Release with artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          notes="$(awk -v version="$version" 'index($0, "## [" version "] - ") == 1 { found=1; next } found && /^## \[/ { exit } found { print }' apps/extension/CHANGELOG.md)"
+          test -n "$notes"
+          gh release create "$GITHUB_REF_NAME" \
+            "apps/extension/mittr-coder-${version}.vsix" \
+            "packages/cli/mittr-${version}.tgz" \
+            --title "Mittr Coder v${version}" --notes "$notes" || \
+            gh release upload "$GITHUB_REF_NAME" \
+              "apps/extension/mittr-coder-${version}.vsix" \
+              "packages/cli/mittr-${version}.tgz" --clobber
