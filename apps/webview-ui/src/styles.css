@@ -781,14 +781,13 @@ button:disabled {
 	display: flex;
 	min-width: 0;
 	flex-direction: column;
-	border: 1px solid var(--vscode-input-border, var(--vscode-panel-border));
+	border: 2px solid transparent;
 	border-radius: 11px;
 	background: var(--vscode-input-background);
 }
 
 .composer-box:focus-within {
-	border-width: 2px;
-	border-color: var(--vscode-focusBorder);
+	border-color: var(--vscode-input-border, var(--vscode-panel-border));
 }
 
 .composer textarea {
@@ -800,6 +799,7 @@ button:disabled {
 	color: var(--vscode-input-foreground);
 	border: 0;
 	border-radius: 10px;
+	outline: none;
 	padding: 10px 12px;
 	font: inherit;
 }
