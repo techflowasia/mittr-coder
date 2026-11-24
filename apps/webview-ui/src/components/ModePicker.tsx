@@ -1,4 +1,5 @@
 import { MODE_IDS, isModeId, type ModeId } from '@mittr/protocol';
+import { TopDropdown } from './TopDropdown';
 
 const MODE_LABEL: Record<ModeId, string> = { code: 'Code', architect: 'Architect', debug: 'Debug' };
 
@@ -12,22 +13,15 @@ export interface ModePickerProps {
 export function ModePicker({ mode, disabled, onChange }: ModePickerProps) {
 	return (
 		<div className="mode-picker">
-			<select
-				aria-label="Mode"
+			<TopDropdown
+				label="Mode"
 				value={mode}
 				disabled={disabled}
-				onChange={(e) => {
-					if (isModeId(e.target.value)) {
-						onChange(e.target.value);
-					}
+				options={MODE_IDS.map((id) => ({ value: id, label: MODE_LABEL[id] }))}
+				onChange={(value) => {
+					if (isModeId(value)) onChange(value);
 				}}
-			>
-				{MODE_IDS.map((id) => (
-					<option key={id} value={id}>
-						{MODE_LABEL[id]}
-					</option>
-				))}
-			</select>
+			/>
 		</div>
 	);
 }

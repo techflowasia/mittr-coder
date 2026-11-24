@@ -14,7 +14,7 @@ function setup(props: Partial<Parameters<typeof ModelControls>[0]> = {}) {
 describe('ModelControls', () => {
 	it('shows the current provider and model', () => {
 		setup();
-		expect(screen.getByLabelText('Provider')).toHaveValue('anthropic');
+		expect(screen.getByRole('button', { name: 'Provider' })).toHaveTextContent('Anthropic');
 		expect(screen.getByLabelText('Model')).toHaveValue('m1');
 	});
 
@@ -34,7 +34,8 @@ describe('ModelControls', () => {
 
 	it('posts the provider with the model typed so far', async () => {
 		const { onChange } = setup();
-		await userEvent.selectOptions(screen.getByLabelText('Provider'), 'openai-compatible');
+		await userEvent.click(screen.getByRole('button', { name: 'Provider' }));
+		await userEvent.click(screen.getByRole('option', { name: 'OpenAI-compatible' }));
 		expect(onChange).toHaveBeenCalledWith('openai-compatible', 'm1');
 	});
 
@@ -46,7 +47,7 @@ describe('ModelControls', () => {
 
 	it('is disabled while a reply runs', () => {
 		setup({ disabled: true });
-		expect(screen.getByLabelText('Provider')).toBeDisabled();
+		expect(screen.getByRole('button', { name: 'Provider' })).toBeDisabled();
 		expect(screen.getByLabelText('Model')).toBeDisabled();
 	});
 });

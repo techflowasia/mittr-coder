@@ -28,7 +28,7 @@ describe('styles', () => {
 	it('uses a theme-aware gradient composer outline with a thicker focus border and an embedded action row', () => {
 		expect(css).toContain('linear-gradient(90deg, var(--vscode-textLink-foreground');
 		expect(css).toContain('.composer-box:focus-within');
-		expect(css).toContain('border-width: 2px;');
+		expect(css).toContain('border: 2px solid transparent;');
 		expect(css).toContain('.composer-controls');
 	});
 
@@ -80,12 +80,11 @@ describe('diff styles', () => {
 
 describe('mention styles', () => {
 	it('style the picker with theme variables only, as a box that scrolls above the message box', () => {
-		const block = css.slice(css.indexOf('.composer-box {'), css.indexOf('.item.pending .command {'));
-		expect(block).toContain('.mention-picker {');
-		expect(block).toContain('.mention-option.active {');
+		const block = css.slice(css.indexOf('.mention-picker {'), css.indexOf('.mention-option {'));
 		expect(block).toContain('overflow-y: auto');
-		expect(block).toContain('bottom: 100%');
+		expect(block).toContain('bottom: calc(100% + 4px)');
 		expect(block).toContain('var(--vscode-');
+		expect(css).toContain('.mention-option.active {');
 		expect(block).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
 		expect(block).not.toMatch(/rgba?\(/);
 	});
@@ -165,12 +164,13 @@ describe('request card styles', () => {
 });
 
 describe('mode picker styles', () => {
-	it('uses theme variables only and gives the select a focus outline', () => {
-		const block = css.slice(css.indexOf('.mode-picker {'), css.indexOf('.model-controls {'));
-		expect(block).toContain('var(--vscode-dropdown-background');
-		expect(block).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
-		expect(block).not.toMatch(/rgba?\(/);
-		expect(css).toContain('.mode-picker select:focus');
+	it('uses theme variables and gives custom dropdowns full-composer popup width', () => {
+		const block = css.slice(css.indexOf('.top-dropdown-list {'), css.indexOf('.mention-picker {'));
+		expect(block).toContain('var(--vscode-');
+		expect(block).toContain('width: 100%');
+		expect(block).toContain('bottom: calc(100% + 6px)');
+		expect(block).toContain('.mode-picker .top-dropdown-list');
+		expect(block).not.toMatch(/#[0-9a-fA-F]{3,8}\\b/);
 	});
 });
 

@@ -10,10 +10,13 @@ function setup(props: Partial<Parameters<typeof ModePicker>[0]> = {}) {
 }
 
 describe('ModePicker', () => {
-	it('shows the current mode with an accessible name, and offers the three modes', () => {
+	it('shows the current mode with an accessible name and exposes options when opened', async () => {
 		setup({ mode: 'architect' });
-		const select = screen.getByLabelText('Mode');
-		expect(select).toHaveValue('architect');
+		const trigger = screen.getByRole('button', { name: 'Mode' });
+		expect(trigger).toHaveTextContent('Architect');
+		expect(trigger).toHaveAttribute('aria-expanded', 'false');
+		await userEvent.click(trigger);
+		expect(trigger).toHaveAttribute('aria-expanded', 'true');
 		expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['Code', 'Architect', 'Debug']);
 	});
 
@@ -25,12 +28,13 @@ describe('ModePicker', () => {
 
 	it('posts the chosen mode', async () => {
 		const { onChange } = setup();
-		await userEvent.selectOptions(screen.getByLabelText('Mode'), 'debug');
+		await userEvent.click(screen.getByRole('button', { name: 'Mode' }));
+		await userEvent.click(screen.getByRole('option', { name: 'Debug' }));
 		expect(onChange).toHaveBeenCalledWith('debug');
 	});
 
 	it('is disabled while a reply runs', () => {
 		setup({ disabled: true });
-		expect(screen.getByLabelText('Mode')).toBeDisabled();
+		expect(screen.getByRole('button', { name: 'Mode' })).toBeDisabled();
 	});
 });

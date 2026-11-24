@@ -14,74 +14,81 @@ function setup(props: Partial<Parameters<typeof ModelControls>[0]> = {}) {
 	return { onChange };
 }
 
-const optionTexts = () => within(screen.getByLabelText('Model')).getAllByRole('option').map((o) => o.textContent);
+const openModel = async () => {
+	await userEvent.click(screen.getByRole('button', { name: 'Model' }));
+};
+const optionTexts = () => within(screen.getByRole('listbox', { name: 'Model' })).getAllByRole('option').map((o) => o.textContent);
 
 describe('ModelControls for Mittr', () => {
-	it('is a list of labels, not a text box', () => {
+	it('is a list of labels, not a text box', async () => {
 		setup();
-		const model = screen.getByLabelText('Model');
-		expect(model.tagName).toBe('SELECT');
+		const model = screen.getByRole('button', { name: 'Model' });
+		expect(model).toHaveAttribute('aria-haspopup', 'listbox');
+		await openModel();
 		expect(optionTexts()).toEqual(['Choose a model', 'MITTR Fast — Fast responses', 'Claude Sonnet']);
 		expect(document.querySelector('#recent-models')).toBeNull();
 	});
 
-	it('shows the label of the chosen model', () => {
+	it('shows the label of the chosen model', async () => {
 		setup({ model: 'claude-sonnet' });
-		expect(screen.getByLabelText('Model')).toHaveValue('claude-sonnet');
-		expect(screen.getByRole('option', { name: 'Claude Sonnet' })).toHaveProperty('selected', true);
+		expect(screen.getByRole('button', { name: 'Model' })).toHaveTextContent('Claude Sonnet');
+		await openModel();
+		expect(screen.getByRole('option', { name: 'Claude Sonnet' })).toHaveAttribute('aria-selected', 'true');
 	});
 
 	it('sends the alias, not the label', async () => {
 		const { onChange } = setup();
-		await userEvent.selectOptions(screen.getByLabelText('Model'), 'mittr-fast');
+		await openModel();
+		await userEvent.click(screen.getByRole('option', { name: 'MITTR Fast — Fast responses' }));
 		expect(onChange).toHaveBeenCalledWith('mittr', 'mittr-fast');
 	});
 
-	// jsdom does not move a native list with the arrow keys, so that part is the browser's and is not tested here: this
-	// checks what is ours, that the list is a native control a person can reach with Tab and that has a name.
-	it('can be reached with the Tab key as a native list with a name', async () => {
+	it('can be reached with Tab and opens an accessible listbox', async () => {
 		setup({ model: 'mittr-fast' });
 		await userEvent.tab();
-		expect(screen.getByLabelText('Provider')).toHaveFocus();
+		expect(screen.getByRole('button', { name: 'Provider' })).toHaveFocus();
 		await userEvent.tab();
-		const model = screen.getByLabelText('Model');
+		const model = screen.getByRole('button', { name: 'Model' });
 		expect(model).toHaveFocus();
-		expect(model.tagName).toBe('SELECT');
-		expect(model).not.toHaveAttribute('tabindex', '-1');
+		await userEvent.keyboard('{Enter}');
+		expect(screen.getByRole('listbox', { name: 'Model' })).toBeInTheDocument();
 	});
 
 	it('says so when there are no models, and cannot be opened', () => {
 		setup({ mittrModels: [] });
-		expect(optionTexts()).toEqual(['No models available']);
-		expect(screen.getByLabelText('Model')).toBeDisabled();
+		expect(screen.getByRole('button', { name: 'Model' })).toHaveTextContent('No models available');
+		expect(screen.getByRole('button', { name: 'Model' })).toBeDisabled();
 	});
 
-	it('still shows a model the list no longer has, marked, so the chat never shows another one', () => {
+	it('still shows a model the list no longer has, marked, so the chat never shows another one', async () => {
 		setup({ model: 'retired' });
-		expect(screen.getByLabelText('Model')).toHaveValue('retired');
+		expect(screen.getByRole('button', { name: 'Model' })).toHaveTextContent('retired (not available)');
+		await openModel();
 		expect(optionTexts()).toContain('retired (not available)');
 	});
 
-	it('keeps an explicitly selected model visible when a later catalog withdraws it', () => {
+	it('keeps an explicitly selected model visible when a later catalog withdraws it', async () => {
 		const onChange = vi.fn();
 		const props = { provider: 'mittr' as const, model: 'mittr-fast', recentModels: [], disabled: false, onChange };
 		const view = render(<ModelControls {...props} mittrModels={MODELS} />);
 		view.rerender(<ModelControls {...props} mittrModels={[MODELS[1]]} />);
-		expect(screen.getByLabelText('Model')).toHaveValue('mittr-fast');
+		expect(screen.getByRole('button', { name: 'Model' })).toHaveTextContent('mittr-fast (not available)');
+		await openModel();
 		expect(optionTexts()).toContain('mittr-fast (not available)');
 		expect(onChange).not.toHaveBeenCalled();
 	});
 
-	it('shows label text as text, never as markup', () => {
+	it('shows label text as text, never as markup', async () => {
 		setup({ mittrModels: [{ alias: 'x', label: '<img src=x onerror=alert(1)>' }] });
 		expect(document.querySelector('img')).toBeNull();
+		await openModel();
 		expect(screen.getByRole('option', { name: '<img src=x onerror=alert(1)>' })).toBeInTheDocument();
 	});
 
 	it('is disabled while a reply runs', () => {
 		setup({ disabled: true });
-		expect(screen.getByLabelText('Provider')).toBeDisabled();
-		expect(screen.getByLabelText('Model')).toBeDisabled();
+		expect(screen.getByRole('button', { name: 'Provider' })).toBeDisabled();
+		expect(screen.getByRole('button', { name: 'Model' })).toBeDisabled();
 	});
 
 	it('is a text box with recent models for the other providers, even when a list is known', () => {
@@ -98,25 +105,29 @@ describe('ModelControls for Mittr', () => {
 
 	it('does not carry a typed model to Mittr, or an alias to another provider', async () => {
 		const { onChange } = setup({ provider: 'anthropic', model: 'typed-name' });
-		await userEvent.selectOptions(screen.getByLabelText('Provider'), 'mittr');
+		await userEvent.click(screen.getByRole('button', { name: 'Provider' }));
+		await userEvent.click(screen.getByRole('option', { name: 'Mittr' }));
 		expect(onChange).toHaveBeenLastCalledWith('mittr', '');
 	});
 
 	it('does not carry an alias to another provider', async () => {
 		const { onChange } = setup({ model: 'mittr-fast' });
-		await userEvent.selectOptions(screen.getByLabelText('Provider'), 'anthropic');
+		await userEvent.click(screen.getByRole('button', { name: 'Provider' }));
+		await userEvent.click(screen.getByRole('option', { name: 'Anthropic' }));
 		expect(onChange).toHaveBeenLastCalledWith('anthropic', '');
 	});
 
 	it('keeps a typed name that happens to be one of the account models when switching to Mittr', async () => {
 		const { onChange } = setup({ provider: 'anthropic', model: 'mittr-fast' });
-		await userEvent.selectOptions(screen.getByLabelText('Provider'), 'mittr');
+		await userEvent.click(screen.getByRole('button', { name: 'Provider' }));
+		await userEvent.click(screen.getByRole('option', { name: 'Mittr' }));
 		expect(onChange).toHaveBeenLastCalledWith('mittr', 'mittr-fast');
 	});
 
 	it('still carries the typed model between the two key providers', async () => {
 		const { onChange } = setup({ provider: 'anthropic', model: 'm1' });
-		await userEvent.selectOptions(screen.getByLabelText('Provider'), 'openai-compatible');
+		await userEvent.click(screen.getByRole('button', { name: 'Provider' }));
+		await userEvent.click(screen.getByRole('option', { name: 'OpenAI-compatible' }));
 		expect(onChange).toHaveBeenLastCalledWith('openai-compatible', 'm1');
 	});
 });

@@ -19,7 +19,7 @@ describe('App with Mittr', () => {
 		act(() => fromHost({ type: 'snapshot', state: panelState({ provider: 'mittr', model: '', providers: [signedOut], setupIssue: { kind: 'not_signed_in' }, mittrModels: [] }) }));
 		expect(screen.getByText('Sign in to use Mittr.')).toBeInTheDocument();
 		expect(screen.getAllByRole('button', { name: 'Sign in' })).toHaveLength(1);
-		expect(screen.getByLabelText('Provider')).toHaveDisplayValue('Mittr');
+		expect(screen.getByRole('button', { name: 'Provider' })).toHaveTextContent('Mittr');
 		await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
 		expect(host.posted.at(-1)).toEqual({ type: 'sign_in' });
 	});
@@ -39,17 +39,20 @@ describe('App with Mittr', () => {
 		const host = fakeHost();
 		render(<App host={host} />);
 		act(() => fromHost({ type: 'snapshot', state: panelState({ provider: 'mittr', model: '', providers: [signedIn], mittrModels: MODELS }) }));
-		await userEvent.selectOptions(screen.getByLabelText('Model'), 'Claude Sonnet');
+		await userEvent.click(screen.getByRole('button', { name: 'Model' }));
+		await userEvent.click(screen.getByRole('option', { name: 'Claude Sonnet' }));
 		expect(host.posted.at(-1)).toEqual({ type: 'set_model', provider: 'mittr', model: 'claude-sonnet' });
 	});
 
-	it('a list that arrives later replaces "No models available"', () => {
+	it('a list that arrives later replaces "No models available"', async () => {
 		const host = fakeHost();
 		render(<App host={host} />);
 		act(() => fromHost({ type: 'snapshot', state: panelState({ provider: 'mittr', model: '', providers: [signedIn], mittrModels: [] }) }));
-		expect(screen.getByLabelText('Model')).toBeDisabled();
+		expect(screen.getByRole('button', { name: 'Model' })).toHaveTextContent('No models available');
+		expect(screen.getByRole('button', { name: 'Model' })).toBeDisabled();
 		act(() => fromHost({ type: 'state', state: panelState({ provider: 'mittr', model: '', providers: [signedIn], mittrModels: MODELS }) }));
-		expect(screen.getByLabelText('Model')).not.toBeDisabled();
+		expect(screen.getByRole('button', { name: 'Model' })).not.toBeDisabled();
+		await userEvent.click(screen.getByRole('button', { name: 'Model' }));
 		expect(screen.getByRole('option', { name: 'MITTR Fast' })).toBeInTheDocument();
 	});
 

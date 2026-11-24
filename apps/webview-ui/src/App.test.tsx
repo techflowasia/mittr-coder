@@ -125,22 +125,23 @@ describe('App', () => {
 			const host = fakeHost();
 			render(<App host={host} />);
 			act(() => fromHost({ type: 'snapshot', state: panelState({ mode: 'architect' }) }));
-			expect(screen.getByLabelText('Mode')).toHaveValue('architect');
-			await userEvent.selectOptions(screen.getByLabelText('Mode'), 'debug');
+			expect(screen.getByRole('button', { name: 'Mode' })).toHaveTextContent('Architect');
+			await userEvent.click(screen.getByRole('button', { name: 'Mode' }));
+			await userEvent.click(screen.getByRole('option', { name: 'Debug' }));
 			expect(host.posted.at(-1)).toEqual({ type: 'set_mode', mode: 'debug' });
-			expect(screen.getByLabelText('Mode')).toHaveValue('architect');
+			expect(screen.getByRole('button', { name: 'Mode' })).toHaveTextContent('Architect');
 			act(() => fromHost({ type: 'state', state: panelState({ mode: 'debug' }) }));
-			expect(screen.getByLabelText('Mode')).toHaveValue('debug');
+			expect(screen.getByRole('button', { name: 'Mode' })).toHaveTextContent('Debug');
 		});
 
 		it('is disabled while a reply runs and survives a new snapshot', () => {
 			const host = fakeHost();
 			render(<App host={host} />);
 			act(() => fromHost({ type: 'snapshot', state: panelState({ mode: 'debug', running: true }) }));
-			expect(screen.getByLabelText('Mode')).toBeDisabled();
+			expect(screen.getByRole('button', { name: 'Mode' })).toBeDisabled();
 			act(() => fromHost({ type: 'snapshot', state: panelState({ mode: 'debug', running: false }) }));
-			expect(screen.getByLabelText('Mode')).toBeEnabled();
-			expect(screen.getByLabelText('Mode')).toHaveValue('debug');
+			expect(screen.getByRole('button', { name: 'Mode' })).toBeEnabled();
+			expect(screen.getByRole('button', { name: 'Mode' })).toHaveTextContent('Debug');
 		});
 	});
 
