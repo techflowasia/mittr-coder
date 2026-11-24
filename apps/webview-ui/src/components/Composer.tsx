@@ -200,7 +200,6 @@ export function Composer({ modePicker, running, waiting = false, initialDraft, o
 			{onMentionSearch && <label className="sr-only" htmlFor="message-box">Mention a file or start typing a message</label>}
 			<div className="composer-shell">
 				<div className="composer-box">
-					{modePicker && <div className="composer-mode">{modePicker}</div>}
 					{open && (
 						<div className="mention-picker" id={listId} role="listbox" aria-label={kind === 'skill' ? 'Skills' : 'Files'}>
 							{!answered ? (

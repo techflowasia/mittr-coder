@@ -806,7 +806,7 @@ button:disabled {
 
 .composer-controls {
 	display: flex;
-	justify-content: flex-end;
+	justify-content: space-between;
 	padding: 0 8px 8px;
 }
 
