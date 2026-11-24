@@ -27,6 +27,16 @@ In both branches, never create the root as a side effect: do not run `openspec i
 
 **Input**: The user's request should include a change name (kebab-case) OR a description of what they want to build.
 
+**Mandatory branch preflight (before any OpenSpec write)**
+
+1. Run `git status --short --branch`. If there are unrelated changes, stop and ask how to handle them; do not switch branches with uncommitted work without direction.
+2. Run `git fetch origin`, switch to `develop`, and run `git pull --ff-only origin develop`.
+3. Create a task branch from the updated `develop`, e.g. `feat/<change-name>` or `fix/<change-name>`.
+4. Verify the current branch and status. Only after confirming the task branch may you run `openspec new change` or write any OpenSpec artifact.
+5. If the requested change already exists or was scaffolded before these checks, preserve it; do not recreate or discard it. Move to the task branch safely and report the situation.
+
+This preflight is required even when the user explicitly asks for OpenSpec. If project-level `AGENTS.md` exists, follow it too.
+
 **Steps**
 
 1. **If no clear input provided, ask what they want to build**
