@@ -71,6 +71,7 @@ suite('Mittr sign-in in the editor', () => {
 	});
 
 	test('explicit user and workspace providers override the default', async function () {
+		assert.ok(vscode.workspace.workspaceFolders?.length, 'test requires a workspace folder');
 		const config = vscode.workspace.getConfiguration('mittrCoder');
 		const original = config.inspect<string>('provider');
 		try {

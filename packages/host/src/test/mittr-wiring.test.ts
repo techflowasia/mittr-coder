@@ -22,13 +22,14 @@ function rig(script: FakeStep[] | FakeStep[][] = [{ text: 'ok' }], signedIn = tr
 	}
 	const catalog = new MittrCatalog({ session: ctx.session, fetch: ctx.server.fetch, environment: () => ctx.state.environment });
 	const panel = new FakePanel();
+	const settings = new FakeSettings({ provider: 'mittr', model });
 	const resolved: Array<{ provider: string; model: string; hadSession: boolean }> = [];
 	const providers: FakeProvider[] = [];
 	let n = 0;
 	const controller = new ChatController({
 		panel,
 		keys: new KeyStore(new FakeSecrets(), ctx.session),
-		settings: new FakeSettings({ provider: 'mittr', model }),
+		settings,
 		editor: new FakeEditor(),
 		setup: new FakeSetup(),
 		newId: () => `id${++n}`,
@@ -45,7 +46,7 @@ function rig(script: FakeStep[] | FakeStep[][] = [{ text: 'ok' }], signedIn = tr
 			return { ok: true, provider: fake, apiKey: undefined };
 		},
 	});
-	return { ...ctx, catalog, panel, controller, resolved, providers };
+	return { ...ctx, catalog, panel, controller, resolved, providers, settings };
 }
 
 const kinds = (state: PanelState) => state.transcript.map((i: TranscriptItem) => i.kind);
@@ -181,6 +182,35 @@ suite('Mittr in the chat', () => {
 			ctx.server.reply('/desktop/catalog', { json: { models: [{ alias: 'mittr-fast', label: 'MITTR Fast' }] } });
 			await ctx.controller.handle({ type: 'ready' });
 			assert.strictEqual(ctx.panel.last().model, expected);
+		}
+	});
+
+	test('reconciliation handles cached and empty catalogs without writing settings', async () => {
+		for (const cached of [false, true]) {
+			const ctx = rig([], true, 'other-provider-model');
+			ctx.server.reply('/desktop/catalog', { json: { models: cached ? [{ alias: 'mittr-fast', label: 'MITTR Fast' }] : [] } });
+			if (cached) {
+				await ctx.catalog.load();
+			}
+			await ctx.controller.handle({ type: 'ready' });
+			assert.strictEqual(ctx.panel.last().model, '');
+			assert.strictEqual(ctx.settings.get('model'), 'other-provider-model');
+			if (!cached) {
+				assert.ok(ctx.panel.last().transcript.some((item) => item.kind === 'notice' && item.text === NO_MODELS_NOTICE));
+			}
+		}
+	});
+
+	test('sign-in reconciles the configured model against the account catalog', async () => {
+		for (const [configured, expected] of [['mittr-fast', 'mittr-fast'], ['other-provider-model', '']]) {
+			const ctx = rig([], false, configured);
+			ctx.server.reply('/auth/desktop/exchange', tokenReply(ctx.clock, { access: 'a', refresh: 'r' }));
+			ctx.server.reply('/desktop/catalog', { json: { models: [{ alias: 'mittr-fast', label: 'MITTR Fast' }] } });
+			await ctx.controller.handle({ type: 'ready' });
+			await ctx.controller.handle({ type: 'sign_in' });
+			await ctx.controller.completeSignIn('code');
+			assert.strictEqual(ctx.panel.last().model, expected);
+			assert.strictEqual(ctx.settings.get('model'), configured);
 		}
 	});
 

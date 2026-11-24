@@ -3,8 +3,8 @@
 ## 1. VS Code provider default
 
 - [x] 1.1 Set the VS Code provider manifest default to `mittr` and update its description; verify extension tests assert the contributed default.
-- [ ] 1.2 Add configuration tests verifying explicit user and workspace provider settings remain effective and CLI/server defaults remain unchanged.
-- [ ] 1.3 Document the changed VS Code default and how existing users can explicitly select Anthropic; verify the release-facing documentation reflects the new behavior.
+- [x] 1.2 Add configuration tests verifying explicit user and workspace provider settings remain effective and CLI/server defaults remain unchanged.
+- [x] 1.3 Document the changed VS Code default and how existing users can explicitly select Anthropic; verify the release-facing documentation reflects the new behavior.
 
 ## 2. Catalog and model reconciliation
 

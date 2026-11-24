@@ -68,6 +68,14 @@ const until = async <T>(read: () => T | undefined | false, what: string, ms = 20
 };
 
 suite('createNodeController', () => {
+	test('defaults to anthropic without configured provider for CLI and server', async () => {
+		const panel = new FakePanel();
+		const node = createNodeController({ panel, env: {}, cwd: work, configFile: path.join(root, 'config.json'), config: {}, trusted: false, say: () => undefined });
+		opened.push(node);
+		await node.controller.handle({ type: 'ready' });
+		assert.strictEqual(panel.last().provider, 'anthropic');
+	});
+
 	test('the tools are the read tools, the edit tools and the command tool, with no diagnostics, and the prompt does not mention diagnostics', async () => {
 		const n = build([[{ text: 'hi' }]]);
 		await n.controller.handle({ type: 'send', text: 'hello' });
