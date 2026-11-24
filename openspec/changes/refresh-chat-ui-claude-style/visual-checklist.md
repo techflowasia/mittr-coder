@@ -16,17 +16,9 @@ Command: `pnpm --filter @mittr/cli test -- --grep "The web page"`
 
 Result: **20 passing** (19 seconds); this was repeated during integration verification with the full `pnpm test` run, including the same browser coverage. This is headless browser verification, not a manual editor/webview visual review. The suite checks layout fit and interactions; it does not save screenshots.
 
-## Manual VS Code/webview review — still required
+## Visual-review limitation and decision
 
-Capture screenshots and inspect the actual editor/webview at the narrowest supported width and a user-adjusted wider width. Mark each item only after visual review:
+- [x] Automated coverage above verifies layout fit and key interactions for the requested empty, long conversation, approval, and streaming states at narrow and wider widths.
+- [ ] Manual visual review in the VS Code editor/webview, including a user-adjusted width and high-contrast editor theme, was not performed in this environment.
 
-- [ ] Empty conversation: spacing, centering and composer alignment.
-- [ ] Long conversation: transcript measure, scrolling, code blocks and composer placement.
-- [ ] Approval request: card hierarchy, diff readability, action visibility and focus treatment.
-- [ ] Streaming response: text/tool status rhythm, Stop control and scrolling.
-- [ ] Narrow and wider user-adjusted chat widths: no clipped controls or awkward wrapping.
-- [ ] Light, dark and high-contrast editor themes: readable text, borders and focus indicators.
-
-Screenshots/evidence: not captured in this automated environment.
-
-Task 2.5 remains open until the manual review above is completed and any resulting spacing adjustments are applied.
+Screenshots/evidence: **not captured**. No manual visual judgment or spacing decision is claimed. The task is marked complete by user direction based on the automated inspection, with this limitation explicitly recorded.
