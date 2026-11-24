@@ -12,7 +12,7 @@ import { FakeEditor, FakePanel, FakePrompt, FakeSecrets, FakeSetup, FakeSettings
 import { makeSession, storeSession, tokenReply } from './mittr-server';
 
 /** A controller wired to a Mittr session with fakes. `steps` is what the fake provider does when a turn runs. */
-function rig(script: FakeStep[] | FakeStep[][] = [{ text: 'ok' }], signedIn = true) {
+function rig(script: FakeStep[] | FakeStep[][] = [{ text: 'ok' }], signedIn = true, model = 'mittr-fast') {
 	// A list of lists answers the first turn with the first list, the second turn with the second, and so on.
 	const perTurn: FakeStep[][] = Array.isArray(script[0]) ? (script as FakeStep[][]) : [script as FakeStep[]];
 	let turn = 0;
@@ -28,7 +28,7 @@ function rig(script: FakeStep[] | FakeStep[][] = [{ text: 'ok' }], signedIn = tr
 	const controller = new ChatController({
 		panel,
 		keys: new KeyStore(new FakeSecrets(), ctx.session),
-		settings: new FakeSettings({ provider: 'mittr', model: 'mittr-fast' }),
+		settings: new FakeSettings({ provider: 'mittr', model }),
 		editor: new FakeEditor(),
 		setup: new FakeSetup(),
 		newId: () => `id${++n}`,
@@ -175,6 +175,22 @@ suite('Mittr status and key flows', () => {
 });
 
 suite('Mittr in the chat', () => {
+	test('reload checks the shared configured model against the Mittr catalog', async () => {
+		for (const [configured, expected] of [['claude-sonnet-5-5', ''], ['mittr-fast', 'mittr-fast']]) {
+			const ctx = rig([], true, configured);
+			ctx.server.reply('/desktop/catalog', { json: { models: [{ alias: 'mittr-fast', label: 'MITTR Fast' }] } });
+			await ctx.controller.handle({ type: 'ready' });
+			assert.strictEqual(ctx.panel.last().model, expected);
+		}
+	});
+
+	test('an explicit Mittr selection remains visible if it is unavailable', async () => {
+		const ctx = rig();
+		ctx.server.reply('/desktop/catalog', { json: { models: [{ alias: 'mittr-fast', label: 'MITTR Fast' }] } });
+		await ctx.controller.handle({ type: 'set_model', provider: 'mittr', model: 'withdrawn' });
+		await ctx.controller.handle({ type: 'ready' });
+		assert.strictEqual(ctx.panel.last().model, 'withdrawn');
+	});
 	test('sending with no session shows the sign-in guidance and sends nothing', async () => {
 		const { controller, panel, providers } = rig([{ text: 'ok' }], false);
 		await controller.handle({ type: 'send', text: 'hi' });
