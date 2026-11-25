@@ -945,6 +945,9 @@ export class ChatController {
 			}
 			this.configuredMittrModel = false;
 		}
+		if (this.provider === 'mittr' && !this.model && models.length > 0) {
+			this.model = models[0].alias;
+		}
 	}
 
 	private async fixSetup(message: Extract<WebviewToHost, { type: 'fix_setup' }>): Promise<void> {
