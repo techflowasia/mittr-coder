@@ -28,7 +28,7 @@ function CodeBlock({ children }: { children?: ReactNode }) {
 	};
 	return (
 		<div className="codeblock">
-			<button type="button" className="copy" onClick={copy}>
+			<button type="button" className="copy" onClick={copy} aria-label={`${label} code`} title={`${label} code`}>
 				{label}
 			</button>
 			<pre>{children}</pre>

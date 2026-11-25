@@ -16,7 +16,7 @@ describe('AutoApproveBar', () => {
 		expect(screen.getByRole('region', { name: 'Auto-approve' })).toBeInTheDocument();
 		expect(screen.getByText('Auto-approve is on: edits to files and listed commands are approved without asking.')).toBeInTheDocument();
 		expect(screen.getByRole('button', { name: 'Ask me every time' })).toBeInTheDocument();
-		expect(screen.queryByRole('button', { name: 'Resume' })).not.toBeInTheDocument();
+		expect(screen.queryByRole('button', { name: 'Resume auto-approve' })).not.toBeInTheDocument();
 	});
 
 	it.each([

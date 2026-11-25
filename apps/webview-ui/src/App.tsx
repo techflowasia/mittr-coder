@@ -55,10 +55,10 @@ export function App({ host }: { host: HostApi }) {
 			<header className="topbar">
 				<h1>Mittr Code</h1>
 				<div className="topbar-actions">
-					<button type="button" aria-pressed={state.history !== undefined} onClick={() => host.post({ type: state.history ? 'history_hide' : 'history_show' })}>
+					<button type="button" title={state.history ? 'Close conversation history' : 'Show saved conversations'} aria-pressed={state.history !== undefined} onClick={() => host.post({ type: state.history ? 'history_hide' : 'history_show' })}>
 						History
 					</button>
-					<button type="button" onClick={() => host.post({ type: 'new_chat' })}>
+					<button type="button" title="Start a new conversation" onClick={() => host.post({ type: 'new_chat' })}>
 						New chat
 					</button>
 				</div>
@@ -113,6 +113,19 @@ export function App({ host }: { host: HostApi }) {
 				{host.features.mentions && <MentionChips paths={state.mentions} onRemove={(path) => host.post({ type: 'mention_remove', path })} />}
 				{host.features.skills && <SkillChip skill={state.skill} onRemove={() => host.post({ type: 'skill_remove' })} />}
 				<Composer
+					modePicker={
+						<>
+							<ModePicker mode={state.mode} disabled={state.running} onChange={(mode) => host.post({ type: 'set_mode', mode })} />
+							<ModelControls
+								provider={state.provider}
+								model={state.model}
+								recentModels={state.recentModels}
+								{...(state.mittrModels ? { mittrModels: state.mittrModels } : {})}
+								disabled={state.running}
+								onChange={(provider, model) => host.post({ type: 'set_model', provider, model })}
+							/>
+						</>
+					}
 					running={state.running}
 					waiting={state.pending !== undefined}
 					initialDraft={savedDraft(host)}
@@ -133,15 +146,6 @@ export function App({ host }: { host: HostApi }) {
 							}
 						: {})}
 					skillResults={skillResults}
-				/>
-				<ModePicker mode={state.mode} disabled={state.running} onChange={(mode) => host.post({ type: 'set_mode', mode })} />
-				<ModelControls
-					provider={state.provider}
-					model={state.model}
-					recentModels={state.recentModels}
-					{...(state.mittrModels ? { mittrModels: state.mittrModels } : {})}
-					disabled={state.running}
-					onChange={(provider, model) => host.post({ type: 'set_model', provider, model })}
 				/>
 			</footer>
 		</div>

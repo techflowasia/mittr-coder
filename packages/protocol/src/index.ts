@@ -237,6 +237,7 @@ export interface ProviderStatus {
 export interface ModelOption {
 	alias: string;
 	label: string;
+	description?: string;
 }
 
 export type ToolCardState = 'running' | 'waiting' | 'done' | 'failed' | 'refused' | 'declined' | 'cancelled';

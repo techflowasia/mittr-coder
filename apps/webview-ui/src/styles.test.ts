@@ -16,11 +16,48 @@ describe('styles', () => {
 		expect(css).not.toMatch(/@import/);
 		expect(css).not.toMatch(/url\(/);
 	});
+
+	it('lets the chat use its available width while bounding the conversation measure', () => {
+		expect(css).toContain('width: 100%;');
+		expect(css).toContain('min-width: 0;');
+		expect(css).toContain('--chat-content-measure: 760px;');
+		expect(css).toContain('width: min(100%, var(--chat-content-measure));');
+		expect(css).toContain('overflow-x: hidden;');
+	});
+
+	it('uses a theme-aware gradient composer outline with a thicker focus border and an embedded action row', () => {
+		expect(css).toContain('linear-gradient(90deg, var(--vscode-textLink-foreground');
+		expect(css).toContain('.composer-box:focus-within');
+		expect(css).toContain('border: 2px solid transparent;');
+		expect(css).toContain('outline: 1px solid var(--vscode-focusBorder');
+		expect(css).toContain('.composer-controls');
+	});
+
+	it('uses restrained transcript cards and focus-visible action affordances', () => {
+		expect(css).toContain('background: var(--vscode-editorWidget-background, var(--vscode-textCodeBlock-background));');
+		expect(css).toContain('button:focus-visible');
+		expect(css).toContain('overflow-wrap: anywhere;');
+	});
+
+	it('adapts header, transcript and composer controls at the narrow supported width', () => {
+		const narrow = css.slice(css.indexOf('@media (max-width: 360px)'));
+		expect(narrow).toContain('.topbar');
+		expect(narrow).toContain('.messages');
+		expect(narrow).toContain('.footer');
+		expect(narrow).toContain('.composer-controls');
+		expect(narrow).toContain('padding-inline: 10px;');
+	});
+
+	it('keeps keyboard focus visible and uses theme tokens rather than fixed theme colors', () => {
+		expect(css).toContain('button:focus-visible');
+		expect(css).toContain('var(--vscode-focusBorder)');
+		expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\\b/);
+	});
 });
 
 describe('tool card styles', () => {
 	it('style tool cards and notices with theme variables only', () => {
-		const block = css.slice(css.indexOf('.item.tool {'), css.indexOf('.thinking {'));
+		const block = css.slice(css.indexOf('.item.tool {'), css.indexOf('\n.thinking {'));
 		expect(block.length).toBeGreaterThan(200);
 		expect(block).toContain('var(--vscode-');
 		expect(block).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
@@ -44,12 +81,11 @@ describe('diff styles', () => {
 
 describe('mention styles', () => {
 	it('style the picker with theme variables only, as a box that scrolls above the message box', () => {
-		const block = css.slice(css.indexOf('.composer-box {'), css.indexOf('.item.pending .command {'));
-		expect(block).toContain('.mention-picker {');
-		expect(block).toContain('.mention-option.active {');
+		const block = css.slice(css.indexOf('.mention-picker {'), css.indexOf('.mention-option {'));
 		expect(block).toContain('overflow-y: auto');
-		expect(block).toContain('bottom: 100%');
+		expect(block).toContain('bottom: calc(100% + 4px)');
 		expect(block).toContain('var(--vscode-');
+		expect(css).toContain('.mention-option.active {');
 		expect(block).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
 		expect(block).not.toMatch(/rgba?\(/);
 	});
@@ -65,6 +101,19 @@ describe('skill picker styles', () => {
 		expect(block).toContain('var(--vscode-');
 		expect(block).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
 		expect(block).not.toMatch(/rgba?\(/);
+	});
+});
+
+describe('secondary surface styles', () => {
+	it('keeps setup and account content flexible and gives approval/history controls a visible focus outline', () => {
+		expect(css).toContain('.banner {');
+		expect(css).toContain('flex-wrap: wrap;');
+		expect(css).toContain('.account {');
+		expect(css).toContain('.item.pending.approval {');
+		expect(css).toContain('.item.pending.question {');
+		expect(css).toContain('.history-item button:focus-visible');
+		expect(css).toContain('var(--vscode-focusBorder)');
+		expect(css).toContain('var(--vscode-editorWarning-foreground');
 	});
 });
 
@@ -105,7 +154,7 @@ describe('command styles', () => {
 
 describe('request card styles', () => {
 	it('style the pending card, the waiting and declined states, and the disabled box with theme variables only', () => {
-		const block = css.slice(css.indexOf('.item.tool.waiting {'), css.indexOf('.thinking {'));
+		const block = css.slice(css.indexOf('.item.tool.waiting {'), css.indexOf('\n.thinking {'));
 		expect(block).toContain('.item.pending {');
 		expect(block).toContain('.item.tool.declined {');
 		expect(block).toContain('.composer textarea:disabled');
@@ -116,12 +165,13 @@ describe('request card styles', () => {
 });
 
 describe('mode picker styles', () => {
-	it('uses theme variables only and gives the select a focus outline', () => {
-		const block = css.slice(css.indexOf('.mode-picker {'), css.indexOf('.model-controls {'));
-		expect(block).toContain('var(--vscode-dropdown-background');
-		expect(block).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
-		expect(block).not.toMatch(/rgba?\(/);
-		expect(css).toContain('.mode-picker select:focus');
+	it('uses theme variables and gives custom dropdowns full-composer popup width', () => {
+		const block = css.slice(css.indexOf('.top-dropdown-list {'), css.indexOf('.mention-picker {'));
+		expect(block).toContain('var(--vscode-');
+		expect(block).toContain('width: 100%');
+		expect(block).toContain('bottom: calc(100% + 6px)');
+		expect(block).toContain('.mode-picker .top-dropdown-list');
+		expect(block).not.toMatch(/#[0-9a-fA-F]{3,8}\\b/);
 	});
 });
 

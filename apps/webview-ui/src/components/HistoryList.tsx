@@ -53,7 +53,7 @@ export function HistoryList({ view, running, onBack, onOpen, onDelete, onDeleteA
 											<time dateTime={time.iso}>{time.text}</time> · {entry.messages} {entry.messages === 1 ? 'message' : 'messages'}
 										</span>
 									</button>
-									<button type="button" className="history-delete" disabled={running} aria-label={`Delete: ${entry.title}`} onClick={() => onDelete(entry.id)}>
+									<button type="button" className="history-delete" disabled={running} aria-label={`Delete: ${entry.title}`}  onClick={() => onDelete(entry.id)}>
 										Delete
 									</button>
 								</li>

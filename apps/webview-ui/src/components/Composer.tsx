@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import type { SkillSummary } from '@mittr/protocol';
 
 export interface MentionResults {
@@ -24,6 +24,7 @@ interface PickerItem {
 }
 
 export interface ComposerProps {
+	modePicker?: ReactNode;
 	running: boolean;
 	/** The assistant is waiting on a request: the box is off, so a stray Enter cannot answer or send anything. */
 	waiting?: boolean;
@@ -66,7 +67,7 @@ export function skillToken(text: string, caret: number): { start: number; query:
 	return match ? { start: 0, query: match[1] } : undefined;
 }
 
-export function Composer({ running, waiting = false, initialDraft, onDraft, onSend, onStop, onMentionSearch, onMentionChoose, mentionResults, onSkillSearch, onSkillChoose, skillResults }: ComposerProps) {
+export function Composer({ modePicker, running, waiting = false, initialDraft, onDraft, onSend, onStop, onMentionSearch, onMentionChoose, mentionResults, onSkillSearch, onSkillChoose, skillResults }: ComposerProps) {
 	const [text, setText] = useState(initialDraft);
 	const [caret, setCaret] = useState(initialDraft.length);
 	const [active, setActive] = useState(0);
@@ -196,69 +197,77 @@ export function Composer({ running, waiting = false, initialDraft, onDraft, onSe
 
 	return (
 		<div className="composer">
-			<div className="composer-box">
-				{open && (
-					<div className="mention-picker" id={listId} role="listbox" aria-label={kind === 'skill' ? 'Skills' : 'Files'}>
-						{!answered ? (
-							<div className="mention-note">{kind === 'skill' ? 'Looking for skills…' : 'Looking for files…'}</div>
-						) : items.length === 0 ? (
-							<div className="mention-note">
-								{kind === 'skill' ? (skillAnswer?.reason ?? 'No skill matches.') : 'No file matches.'}
-							</div>
-						) : (
-							items.map((item, i) => (
-								<div
-									key={item.key}
-									id={optionId(i)}
-									role="option"
-									aria-selected={i === Math.min(active, items.length - 1)}
-									className={`mention-option${i === Math.min(active, items.length - 1) ? ' active' : ''}`}
-									onMouseDown={(e) => {
-										e.preventDefault();
-										choose(item.key);
-									}}
-								>
-									{item.description === undefined ? (
-										item.label
-									) : (
-										<>
-											<span className="skill-name">{item.label}</span>
-											<span className="skill-description">{item.description}</span>
-										</>
-									)}
+			{onMentionSearch && <label className="sr-only" htmlFor="message-box">Mention a file or start typing a message</label>}
+			<div className="composer-shell">
+				<div className="composer-box">
+					{open && (
+						<div className="mention-picker" id={listId} role="listbox" aria-label={kind === 'skill' ? 'Skills' : 'Files'}>
+							{!answered ? (
+								<div className="mention-note">{kind === 'skill' ? 'Looking for skills…' : 'Looking for files…'}</div>
+							) : items.length === 0 ? (
+								<div className="mention-note">
+									{kind === 'skill' ? (skillAnswer?.reason ?? 'No skill matches.') : 'No file matches.'}
 								</div>
-							))
+							) : (
+								items.map((item, i) => (
+									<div
+										key={item.key}
+										id={optionId(i)}
+										role="option"
+										aria-selected={i === Math.min(active, items.length - 1)}
+										className={`mention-option${i === Math.min(active, items.length - 1) ? ' active' : ''}`}
+										aria-label={item.description === undefined ? undefined : `${item.label}: ${item.description}`}
+										onMouseDown={(e) => {
+											e.preventDefault();
+											choose(item.key);
+										}}
+									>
+										{item.description === undefined ? (
+											item.label
+										) : (
+											<>
+												<span className="skill-name">{item.label}</span>
+												<span className="skill-description">{item.description}</span>
+											</>
+										)}
+									</div>
+								))
+							)}
+							{mentionAnswer?.incomplete && <div className="mention-note">The list may be incomplete: this workspace has many files.</div>}
+						</div>
+					)}
+					<textarea
+						ref={box}
+						id={onMentionSearch ? 'message-box' : undefined}
+						aria-label="Message"
+						role="combobox"
+						aria-haspopup="listbox"
+						aria-autocomplete="list"
+						aria-expanded={open}
+						aria-controls={listId}
+						aria-activedescendant={open && items.length > 0 ? optionId(Math.min(active, items.length - 1)) : undefined}
+						placeholder={`Message Mittr Code (Enter to send, Shift+Enter for a new line${onMentionSearch ? ', @ to mention a file' : ''}${onSkillSearch ? ', / for a skill' : ''})`}
+						value={text}
+						rows={3}
+						disabled={waiting}
+						onChange={(e) => update(e.target.value, e.target.selectionStart)}
+						onSelect={(e) => setCaret(e.currentTarget.selectionStart)}
+						onKeyDown={onKeyDown}
+					/>
+					<div className="composer-controls">
+						{modePicker}
+						{running ? (
+							<button type="button" className="stop" title="Stop the current response" onClick={onStop}>
+								Stop
+							</button>
+						) : (
+							<button type="button" className="send" title="Send message" onClick={submit} disabled={!text.trim()}>
+								Send
+							</button>
 						)}
-						{mentionAnswer?.incomplete && <div className="mention-note">The list may be incomplete: this workspace has many files.</div>}
 					</div>
-				)}
-				<textarea
-					ref={box}
-					aria-label="Message"
-					role="combobox"
-					aria-haspopup="listbox"
-					aria-autocomplete="list"
-					aria-expanded={open}
-					aria-controls={listId}
-					aria-activedescendant={open && items.length > 0 ? optionId(Math.min(active, items.length - 1)) : undefined}
-					placeholder={`Message Mittr Code (Enter to send, Shift+Enter for a new line, @ to mention a file${onSkillSearch ? ', / for a skill' : ''})`}
-					value={text}
-					rows={3}
-					disabled={waiting}
-					onChange={(e) => update(e.target.value, e.target.selectionStart)}
-					onSelect={(e) => setCaret(e.currentTarget.selectionStart)}
-					onKeyDown={onKeyDown}
-				/>
+				</div>
 			</div>
-			{running ? (
-				<button type="button" className="stop" onClick={onStop}>
-					Stop
-				</button>
-			) : (
-				<button type="button" className="send" onClick={submit} disabled={!text.trim()}>
-					Send
-				</button>
-			)}
 		</div>
 	);
 }

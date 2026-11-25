@@ -25,7 +25,7 @@ export function AutoApproveBar({ state, onPause }: AutoApproveBarProps) {
 			<span className="auto-approve-text">
 				{state.paused ? 'Auto-approve is paused: every call asks.' : `Auto-approve is on: ${list(state.kinds.map((k) => KIND_TEXT[k]))} are approved without asking.`}
 			</span>
-			<button type="button" onClick={() => onPause(!state.paused)}>
+			<button type="button" title={state.paused ? 'Resume auto-approve' : 'Pause auto-approve and ask every time'} onClick={() => onPause(!state.paused)}>
 				{state.paused ? 'Resume' : 'Ask me every time'}
 			</button>
 		</div>
