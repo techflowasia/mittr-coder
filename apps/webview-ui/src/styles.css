@@ -924,7 +924,9 @@ button:disabled {
 }
 
 .composer-box:focus-within {
-	border-color: var(--vscode-input-border, var(--vscode-panel-border));
+	border-color: var(--vscode-focusBorder, var(--vscode-input-border, var(--vscode-panel-border)));
+	outline: 1px solid var(--vscode-focusBorder, var(--vscode-input-border, var(--vscode-panel-border)));
+	outline-offset: 0;
 }
 
 .composer textarea {

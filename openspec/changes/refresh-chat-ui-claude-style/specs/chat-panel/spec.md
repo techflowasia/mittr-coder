@@ -31,11 +31,11 @@ The system SHALL present the message composer as a persistent writing area at th
 - **THEN** existing chat semantics and keyboard behavior are unchanged
 
 ### Requirement: Composer gradient outline
-The composer SHALL use a thin rounded outline around the entire box with a left-to-right gradient transitioning from blue on the left to orange on the right. Gradient colors SHALL be derived from theme-aware CSS tokens with contrast-safe fallbacks. When the composer receives focus, its outline SHALL become 1px thicker than its normal thickness while retaining the active VS Code focus indicator independently of the gradient.
+The composer SHALL use a thin rounded outline around the entire box with a left-to-right gradient transitioning from blue on the left to orange on the right. Gradient colors SHALL be derived from theme-aware CSS tokens with contrast-safe fallbacks. The outline SHALL retain the active VS Code focus indicator independently of the gradient.
 
 #### Scenario: Composer outline and focus
 - **WHEN** the composer is displayed and then receives focus
-- **THEN** its thin rounded outline transitions from blue on the left to orange on the right, and becomes 1px thicker than its normal thickness on focus
+- **THEN** its thin rounded outline transitions from blue on the left to orange on the right, and the active VS Code focus indicator remains visible
 
 ### Requirement: Composer controls
 The primary Send action SHALL be positioned on the right. Provider and model controls SHALL be grouped in the bottom control row. For catalog-backed Mittr models, details supplied by the catalog SHALL be shown; otherwise, the detail SHALL be omitted without placeholder copy.
@@ -56,19 +56,19 @@ The primary Send action SHALL be positioned on the right. Provider and model con
 - **WHEN** a Mode, Provider, or catalog-backed Model popup is open
 - **THEN** clicking outside closes it; the user can open the selector, navigate options with the arrow keys, choose with Enter or Space, or dismiss with Escape, as well as select an option with the mouse
 
-### Requirement: Concise mode selection and action help
+### Requirement: Concise mode selection
 The mode selector SHALL preserve all existing modes, including `Code`, `Architect`, and `Debug`, and show only concise mode labels without explanatory copy beside the choices. Controls SHALL retain accessible names.
 
 #### Scenario: Concise mode selector
 - **WHEN** the mode selector is shown
 - **THEN** the existing choices include `Code`, `Architect`, and `Debug`, displayed without inline explanations
 
-### Requirement: Action help uses tooltips
-Action-button explanations SHALL be available in tooltips after a 4-second pointer-hover delay and immediately when reached by keyboard focus, not as persistent inline text. Controls SHALL retain accessible names.
+### Requirement: Action buttons expose their purpose on hover
+Action buttons with a `title` SHALL expose that description in a theme-aware tooltip on pointer hover and keyboard focus, without persistent inline explanatory text. Accessible names SHALL remain available to assistive technology.
 
-#### Scenario: Action help uses tooltips
-- **WHEN** the pointer hovers over an action button for 4 seconds or keyboard focus reaches it
-- **THEN** explanatory help is available in a tooltip without redundant persistent inline text
+#### Scenario: Hover or focus an action button
+- **WHEN** the user hovers over or focuses an action button with a `title`
+- **THEN** a visible tooltip shows its purpose without requiring a hover delay
 
 ### Requirement: Cohesive theme-aware chat chrome
 The system SHALL use a restrained visual hierarchy for the header, provider/model and mode controls, account/setup states, history actions, tool and approval cards, and composer. Surfaces, borders, typography, and focus indicators SHALL follow the active VS Code theme and SHALL remain legible in light, dark, and high-contrast themes. The interface SHALL use Mittr Code identity and SHALL NOT use Claude trademarks or assets.

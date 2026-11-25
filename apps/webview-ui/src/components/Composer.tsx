@@ -257,11 +257,11 @@ export function Composer({ modePicker, running, waiting = false, initialDraft, o
 					<div className="composer-controls">
 						{modePicker}
 						{running ? (
-							<button type="button" className="stop" onClick={onStop}>
+							<button type="button" className="stop" title="Stop the current response" onClick={onStop}>
 								Stop
 							</button>
 						) : (
-							<button type="button" className="send" onClick={submit} disabled={!text.trim()}>
+							<button type="button" className="send" title="Send message" onClick={submit} disabled={!text.trim()}>
 								Send
 							</button>
 						)}

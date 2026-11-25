@@ -29,6 +29,7 @@ describe('styles', () => {
 		expect(css).toContain('linear-gradient(90deg, var(--vscode-textLink-foreground');
 		expect(css).toContain('.composer-box:focus-within');
 		expect(css).toContain('border: 2px solid transparent;');
+		expect(css).toContain('outline: 1px solid var(--vscode-focusBorder');
 		expect(css).toContain('.composer-controls');
 	});
 

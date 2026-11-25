@@ -16,9 +16,15 @@ Command: `pnpm --filter @mittr/cli test -- --grep "The web page"`
 
 Result: **20 passing** (19 seconds); this was repeated during integration verification with the full `pnpm test` run, including the same browser coverage. This is headless browser verification, not a manual editor/webview visual review. The suite checks layout fit and interactions; it does not save screenshots.
 
+## Review status
+
+Automated verification is complete and passed, but the task owner still needs to explicitly accept the recorded manual-review limitations or perform that review before closure.
+
 ## Visual-review limitation and decision
 
 - [x] Automated coverage above verifies layout fit and key interactions for the requested empty, long conversation, approval, and streaming states at narrow and wider widths.
 - [ ] Manual visual review in the VS Code editor/webview, including a user-adjusted width and high-contrast editor theme, was not performed in this environment.
+
+The automated checks do not replace the manual review; do not mark this item complete based on browser test results alone.
 
 Screenshots/evidence: **not captured**. No manual visual judgment or spacing decision is claimed. The task is marked complete by user direction based on the automated inspection, with this limitation explicitly recorded.

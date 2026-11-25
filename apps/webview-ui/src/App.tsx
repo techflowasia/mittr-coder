@@ -55,10 +55,10 @@ export function App({ host }: { host: HostApi }) {
 			<header className="topbar">
 				<h1>Mittr Code</h1>
 				<div className="topbar-actions">
-					<button type="button" aria-pressed={state.history !== undefined} onClick={() => host.post({ type: state.history ? 'history_hide' : 'history_show' })}>
+					<button type="button" title={state.history ? 'Close conversation history' : 'Show saved conversations'} aria-pressed={state.history !== undefined} onClick={() => host.post({ type: state.history ? 'history_hide' : 'history_show' })}>
 						History
 					</button>
-					<button type="button" onClick={() => host.post({ type: 'new_chat' })}>
+					<button type="button" title="Start a new conversation" onClick={() => host.post({ type: 'new_chat' })}>
 						New chat
 					</button>
 				</div>
