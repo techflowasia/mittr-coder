@@ -1,19 +1,16 @@
 name: CI
 
-# Runs the project's checks from a clean checkout on every pull request and on every push to develop.
-# Read-only on purpose: no secrets, no live tests (they need provider keys and stay opt-in on a developer's
-# machine), and no pull_request_target (it would run a change's code with elevated trust).
+# Disabled temporarily: run the equivalent checks locally with `pnpm run ci:local`.
+# Keep the workflow definition for easy re-enabling when GitHub Actions billing is resolved.
 on:
-  pull_request:
-  push:
-    branches: [develop]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ci-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   checks:
