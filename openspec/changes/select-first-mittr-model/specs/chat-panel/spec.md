@@ -3,7 +3,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Choose provider and model
-The system SHALL show the current provider and model in the chat and let the user change them. Changes apply to the next message without clearing the conversation. Mittr models are chosen by catalog label; other models accept text with prior-value suggestions. In VS Code, `mittr` is the default only when no provider is explicitly configured. After a successful catalog load, retain a configured Mittr model if its alias matches; otherwise clear it so the user can choose. If no Mittr model is selected when the catalog has loaded successfully, VS Code SHALL select the first available catalog model. An existing valid selection SHALL be preserved. If the catalog is empty, the model SHALL remain unselected.
+The system SHALL show the current provider and model in the chat and let the user change them. Changes apply to the next message without clearing the conversation. Mittr models are chosen by catalog label; other models accept text with prior-value suggestions. In VS Code, `mittr` is the default only when no provider is explicitly configured. After a successful catalog load, retain a configured Mittr model if its alias matches; otherwise clear it so the user can choose. If no Mittr model is selected when the catalog has loaded successfully, VS Code SHALL select the first available catalog model. An existing valid selection SHALL be preserved. If the catalog is empty, the model SHALL remain unselected. When signed out, the Mittr model selector SHALL contain no catalog models; after a subsequent successful sign-in and catalog load, if no model is selected, VS Code SHALL select the first available model.
 
 #### Scenario: Switch model between turns
 - **GIVEN** a completed turn with model "m1"
@@ -44,6 +44,16 @@ The system SHALL show the current provider and model in the chat and let the use
 - **GIVEN** `mittr` is selected and no model is selected
 - **WHEN** the catalog loads successfully with no available models
 - **THEN** the model remains unselected and existing setup guidance is shown
+
+#### Scenario: Model list is empty after sign-out
+- **GIVEN** the user signs out while `mittr` is selected
+- **WHEN** the model selector is displayed
+- **THEN** it contains no catalog model options
+
+#### Scenario: Default model is restored after signing in again
+- **GIVEN** the user signed out with `mittr` selected and no model selected
+- **WHEN** the user signs in again and the catalog loads successfully with available models
+- **THEN** the first catalog model is selected
 
 #### Scenario: Explicitly selected model is withdrawn
 - **GIVEN** the user explicitly selected a Mittr model in the current session
