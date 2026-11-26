@@ -176,13 +176,25 @@ suite('Mittr status and key flows', () => {
 });
 
 suite('Mittr in the chat', () => {
-	test('reload checks the shared configured model against the Mittr catalog', async () => {
-		for (const [configured, expected] of [['claude-sonnet-5-5', ''], ['mittr-fast', 'mittr-fast']]) {
+	test('reload reconciles the shared model and selects the first catalog model when needed', async () => {
+		for (const [configured, expected] of [['claude-sonnet-5-5', 'mittr-fast'], ['mittr-fast', 'mittr-fast']]) {
 			const ctx = rig([], true, configured);
 			ctx.server.reply('/desktop/catalog', { json: { models: [{ alias: 'mittr-fast', label: 'MITTR Fast' }] } });
 			await ctx.controller.handle({ type: 'ready' });
 			assert.strictEqual(ctx.panel.last().model, expected);
 		}
+	});
+
+	test('empty selection after view reload defaults to the first catalog alias and can prompt immediately', async () => {
+		const ctx = rig([], true, '');
+		ctx.server.reply('/desktop/catalog', { json: { models: [
+			{ alias: 'first-model', label: 'First' },
+			{ alias: 'second-model', label: 'Second' },
+		] } });
+		await ctx.controller.handle({ type: 'ready' });
+		assert.strictEqual(ctx.panel.last().model, 'first-model');
+		await ctx.controller.handle({ type: 'send', text: 'hello' });
+		assert.strictEqual(ctx.resolved[0].model, 'first-model');
 	});
 
 	test('reconciliation handles cached and empty catalogs without writing settings', async () => {
@@ -193,7 +205,7 @@ suite('Mittr in the chat', () => {
 				await ctx.catalog.load();
 			}
 			await ctx.controller.handle({ type: 'ready' });
-			assert.strictEqual(ctx.panel.last().model, '');
+			assert.strictEqual(ctx.panel.last().model, cached ? 'mittr-fast' : '');
 			assert.strictEqual(ctx.settings.get('model'), 'other-provider-model');
 			if (!cached) {
 				assert.ok(ctx.panel.last().transcript.some((item) => item.kind === 'notice' && item.text === NO_MODELS_NOTICE));
@@ -201,8 +213,8 @@ suite('Mittr in the chat', () => {
 		}
 	});
 
-	test('sign-in reconciles the configured model against the account catalog', async () => {
-		for (const [configured, expected] of [['mittr-fast', 'mittr-fast'], ['other-provider-model', '']]) {
+	test('sign-in reconciles the configured model and selects the first catalog model when needed', async () => {
+		for (const [configured, expected] of [['mittr-fast', 'mittr-fast'], ['other-provider-model', 'mittr-fast']]) {
 			const ctx = rig([], false, configured);
 			ctx.server.reply('/auth/desktop/exchange', tokenReply(ctx.clock, { access: 'a', refresh: 'r' }));
 			ctx.server.reply('/desktop/catalog', { json: { models: [{ alias: 'mittr-fast', label: 'MITTR Fast' }] } });
@@ -214,8 +226,21 @@ suite('Mittr in the chat', () => {
 		}
 	});
 
-	test('signed-out and failed catalog loads keep the configured model until a successful retry', async () => {
+	test('signed-out reload clears a configured Mittr model, then sign-in selects the first catalog model', async () => {
 		const ctx = rig([], false, 'other-provider-model');
+		await ctx.controller.handle({ type: 'ready' });
+		assert.strictEqual(ctx.panel.last().provider, 'mittr');
+		assert.strictEqual(ctx.panel.last().model, '');
+		ctx.server.reply('/auth/desktop/exchange', tokenReply(ctx.clock, { access: 'a', refresh: 'r' }));
+		ctx.server.reply('/desktop/catalog', { json: { models: [{ alias: 'mittr-fast', label: 'MITTR Fast' }] } });
+		await ctx.controller.handle({ type: 'sign_in' });
+		await ctx.controller.completeSignIn('code');
+		assert.strictEqual(ctx.panel.last().model, 'mittr-fast');
+	});
+
+	test('failed catalog loads keep the configured model until a successful retry', async () => {
+		const ctx = rig([], true, 'other-provider-model');
+		ctx.server.reply('/desktop/catalog', { status: 500, json: {} });
 		await ctx.controller.handle({ type: 'ready' });
 		assert.strictEqual(ctx.panel.last().model, 'other-provider-model');
 		ctx.server.reply('/auth/desktop/exchange', tokenReply(ctx.clock, { access: 'a', refresh: 'r' }));
@@ -225,7 +250,7 @@ suite('Mittr in the chat', () => {
 		assert.strictEqual(ctx.panel.last().model, 'other-provider-model');
 		ctx.server.reply('/desktop/catalog', { json: { models: [{ alias: 'mittr-fast', label: 'MITTR Fast' }] } });
 		await ctx.controller.handle({ type: 'ready' });
-		assert.strictEqual(ctx.panel.last().model, '');
+		assert.strictEqual(ctx.panel.last().model, 'mittr-fast');
 		assert.strictEqual(ctx.settings.get('model'), 'other-provider-model');
 	});
 
@@ -267,7 +292,8 @@ suite('Mittr in the chat', () => {
 		release();
 		await ready;
 		assert.deepStrictEqual(ctx.catalog.models(), []);
-		assert.strictEqual(ctx.panel.last().model, 'other-provider-model');
+		assert.strictEqual(ctx.panel.last().model, '');
+		assert.deepStrictEqual(ctx.panel.last().mittrModels, []);
 		assert.ok(!ctx.panel.last().transcript.some((item) => item.kind === 'notice' && item.text === NO_MODELS_NOTICE));
 	});
 
@@ -335,15 +361,25 @@ suite('Mittr in the chat', () => {
 		assert.strictEqual((last as { text: string }).text, NO_MODELS_NOTICE);
 	});
 
-	test('sign out removes the session and the model list, and the tab shows it', async () => {
+	test('sign out clears the model and a subsequent sign-in selects the first catalog model again', async () => {
 		const ctx = rig();
 		ctx.server.reply('/desktop/catalog', { json: { models: [{ alias: 'a', label: 'A' }] } });
 		await ctx.catalog.load();
+		await ctx.controller.handle({ type: 'ready' });
+		assert.strictEqual(ctx.panel.last().model, 'a');
 		await ctx.controller.handle({ type: 'sign_out' });
 		assert.strictEqual(ctx.secrets.store.size, 0);
 		assert.deepStrictEqual(ctx.catalog.models(), []);
 		assert.deepStrictEqual(ctx.panel.last().providers.find((p) => p.provider === 'mittr'), { provider: 'mittr', keyPresent: false, signedIn: false });
 		assert.deepStrictEqual(ctx.panel.last().mittrModels, [], 'the list is gone from the tab too');
+		assert.strictEqual(ctx.panel.last().model, '');
+
+		ctx.server.reply('/auth/desktop/exchange', tokenReply(ctx.clock, { access: 'access-2', refresh: 'refresh-2' }));
+		ctx.server.reply('/desktop/catalog', { json: { models: [{ alias: 'b', label: 'B' }] } });
+		await ctx.controller.handle({ type: 'sign_in' });
+		await ctx.controller.completeSignIn('code');
+		assert.strictEqual(ctx.panel.last().model, 'b');
+		assert.deepStrictEqual(ctx.panel.last().mittrModels, [{ alias: 'b', label: 'B' }]);
 	});
 
 	test('the tab gets the model list as aliases and labels only', async () => {

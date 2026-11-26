@@ -107,6 +107,7 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
 				// rotation can cause one more event; the renewed token does not rotate again.
 				if (identity !== null) {
 					await mittr.catalog.load();
+					await this.controller?.refreshMittrModels();
 				}
 			}
 		}

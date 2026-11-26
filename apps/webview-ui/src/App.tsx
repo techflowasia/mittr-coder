@@ -120,7 +120,7 @@ export function App({ host }: { host: HostApi }) {
 								provider={state.provider}
 								model={state.model}
 								recentModels={state.recentModels}
-								{...(state.mittrModels ? { mittrModels: state.mittrModels } : {})}
+								{...(state.providers.find((provider) => provider.provider === 'mittr')?.signedIn && state.mittrModels ? { mittrModels: state.mittrModels } : {})}
 								disabled={state.running}
 								onChange={(provider, model) => host.post({ type: 'set_model', provider, model })}
 							/>

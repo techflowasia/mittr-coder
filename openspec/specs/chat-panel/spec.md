@@ -177,7 +177,7 @@ The system SHALL keep the conversation, a running reply, and the unsent draft wh
 - **THEN** the reply is cancelled and the next window starts an empty chat
 
 ### Requirement: Choose provider and model
-The system SHALL show the current provider and model in the chat and let the user change them. Changes apply to the next message without clearing the conversation. Mittr models are chosen by catalog label; other models accept text with prior-value suggestions. In VS Code, `mittr` is the default only when no provider is explicitly configured. After a successful catalog load, retain a configured Mittr model if its alias matches; otherwise clear it so the user can choose.
+The system SHALL show the current provider and model in the chat and let the user change them. Changes apply to the next message without clearing the conversation. Mittr models are chosen by catalog label; other models accept text with prior-value suggestions. In VS Code, `mittr` is the default only when no provider is explicitly configured.
 
 #### Scenario: Switch model between turns
 - **GIVEN** a completed turn with model "m1"
@@ -202,12 +202,62 @@ The system SHALL show the current provider and model in the chat and let the use
 #### Scenario: Configured model belongs to another provider
 - **GIVEN** `mittr` is selected and the configured model does not match an alias in the account catalog
 - **WHEN** the catalog loads successfully during initialization or after sign-in
-- **THEN** no model is selected and the user can choose one from the catalog
+- **THEN** the first catalog model is selected
+
+#### Scenario: No model is selected after view reload
+- **GIVEN** `mittr` is selected and the chat view reloads with no model selected
+- **WHEN** the account catalog loads successfully and contains at least one model
+- **THEN** the first catalog model is selected and the user can send a prompt
 
 #### Scenario: Catalog loading fails
 - **GIVEN** a configured model has not yet been reconciled with the Mittr catalog
 - **WHEN** loading the catalog fails
-- **THEN** the model is not cleared solely because of the failure
+- **THEN** the model is not cleared solely because of the failure and no fallback is selected
+
+#### Scenario: Empty catalog
+- **GIVEN** `mittr` is selected and no model is selected
+- **WHEN** the catalog loads successfully with no available models
+- **THEN** the model remains unselected and existing setup guidance is shown
+
+#### Scenario: Model list is empty after sign-out
+- **GIVEN** the user signs out while `mittr` is selected
+- **WHEN** the model selector is displayed
+- **THEN** it contains no catalog model options
+
+#### Scenario: Default model is restored after signing in again
+- **GIVEN** the user signed out with `mittr` selected and no model selected
+- **WHEN** the user signs in again and the catalog loads successfully with available models
+- **THEN** the first catalog model is selected
+
+#### Scenario: Configured model belongs to another provider
+- **GIVEN** `mittr` is selected and the configured model does not match an alias in the account catalog
+- **WHEN** the catalog loads successfully during initialization or after sign-in
+- **THEN** the first catalog model is selected
+
+#### Scenario: No model is selected after view reload
+- **GIVEN** `mittr` is selected and the chat view reloads with no model selected
+- **WHEN** the account catalog loads successfully and contains at least one model
+- **THEN** the first catalog model is selected and the user can send a prompt
+
+#### Scenario: Catalog loading fails
+- **GIVEN** a configured model has not yet been reconciled with the Mittr catalog
+- **WHEN** loading the catalog fails
+- **THEN** the model is not cleared solely because of the failure and no fallback is selected
+
+#### Scenario: Empty catalog
+- **GIVEN** `mittr` is selected and no model is selected
+- **WHEN** the catalog loads successfully with no available models
+- **THEN** the model remains unselected and existing setup guidance is shown
+
+#### Scenario: Model list is empty after sign-out
+- **GIVEN** the user signs out while `mittr` is selected
+- **WHEN** the model selector is displayed
+- **THEN** it contains no catalog model options
+
+#### Scenario: Default model is restored after signing in again
+- **GIVEN** the user signed out with `mittr` selected and no model selected
+- **WHEN** the user signs in again and the catalog loads successfully with available models
+- **THEN** the first catalog model is selected
 
 #### Scenario: Explicitly selected model is withdrawn
 - **GIVEN** the user explicitly selected a Mittr model in the current session

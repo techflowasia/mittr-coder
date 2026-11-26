@@ -35,6 +35,15 @@ describe('App with Mittr', () => {
 		expect(container.textContent).not.toMatch(/token|bearer/i);
 	});
 
+	it('signed out: the Mittr model selector has no catalog options', () => {
+		const host = fakeHost();
+		render(<App host={host} />);
+		act(() => fromHost({ type: 'snapshot', state: panelState({ provider: 'mittr', model: '', providers: [signedOut], mittrModels: MODELS }) }));
+		expect(screen.getByLabelText('Model').tagName).toBe('INPUT');
+		expect(screen.getByLabelText('Model')).toHaveAttribute('list', 'recent-models');
+		expect(screen.queryByRole('button', { name: 'Model' })).toBeNull();
+	});
+
 	it('picking a model from the list posts its alias', async () => {
 		const host = fakeHost();
 		render(<App host={host} />);

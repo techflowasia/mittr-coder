@@ -203,6 +203,8 @@ export class ChatController {
 		this.provider = isProviderId(configured) ? configured : 'anthropic';
 		this.model = deps.settings.get('model')?.trim() ?? '';
 		this.configuredMittrModel = this.provider === 'mittr' && this.model !== '';
+		// A stored Mittr selection cannot be used after sign-out. Start with no provider/model
+		// selection until the account is signed in and its catalog can be reconciled.
 		// A Mittr alias comes from the account's own list, so it is not a name to suggest for other providers.
 		if (this.model && this.provider !== 'mittr') {
 			this.recentModels.push(this.model);
@@ -221,7 +223,14 @@ export class ChatController {
 		switch (message.type) {
 			case 'ready':
 				if (this.provider === 'mittr') {
-					await this.ensureMittrModels();
+					// A saved provider/model setting can outlive the account session. Do not
+					// leave a stale Mittr alias selected after logout or an editor reload.
+					if (this.deps.mittr && !(await this.deps.mittr.session.status()).signedIn) {
+						this.model = '';
+						this.configuredMittrModel = false;
+					} else {
+						await this.ensureMittrModels();
+					}
 				}
 				await this.pushSnapshot();
 				return;
@@ -561,6 +570,7 @@ export class ChatController {
 		const outcome = await mittr.session.completeSignIn(code);
 		if (outcome.kind === 'signed_in') {
 			this.setupIssue = this.setupIssue?.kind === 'not_signed_in' ? undefined : this.setupIssue;
+			this.configuredMittrModel = this.provider === 'mittr' && this.model !== '';
 			mittr.catalog.clear();
 			const loaded = await mittr.catalog.load();
 			if (loaded.ok) {
@@ -578,12 +588,26 @@ export class ChatController {
 		return outcome;
 	}
 
+	/** Reconciles the model after a session change observed outside the sign-in callback. */
+	async refreshMittrModels(): Promise<void> {
+		if (this.disposed || !this.deps.mittr || !(await this.deps.mittr.session.status()).signedIn) {
+			return;
+		}
+		const loaded = await this.deps.mittr.catalog.load();
+		if (loaded.ok) {
+			this.reconcileConfiguredMittrModel(loaded.models);
+		}
+		await this.pushState();
+	}
+
 	private async signOut(): Promise<void> {
 		const mittr = this.deps.mittr;
 		if (!mittr) {
 			return;
 		}
 		mittr.catalog.clear();
+		this.model = '';
+		this.configuredMittrModel = false;
 		await mittr.session.signOut();
 		mittr.catalog.clear();
 		await this.pushState();
@@ -944,6 +968,9 @@ export class ChatController {
 				this.model = '';
 			}
 			this.configuredMittrModel = false;
+		}
+		if (this.provider === 'mittr' && !this.model && models.length > 0) {
+			this.model = models[0].alias;
 		}
 	}
 
