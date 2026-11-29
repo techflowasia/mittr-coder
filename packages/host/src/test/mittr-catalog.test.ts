@@ -186,6 +186,22 @@ suite('Mittr model catalog', () => {
 		assert.deepStrictEqual(ctx.catalog.models(), [{ alias: 'new', label: 'new' }]);
 	});
 
+	test('invalidate prevents an old account response from restoring its catalog', async () => {
+		const ctx = setup();
+		let release!: () => void;
+		let started!: () => void;
+		const gate = new Promise<void>((resolve) => { release = resolve; });
+		const entered = new Promise<void>((resolve) => { started = resolve; });
+		ctx.server.reply(CATALOG, catalogOf({ alias: 'old-account-model', label: 'Old' }));
+		ctx.server.onCall = async () => { started(); await gate; };
+		const loading = ctx.catalog.load();
+		await entered;
+		ctx.catalog.invalidate();
+		release();
+		assert.strictEqual((await loading).ok, false);
+		assert.deepStrictEqual(ctx.catalog.models(), []);
+	});
+
 	test('clear forgets the list, and the list handed out is a copy', async () => {
 		const ctx = setup();
 		ctx.server.reply(CATALOG, catalogOf({ alias: 'a', label: 'A' }));

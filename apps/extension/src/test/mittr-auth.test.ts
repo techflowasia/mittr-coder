@@ -109,29 +109,33 @@ suite('Mittr sign-in in the editor', function () {
 		await config.update('mittr.environment', undefined, vscode.ConfigurationTarget.Workspace).then(undefined, () => undefined);
 	});
 
-	test('secret changes distinguish rotations, replacements, sign-out and legacy sessions', async () => {
+	test('session identity changes notify the live controller while token rotation is ignored', async () => {
 		let identity: string | null | undefined = 'first';
-		let clears = 0;
-		let loads = 0;
+		let resolveInitialRead!: () => void;
+		const initialRead = new Promise<void>((resolve) => { resolveInitialRead = resolve; });
+		let reads = 0;
+		const notifications: string[] = [];
 		const wiring = {
-			session: { cacheIdentity: async () => identity },
-			catalog: { clear: () => { clears++; }, load: async () => { loads++; } },
+			session: { cacheIdentity: async () => { if (reads++ === 0) { resolveInitialRead(); } return identity; } },
+			catalog: { clear: () => { throw new Error('chat must delegate reconciliation to the controller'); }, load: async () => { throw new Error('chat must delegate reconciliation to the controller'); } },
 		} as unknown as MittrWiring;
 		const chat = new ChatViewProvider({} as vscode.ExtensionContext, {} as KeyStore, wiring);
+		const controller = { handle: async (message: { type: 'mittr_session_changed' }) => { notifications.push(message.type); }, dispose: () => undefined };
+		(wiring as MittrWiring).controller = controller;
+		(chat as unknown as { controller: typeof controller }).controller = controller;
 		try {
-			await Promise.resolve(); // initial identity read
-			await chat.sessionChanged(); // token rotation
-			assert.deepStrictEqual([clears, loads], [0, 0]);
+			await initialRead; // constructor's initial identity read has completed
+			await chat.sessionChanged(); // same identity: token rotation
+			assert.deepStrictEqual(notifications, []);
 			identity = 'second';
-			await chat.sessionChanged();
-			assert.deepStrictEqual([clears, loads], [1, 1]);
+			await chat.sessionChanged(); // session replacement/sign-in
+			assert.deepStrictEqual(notifications, ['mittr_session_changed']);
 			identity = null;
+			await chat.sessionChanged(); // sign-out
+			assert.deepStrictEqual(notifications, ['mittr_session_changed', 'mittr_session_changed']);
+			identity = undefined; // legacy/unidentifiable state is reconciled conservatively
 			await chat.sessionChanged();
-			assert.deepStrictEqual([clears, loads], [2, 1]);
-			identity = undefined;
-			await chat.sessionChanged();
-			await chat.sessionChanged();
-			assert.deepStrictEqual([clears, loads], [4, 3]);
+			assert.deepStrictEqual(notifications, ['mittr_session_changed', 'mittr_session_changed', 'mittr_session_changed']);
 		} finally {
 			chat.dispose();
 		}

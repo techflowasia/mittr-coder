@@ -50,6 +50,7 @@ export interface MittrWiring {
 	session: MittrSession;
 	catalog: MittrCatalog;
 	environment: () => MittrEnvironment;
+	controller?: { handle(message: { type: 'mittr_session_changed' }): Promise<void> };
 }
 
 let output: vscode.OutputChannel | undefined;

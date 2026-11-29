@@ -11,6 +11,7 @@ import {
 	CurrentWorkspaceFileSystem,
 	CurrentWorkspaceTerminal,
 	KeyStore,
+	MITTR_SESSION_SECRET,
 	McpHost,
 	NodeFiles,
 	StdioMcpTransport,
@@ -19,7 +20,7 @@ import {
 	runSetKeyFlow,
 	systemPromptFor,
 } from '@mittr/host';
-import { EditorBuffers, EditorTracker, WorkspaceFileLister, autoApproveSettings, diagnosticsAdapter, keyPrompt, mcpConfig, settingsAdapter, setupActions } from './vscode-adapters';
+import { EditorBuffers, EditorTracker, WorkspaceFileLister, autoApproveSettings, diagnosticsAdapter, keyPrompt, mcpConfig, onSecretChanged, settingsAdapter, setupActions } from './vscode-adapters';
 import { buildWebviewHtml } from './webview-html';
 import type { MittrWiring } from './mittr-auth';
 
@@ -72,6 +73,10 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
 	}
 
 	/** Starts the Mittr sign-in in the browser. */
+	get hasController(): boolean {
+		return this.controller !== undefined;
+	}
+
 	async signIn(): Promise<void> {
 		await this.ensureController().handle({ type: 'sign_in' });
 	}
@@ -100,14 +105,11 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
 			if (generation !== this.sessionChangeGeneration) {
 				return;
 			}
-			if (identity === undefined || identity !== this.sessionIdentity) {
+			if (identity === undefined || identity === null || identity !== this.sessionIdentity) {
 				this.sessionIdentity = identity;
-				mittr.catalog.clear();
-				// Legacy sessions have no stable identity, so reload conservatively too. A token
-				// rotation can cause one more event; the renewed token does not rotate again.
-				if (identity !== null) {
-					await mittr.catalog.load();
-					await this.controller?.refreshMittrModels();
+				// Re-read session state through the host without sending identity or token material.
+				if (this.controller) {
+					await this.controller.handle({ type: 'mittr_session_changed' });
 				}
 			}
 		}
@@ -204,10 +206,12 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
 			workspaceFolder: workspaceRoot,
 			systemPrompt: systemPromptFor,
 		});
+		if (this.mittr) {
+			this.mittr.controller = this.controller;
+		}
 		this.disposables.push(
 			vscode.window.onDidChangeActiveTextEditor(() => this.scheduleRefresh()),
 			vscode.window.onDidChangeTextEditorSelection(() => this.scheduleRefresh()),
-			context.secrets.onDidChange(() => this.scheduleRefresh()),
 			vscode.workspace.onDidGrantWorkspaceTrust(() => this.scheduleRefresh()),
 			vscode.workspace.onDidChangeConfiguration((e) => {
 				if (e.affectsConfiguration('mittrCoder')) {
