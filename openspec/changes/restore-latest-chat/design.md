@@ -25,19 +25,23 @@ The controller and store are host-layer code and must remain independent of VS C
 
 Add a one-time initialization step in `ChatController` that checks the existing history dependency and its current `enabled`/`trusted` predicates, lists saved summaries, and attempts to load them in descending `updatedAt` order until a valid conversation is found. Reuse the same state hydration semantics as explicit open: restore history and transcript, convert `running`/`waiting` tool cards to `cancelled`, restore conversation identity/title/mode, and clear transient checkpoints and secret-call tracking. If no candidate loads, keep the controller's empty initial conversation. Do not surface an error for a bad candidate during automatic recovery; explicit user-open retains its current error behavior.
 
-The first state sent to the webview must follow completion of this one-time restore so the UI does not briefly show an empty conversation and then jump. History I/O failure must be contained and leave a usable empty chat rather than preventing controller startup.
+The first state sent to the webview must follow completion of this one-time restore so the UI does not briefly show an empty conversation and then jump. History I/O failure must be contained and leave a usable empty chat rather than preventing controller startup. If initialization finds no valid saved conversation, it must not write an empty index file.
 
 **Alternatives considered:**
 - Restore from the webview: rejected because it would duplicate host history policy and expose ordering/selection decisions to the UI.
 - Store a separate active-conversation ID: rejected because it introduces another persisted pointer and migration/race cases; the existing sorted history is the required source of truth.
 - Restore on every sign-in/session notification: rejected because refreshes and cross-window session updates could unexpectedly replace active work.
 
-### Treat successful sign-in as initialization only when no controller is active
+### Restore after successful sign-in without losing the current conversation
 
-The extension's controller is created lazily and retained for the chat view lifecycle. Use that initialization boundary for restoration; a later Mittr session change updates account/model state but does not invoke automatic restore. A new editor/chat controller lifecycle naturally runs the one-time restore against the current workspace. This keeps refresh, sign-out, and cross-window session synchronization from overriding an active conversation.
+On a successful interactive sign-in callback, first save the current conversation if it is eligible under the existing history gates. Then list saved conversations newest-first and open the newest valid entry, using the shared hydration logic. If no valid saved entry can be opened, retain the current conversation. If history is disabled, unavailable, or disallowed, do not read or restore history and leave the current conversation as-is. Session refreshes and cross-window session-change notifications do not trigger this behavior; only a successful interactive sign-in does.
+
+The sign-in restore must be serialized with other conversation-changing operations. If a reply is running or another conversation operation is in progress, wait for it to finish before saving and restoring; never discard a running turn. The current conversation is saved before selection so it remains available in the history even when the latest saved item is reopened.
 
 **Alternatives considered:**
-- Add a sign-in callback that explicitly opens the latest conversation: rejected because it can race with an active chat and conflates authentication state with conversation lifecycle.
+- Restore only when the controller is first created: rejected because the controller remains alive across interactive sign-in, so this would not satisfy sign-in behavior.
+- Replace the current conversation without saving it: rejected because it could lose unsaved conversation content.
+- Restore on every session notification: rejected because routine refreshes and cross-window updates must not change the user's active conversation.
 
 ### Share hydration logic and serialize initialization with user actions
 

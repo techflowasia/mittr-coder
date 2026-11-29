@@ -12,8 +12,8 @@ When a VS Code chat view is initialized after a reload or a successful Mittr sig
 
 #### Scenario: Restore latest after successful sign-in
 - **GIVEN** history is enabled, the workspace is trusted, and saved conversations are available
-- **WHEN** the user successfully signs in to Mittr and the chat is initialized for that signed-in session
-- **THEN** the most recently updated saved conversation is shown as the current chat
+- **WHEN** the user successfully signs in to Mittr
+- **THEN** the current conversation is saved when eligible, then the most recently updated saved conversation is shown as the current chat; if no saved conversation can be restored, the current conversation remains open
 
 #### Scenario: Do not replace an active conversation
 - **GIVEN** the chat has an active current conversation in the current editor session
@@ -22,14 +22,23 @@ When a VS Code chat view is initialized after a reload or a successful Mittr sig
 
 #### Scenario: No saved conversations
 - **GIVEN** history is enabled for a trusted workspace but no valid saved conversations exist
-- **WHEN** the chat is initialized after a reload or successful sign-in
+- **WHEN** the chat is initialized after a reload
 - **THEN** the chat starts empty
+
+#### Scenario: No prior saved conversation at sign-in
+- **GIVEN** history is enabled for a trusted workspace but no conversation was saved before the current chat
+- **WHEN** the user successfully signs in to Mittr
+- **THEN** the current chat is saved when eligible and remains open
 
 #### Scenario: History unavailable or disallowed
 - **GIVEN** history is disabled, no workspace folder is open, or the workspace is untrusted
-- **WHEN** the chat is initialized after a reload or successful sign-in
+- **WHEN** the chat is initialized after a reload or a successful sign-in
 - **THEN** no saved conversation is read or restored and the chat starts empty
 
+#### Scenario: Empty history does not create storage
+- **GIVEN** history is enabled and allowed but no saved conversations exist
+- **WHEN** the chat is initialized after a reload
+- **THEN** the chat starts empty without creating or rewriting the history index
 #### Scenario: Latest saved conversation cannot be read
 - **GIVEN** the most recently updated saved conversation is invalid or cannot be opened
 - **WHEN** the chat is initialized after a reload or successful sign-in

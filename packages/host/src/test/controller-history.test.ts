@@ -202,6 +202,29 @@ suite('ChatController history: the list and restoring', () => {
 		return r;
 	};
 
+	test('a new controller restores the most recently updated valid conversation', async () => {
+		const original = await two();
+		const restored = rig([{ text: 'unused' }]);
+		const controller = new ChatController({
+			panel: restored.panel,
+			keys: new KeyStore(new FakeSecrets()),
+			settings: new FakeSettings({ provider: 'openai-compatible', model: 'm1' }),
+			editor: new FakeEditor(), setup: new FakeSetup(),
+			newId: () => 'restored', now: () => 999_000,
+			tools: new ToolRegistry(createReadTools(new FakeFileSystem({ files: {} }))), systemPrompt: TOOL_SYSTEM_PROMPT,
+			history: { store: original.store, enabled: () => true, trusted: () => true },
+			resolveProvider: async (): Promise<ResolvedProvider> => ({ ok: true, provider: original.shared, apiKey: 'sk-test-1' }),
+		});
+		await controller.handle({ type: 'ready' });
+		assert.deepStrictEqual(said(restored.panel.last()), ['user: topic two', 'assistant: answer two']);
+	});
+
+	test('initialization with empty history does not create an index', async () => {
+		const { controller, memory } = rig([]);
+		await controller.handle({ type: 'ready' });
+		assert.deepStrictEqual([...memory.files.keys()], []);
+	});
+
 	test('History shows the saved conversations, most recent first, and closes again', async () => {
 		const { controller, panel } = await two();
 		await controller.handle({ type: 'history_show' });
