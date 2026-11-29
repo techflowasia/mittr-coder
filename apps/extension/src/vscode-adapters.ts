@@ -25,6 +25,15 @@ export function secretsAdapter(secrets: vscode.SecretStorage): SecretsPort {
 	};
 }
 
+/** Subscribe to changes for one SecretStorage key. Payloads intentionally contain no secret value. */
+export function onSecretChanged(secrets: vscode.SecretStorage, key: string, listener: () => void): vscode.Disposable {
+	return secrets.onDidChange((event) => {
+		if (event.key === key) {
+			listener();
+		}
+	});
+}
+
 /** Reads `mittrCoder.<key>` and treats an empty string as unset. */
 /**
  * The auto-approve settings from the user's own level only, read at the moment they are asked for. A value in a

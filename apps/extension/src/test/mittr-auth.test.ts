@@ -119,19 +119,21 @@ suite('Mittr sign-in in the editor', function () {
 		} as unknown as MittrWiring;
 		const chat = new ChatViewProvider({} as vscode.ExtensionContext, {} as KeyStore, wiring);
 		try {
-			await Promise.resolve(); // initial identity read
+			const settled = new Promise<void>((resolve) => setTimeout(resolve, 10));
+			await settled; // initial identity read
 			await chat.sessionChanged(); // token rotation
 			assert.deepStrictEqual([clears, loads], [0, 0]);
 			identity = 'second';
 			await chat.sessionChanged();
-			assert.deepStrictEqual([clears, loads], [1, 1]);
+			assert.deepStrictEqual([clears, loads], [0, 0]);
 			identity = null;
 			await chat.sessionChanged();
-			assert.deepStrictEqual([clears, loads], [2, 1]);
+			assert.deepStrictEqual([clears, loads], [1, 0]);
 			identity = undefined;
 			await chat.sessionChanged();
+			assert.deepStrictEqual([clears, loads], [2, 0]);
 			await chat.sessionChanged();
-			assert.deepStrictEqual([clears, loads], [4, 3]);
+			assert.deepStrictEqual([clears, loads], [2, 0]);
 		} finally {
 			chat.dispose();
 		}

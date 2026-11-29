@@ -9,7 +9,7 @@ import {
 } from './chat-view';
 import { KeyStore, MITTR_SESSION_SECRET, runClearKeyFlow, runSetKeyFlow } from '@mittr/host';
 import { SIGN_IN_COMMAND, SIGN_OUT_COMMAND, createMittrWiring, parseAuthCallback } from './mittr-auth';
-import { keyPrompt, secretsAdapter } from './vscode-adapters';
+import { keyPrompt, onSecretChanged, secretsAdapter } from './vscode-adapters';
 
 export const HELLO_WORLD_COMMAND = 'mittr-coder.hello';
 export { CLEAR_API_KEY_COMMAND, OPEN_CHAT_COMMAND, SET_API_KEY_COMMAND, SIGN_IN_COMMAND, SIGN_OUT_COMMAND };
@@ -41,11 +41,7 @@ export function activate(context: vscode.ExtensionContext): ExtensionApi {
 			},
 		}),
 		// Another window signed in, signed out or refreshed: follow it.
-		context.secrets.onDidChange((e) => {
-			if (e.key === MITTR_SESSION_SECRET) {
-				void chat.sessionChanged();
-			}
-		}),
+		onSecretChanged(context.secrets, MITTR_SESSION_SECRET, () => void chat.sessionChanged()),
 		// The chat keeps its page while hidden, so scrolling and open lists survive switching sidebar views.
 		vscode.window.registerWebviewViewProvider(VIEW_ID, chat, { webviewOptions: { retainContextWhenHidden: true } }),
 		vscode.commands.registerCommand(HELLO_WORLD_COMMAND, async () => {
