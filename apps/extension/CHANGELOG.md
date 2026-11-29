@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [0.10.2] - 2026-11-29
+
+Open chats now follow Mittr session changes across editor windows.
+
+### Fixed
+
+- An open chat now updates sign-in status, account name, model catalog and selected model after another editor window signs in, signs out or refreshes the session, without requiring a reload.
+- Catalog refresh races cannot restore stale account data or overwrite a newer session or explicit model selection; token material remains out of panel messages and webview state.
+
 ## [0.10.1] - 2026-11-24
 
 A smoother Mittr model setup when you reopen the chat.
