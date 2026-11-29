@@ -2,14 +2,14 @@
 
 ## 1. Controller restoration behavior
 
-- [ ] 1.1 Refactor conversation hydration in `ChatController` for reuse by automatic restore and explicit history open; verify existing history-open tests pass and state normalization remains identical.
-- [ ] 1.2 Add controller initialization restore and successful interactive sign-in restore using enabled/trusted history gates, newest-first candidate loading, and safe fallback; verify tests cover latest valid item, invalid newest fallback, empty history without index writes, disabled history, untrusted/no workspace, store errors, and sign-in preserving the current conversation.
-- [ ] 1.3 Ensure initialization and sign-in restoration are serialized before state publication and cannot overwrite New chat or explicit open actions; verify with controller tests covering delayed store reads and user actions.
+- [x] 1.1 Refactor conversation hydration in `ChatController` for reuse by automatic restore and explicit history open; existing history-open coverage verifies restored transcript/tool-card normalization, and both paths use the shared hydration logic.
+- [ ] 1.2 Add controller initialization restore and successful interactive sign-in restore using enabled/trusted history gates, newest-first candidate loading, and safe fallback. Covered: newest valid item, empty history without index writes, history-disabled/untrusted/no-workspace gates. Still needed: invalid-newest fallback, store errors, and successful sign-in restore/preserve-current-conversation regression tests.
+- [ ] 1.3 Ensure initialization and sign-in restoration are serialized before state publication and cannot overwrite New chat or explicit open actions. Still needed: delayed store-read tests exercising New chat and explicit open during restoration.
 
 ## 2. Integration verification
 
-- [ ] 2.1 Verify ordinary Mittr session refresh/status changes do not trigger restoration or replace an active conversation; exercise the session-change tests or add focused regression coverage.
-- [ ] 2.2 Run `pnpm run compile` and `pnpm test` from the repository root and resolve any regressions.
+- [ ] 2.1 Verify ordinary Mittr session refresh/status changes do not trigger restoration or replace an active conversation. Existing session-change tests cover refresh behavior, but a focused assertion that the active conversation is preserved during refresh is still needed.
+- [x] 2.2 Run `pnpm run compile` and `pnpm test` from the repository root and resolve any regressions. Both commands passed; the full repository test run completed successfully (CLI: 204 passing, 3 pending).
 
 ## Workflow follow-up
 
