@@ -2,7 +2,7 @@
 
 - [x] 1.1 Verify VS Code SecretStorage change-event guarantees across windows for the supported engine/API versions; document the result and decide whether an explicit fallback is needed without introducing high-frequency polling.
 - [x] 1.2 Add a host/extension port for Mittr session-change notifications and wire a single lifecycle-managed listener to the relevant SecretStorage key; re-read session status from storage and never include token data in event payloads.
-- [ ] 1.3 Add tests proving the storage listener ignores unrelated secret keys, reports sign-in/sign-out/refresh changes, is disposed with its owner, and does not leak token material.
+- [x] 1.3 Add tests proving the storage listener ignores unrelated secret keys, reports sign-in/sign-out/refresh changes, is disposed with its owner, and does not leak token material.
 
 ## 2. Reconcile open chat state safely
 

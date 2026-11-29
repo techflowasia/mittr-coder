@@ -9,11 +9,12 @@ suite('Mittr SecretStorage change subscription', () => {
 		const secrets = {
 			onDidChange: (callback: (event: vscode.SecretStorageChangeEvent) => void) => {
 				listener = callback;
-				return { dispose: () => { disposed = true; } };
+				return { dispose: () => { disposed = true; listener = undefined; } };
 			},
 		} as unknown as vscode.SecretStorage;
 		let changes = 0;
-		const subscription = onSecretChanged(secrets, 'mittr-coder.mittr.session', () => changes++);
+		const callback = (...args: unknown[]) => { assert.strictEqual(args.length, 0, 'secret-change callback must receive no event or secret value'); changes++; };
+		const subscription = onSecretChanged(secrets, 'mittr-coder.mittr.session', callback);
 		listener!({ key: 'unrelated-secret' });
 		assert.strictEqual(changes, 0);
 		listener!({ key: 'mittr-coder.mittr.session' });
@@ -21,5 +22,7 @@ suite('Mittr SecretStorage change subscription', () => {
 		assert.strictEqual(changes, 2);
 		subscription.dispose();
 		assert.strictEqual(disposed, true);
+		listener?.({ key: 'mittr-coder.mittr.session' });
+		assert.strictEqual(changes, 2, 'disposed subscription must not report later changes');
 	});
 });
