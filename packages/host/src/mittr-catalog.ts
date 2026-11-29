@@ -50,6 +50,7 @@ export class MittrCatalog {
 	private list: MittrModel[] = [];
 	private loading: Promise<CatalogResult> | undefined;
 	private generation = 0;
+	private sessionGeneration = 0;
 	private environment: MittrEnvironment | undefined;
 
 	constructor(private readonly deps: MittrCatalogDeps) {}
@@ -67,6 +68,12 @@ export class MittrCatalog {
 		this.loading = undefined;
 	}
 
+	/** Invalidates outstanding loads when the stored account may have changed. */
+	invalidate(): void {
+		this.sessionGeneration++;
+		this.clear();
+	}
+
 	private checkEnvironment(): void {
 		const current = this.deps.environment();
 		if (this.environment !== current) {
@@ -80,7 +87,8 @@ export class MittrCatalog {
 		this.checkEnvironment();
 		if (!this.loading) {
 			const generation = this.generation;
-			const loading = this.fetchList(generation).finally(() => {
+			const sessionGeneration = this.sessionGeneration;
+			const loading = this.fetchList(generation, sessionGeneration).finally(() => {
 				if (this.loading === loading) {
 					this.loading = undefined;
 				}
@@ -103,7 +111,7 @@ export class MittrCatalog {
 		return { ok: false, message, models: this.models() };
 	}
 
-	private async fetchList(generation: number): Promise<CatalogResult> {
+	private async fetchList(generation: number, sessionGeneration: number): Promise<CatalogResult> {
 		const url = `${MITTR_ORIGINS[this.deps.environment()]}/desktop/catalog`;
 		for (let attempt = 0; ; attempt++) {
 			let token: string;
@@ -118,7 +126,7 @@ export class MittrCatalog {
 			// The environment or session may have changed while obtaining (or refreshing) the token.
 			// Never send a token to an origin captured for an earlier environment.
 			this.checkEnvironment();
-			if (generation !== this.generation) {
+			if (generation !== this.generation || sessionGeneration !== this.sessionGeneration) {
 				return this.failure('The Mittr session or environment changed while loading models.');
 			}
 			let response: Response;
@@ -148,7 +156,7 @@ export class MittrCatalog {
 				return this.failure('Mittr sent a list of models that could not be read.');
 			}
 			this.checkEnvironment();
-			if (generation !== this.generation) {
+			if (generation !== this.generation || sessionGeneration !== this.sessionGeneration) {
 				return this.failure('The Mittr session or environment changed while loading models.');
 			}
 			this.list = models;

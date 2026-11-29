@@ -254,6 +254,17 @@ suite('Mittr in the chat', () => {
 		assert.strictEqual(ctx.settings.get('model'), 'other-provider-model');
 	});
 
+	test('external session propagation never puts stored access or refresh tokens in panel output', async () => {
+		const ctx = rig([], false, '');
+		storeSession(ctx.secrets, { access: 'canary-access-token', refresh: 'canary-refresh-token', expiresAt: ctx.clock.now() + 3_600_000 });
+		ctx.server.reply('/desktop/catalog', { json: { models: [{ alias: 'safe-model', label: 'Safe model' }] } });
+		await ctx.controller.handle({ type: 'mittr_session_changed' });
+		const panelOutput = JSON.stringify({ messages: ctx.panel.messages, states: ctx.panel.states() });
+		assert.ok(!panelOutput.includes('canary-access-token'));
+		assert.ok(!panelOutput.includes('canary-refresh-token'));
+		assert.ok(!panelOutput.includes('Bearer canary'));
+	});
+
 	test('late catalog responses do not overwrite an explicit model or provider selection', async () => {
 		for (const selection of [{ provider: 'mittr' as const, model: 'withdrawn' }, { provider: 'anthropic' as const, model: 'claude' }]) {
 			const ctx = rig([], true, 'other-provider-model');
@@ -274,6 +285,69 @@ suite('Mittr in the chat', () => {
 			assert.strictEqual(ctx.panel.last().provider, selection.provider);
 			assert.strictEqual(ctx.panel.last().model, selection.model);
 		}
+	});
+
+	test('overlapping external session refreshes keep the newest session catalog and explicit selection', async () => {
+		const ctx = rig([], true, '');
+		let releaseOld!: () => void;
+		let enteredOld!: () => void;
+		const oldGate = new Promise<void>((resolve) => { releaseOld = resolve; });
+		const oldEntered = new Promise<void>((resolve) => { enteredOld = resolve; });
+		let calls = 0;
+		ctx.server.reply('/desktop/catalog', { json: { models: [{ alias: 'old-model', label: 'Old' }] } }, { json: { models: [{ alias: 'new-model', label: 'New' }] } });
+		ctx.server.onCall = async (call) => {
+			if (call.path === '/desktop/catalog' && ++calls === 1) { enteredOld(); await oldGate; }
+		};
+		const oldRefresh = ctx.controller.handle({ type: 'mittr_session_changed' });
+		await oldEntered;
+		const nextRefresh = ctx.controller.handle({ type: 'mittr_session_changed' });
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		await ctx.catalog.invalidate();
+		await ctx.catalog.load();
+		const select = ctx.controller.handle({ type: 'set_model', provider: 'mittr', model: 'chosen' });
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		releaseOld();
+		await Promise.all([oldRefresh, nextRefresh, select]);
+		assert.strictEqual(ctx.panel.last().model, 'chosen');
+		assert.deepStrictEqual(ctx.panel.last().mittrModels, [{ alias: 'new-model', label: 'New' }]);
+	});
+
+	test('external session change updates an open controller and clears catalog state on sign-out', async () => {
+		const ctx = rig([], true, 'mittr-fast');
+		ctx.server.reply('/desktop/catalog', { json: { models: [{ alias: 'mittr-fast', label: 'MITTR Fast' }] } });
+		await ctx.controller.handle({ type: 'ready' });
+		assert.deepStrictEqual(ctx.panel.last().mittrModels, [{ alias: 'mittr-fast', label: 'MITTR Fast' }]);
+		await ctx.secrets.delete('mittr-coder.mittr.session');
+		await ctx.controller.handle({ type: 'mittr_session_changed' });
+		assert.strictEqual(ctx.panel.last().model, '');
+		assert.deepStrictEqual(ctx.panel.last().mittrModels, []);
+		assert.deepStrictEqual(ctx.panel.last().providers.find((p) => p.provider === 'mittr'), { provider: 'mittr', keyPresent: false, signedIn: false });
+		assert.ok(!JSON.stringify(ctx.panel.messages).includes('access-1'));
+		assert.ok(!JSON.stringify(ctx.panel.messages).includes('refresh-1'));
+		assert.ok(!JSON.stringify(ctx.panel.states()).includes('access-1'));
+		assert.ok(!JSON.stringify(ctx.panel.states()).includes('refresh-1'));
+		assert.ok(!JSON.stringify(ctx.panel.messages).includes('Bearer'));
+	});
+
+	test('external session refresh retains signed-in status but clears unverified account catalog on failure', async () => {
+		const ctx = rig([], true, '');
+		ctx.server.reply('/desktop/catalog', 'network-error');
+		await ctx.controller.handle({ type: 'mittr_session_changed' });
+		assert.deepStrictEqual(ctx.panel.last().mittrModels, []);
+		assert.strictEqual(ctx.panel.last().model, '');
+		assert.deepStrictEqual(ctx.panel.last().providers.find((p) => p.provider === 'mittr'), { provider: 'mittr', keyPresent: true, signedIn: true, displayName: 'Somchai' });
+	});
+
+	test('external sign-in refreshes catalog and picks a default model without view reload', async () => {
+		const ctx = rig([], false, '');
+		ctx.server.reply('/desktop/catalog', { json: { models: [{ alias: 'new-model', label: 'New model' }] } });
+		storeSession(ctx.secrets, { access: 'new-access', refresh: 'new-refresh', expiresAt: ctx.clock.now() + 3_600_000 });
+		await ctx.controller.handle({ type: 'mittr_session_changed' });
+		assert.strictEqual(ctx.panel.last().model, 'new-model');
+		assert.deepStrictEqual(ctx.panel.last().mittrModels, [{ alias: 'new-model', label: 'New model' }]);
+		assert.deepStrictEqual(ctx.panel.last().providers.find((p) => p.provider === 'mittr'), { provider: 'mittr', keyPresent: true, signedIn: true, displayName: 'Somchai' });
+		assert.ok(!JSON.stringify(ctx.panel.messages).includes('new-access'));
+		assert.ok(!JSON.stringify(ctx.panel.messages).includes('new-refresh'));
 	});
 
 	test('sign-out invalidates a catalog response already in flight', async () => {

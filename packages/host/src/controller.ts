@@ -119,6 +119,7 @@ export class ChatController {
 	private model: string;
 	/** The shared configured model has not yet been checked against the Mittr catalog. */
 	private configuredMittrModel = false;
+	private mittrSessionGeneration = 0;
 	private recentModels: string[] = [];
 	private toggles: Toggles = { fileEnabled: true, selectionEnabled: true };
 	private setupIssue: SetupIssue | undefined;
@@ -221,6 +222,9 @@ export class ChatController {
 			return;
 		}
 		switch (message.type) {
+			case 'mittr_session_changed':
+				await this.refreshMittrSessionState();
+				return;
 			case 'ready':
 				if (this.provider === 'mittr') {
 					// A saved provider/model setting can outlive the account session. Do not
@@ -590,14 +594,57 @@ export class ChatController {
 
 	/** Reconciles the model after a session change observed outside the sign-in callback. */
 	async refreshMittrModels(): Promise<void> {
-		if (this.disposed || !this.deps.mittr || !(await this.deps.mittr.session.status()).signedIn) {
+		await this.refreshMittrSessionState();
+	}
+
+	private async refreshMittrSessionState(): Promise<void> {
+		const mittr = this.deps.mittr;
+		if (!mittr) {
 			return;
 		}
-		const loaded = await this.deps.mittr.catalog.load();
-		if (loaded.ok) {
-			this.reconcileConfiguredMittrModel(loaded.models);
+		this.mittrSessionGeneration++;
+		mittr.catalog.invalidate();
+		const explicitSelection = this.provider === 'mittr' && !this.configuredMittrModel ? this.model : undefined;
+		if (this.provider === 'mittr') {
+			this.model = '';
+			this.configuredMittrModel = false;
 		}
-		await this.pushState();
+		if (this.disposed) {
+			return;
+		}
+		const generation = this.mittrSessionGeneration;
+		const status = await mittr.session.status();
+		if (generation !== this.mittrSessionGeneration || this.disposed) {
+			return;
+		}
+		if (!status.signedIn) {
+			mittr.catalog.clear();
+			if (this.provider === 'mittr') {
+				this.model = '';
+				this.configuredMittrModel = false;
+			}
+			await this.pushState();
+			return;
+		}
+		const loaded = await mittr.catalog.load();
+		if (generation !== this.mittrSessionGeneration || this.disposed) {
+			return;
+		}
+		if (loaded.ok) {
+			if (this.provider === 'mittr') {
+				if (explicitSelection && loaded.models.some((model) => model.alias === explicitSelection)) {
+					this.model = explicitSelection;
+				} else {
+					this.reconcileConfiguredMittrModel(loaded.models);
+				}
+			}
+			await this.pushState();
+		} else {
+			if (explicitSelection && this.provider === 'mittr') {
+				this.model = explicitSelection;
+			}
+			await this.pushState();
+		}
 	}
 
 	private async signOut(): Promise<void> {

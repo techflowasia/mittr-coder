@@ -431,6 +431,7 @@ export function applyToolEvent(transcript: readonly TranscriptItem[], event: Age
 /** UI → host. */
 export type WebviewToHost =
 	| { type: 'ready' }
+	| { type: 'mittr_session_changed' }
 	| { type: 'send'; text: string }
 	| { type: 'stop' }
 	| { type: 'new_chat' }
@@ -490,6 +491,7 @@ export function parseWebviewMessage(raw: unknown): WebviewToHost | undefined {
 	}
 	switch (raw.type) {
 		case 'ready':
+		case 'mittr_session_changed':
 		case 'stop':
 		case 'new_chat':
 		case 'sign_in':
