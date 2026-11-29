@@ -15,5 +15,5 @@
 
 ## 3. Integration verification
 
-- [ ] 3.1 Run focused extension and host tests for session notifications and reconciliation.
-- [ ] 3.2 Run `pnpm run ci:local` and verify all checks pass.
+- [x] 3.1 Run focused extension and host tests for session notifications and reconciliation.
+- [x] 3.2 Run `pnpm run ci:local` and verify all checks pass.
