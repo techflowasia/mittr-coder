@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [0.11.1] - 2026-11-30
+
+A new look for the extension in the Extensions list.
+
+### Changed
+
+- The extension icon is now the Mittr logo (the mark with the "mittr" wordmark), shown in the Extensions list and on the extension's details page. The icon in the Activity Bar is unchanged: it stays a single-color shape that follows your theme.
+
 ## [0.11.0] - 2026-11-30
 
 The chat picks up where you left off.
