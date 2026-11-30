@@ -49,6 +49,21 @@ suite('Sidebar view in the manifest', () => {
 		assert.ok(!fs.readFileSync(path.join(root, 'media', 'icon.png')).equals(fs.readFileSync(path.join(root, 'media', 'icon-previous.png'))), 'icon.png is the new logo');
 	});
 
+	test('the package carries a license and the listing metadata a marketplace shows', () => {
+		const manifest = extension().packageJSON;
+		const root = extension().extensionPath;
+		assert.strictEqual(manifest.license, 'MIT');
+		const text = fs.readFileSync(path.join(root, 'LICENSE'), 'utf8');
+		assert.match(text, /^MIT License\n/);
+		assert.ok(text.includes('Copyright (c)'), 'names a copyright holder');
+		assert.strictEqual(text, fs.readFileSync(path.join(root, '..', '..', 'LICENSE'), 'utf8'), 'the packaged license text matches the repository one');
+		assert.match(manifest.bugs.url, /^https:\/\/github\.com\/.+\/issues$/);
+		assert.match(manifest.homepage, /^https:\/\//);
+		assert.ok(Array.isArray(manifest.keywords) && manifest.keywords.length > 0, 'has keywords');
+		const ignore = fs.readFileSync(path.join(root, '.vscodeignore'), 'utf8').split('\n').map((l) => l.trim());
+		assert.ok(!ignore.some((pattern) => /^(LICENSE|\*\*\/LICENSE|\*\.?\*?)$/.test(pattern)), 'LICENSE must not be ignored');
+	});
+
 	test('the packaging ignore list does not leave the icons out of the .vsix', () => {
 		const ignore = fs.readFileSync(path.join(extension().extensionPath, '.vscodeignore'), 'utf8').split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
 		for (const file of ['media/mittr.svg', 'media/icon.png']) {

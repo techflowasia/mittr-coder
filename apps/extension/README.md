@@ -98,7 +98,13 @@ The **History** button next to New chat lists the saved conversations of this wo
 
 ## Installation
 
-The extension is distributed as a `.vsix` file.
+From the Visual Studio Code Marketplace: open the Extensions view, search for **Mittr Code**, and choose **Install**; or run:
+
+```sh
+code --install-extension techflow.mittr-coder
+```
+
+Editors that do not use that Marketplace (such as Antigravity IDE), and a specific version, install from a `.vsix` file, which is attached to every release.
 
 Install from a local file: download `mittr-coder-0.11.1.vsix` from the [v0.11.1 release](https://github.com/techflowasia/mittr-coder/releases/tag/v0.11.1), then run from the download folder:
 
@@ -166,3 +172,7 @@ Found a problem? Open an issue at [github.com/techflowasia/mittr-coder/issues](h
 ## Release Notes
 
 See [CHANGELOG.md](CHANGELOG.md) and the [Releases](https://github.com/techflowasia/mittr-coder/releases) page.
+
+## License
+
+[MIT](LICENSE)
