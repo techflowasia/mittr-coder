@@ -1,0 +1,40 @@
+name: Assign PR author
+
+# Assigns whoever opened a pull request, however it was opened (gh, the web, an app or an agent).
+# pull_request_target gives a token that can write to pull requests from forks too. It is safe here because the job
+# never checks out or runs the pull request's code: it only calls the GitHub API with values passed through env.
+on:
+  pull_request_target:
+    types: [opened, reopened]
+
+permissions:
+  pull-requests: write
+
+concurrency:
+  group: assign-pr-author-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  assign:
+    # Bots such as Dependabot cannot be assignees.
+    if: github.event.pull_request.user.type != 'Bot'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Add the author as an assignee
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: |
+          set -euo pipefail
+          # Adds the author and keeps any assignees already set. GitHub skips a user who cannot be assigned in this
+          # repository (for example a fork contributor without access), so the check below reports it instead of failing.
+          gh api --method POST "repos/$REPO/issues/$NUMBER/assignees" -f "assignees[]=$AUTHOR" > /dev/null
+          if gh api "repos/$REPO/issues/$NUMBER" --jq '.assignees[].login' | grep -qxF "$AUTHOR"; then
+            echo "Assigned #$NUMBER to $AUTHOR."
+          else
+            echo "::notice::$AUTHOR cannot be assigned in $REPO, so #$NUMBER was left as it is."
+          fi
