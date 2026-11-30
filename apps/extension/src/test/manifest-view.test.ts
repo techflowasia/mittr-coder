@@ -40,6 +40,15 @@ suite('Sidebar view in the manifest', () => {
 		assert.deepStrictEqual(pngSize(path.join(extension().extensionPath, icon)), [128, 128]);
 	});
 
+	test('the icon sources are kept out of the .vsix, and the icon in use is not the previous one', () => {
+		const root = extension().extensionPath;
+		const ignore = fs.readFileSync(path.join(root, '.vscodeignore'), 'utf8').split('\n').map((l) => l.trim());
+		for (const file of ['media/icon-previous.png', 'media/icon-source.jpg']) {
+			assert.ok(ignore.includes(file), `${file} must be ignored when packaging`);
+		}
+		assert.ok(!fs.readFileSync(path.join(root, 'media', 'icon.png')).equals(fs.readFileSync(path.join(root, 'media', 'icon-previous.png'))), 'icon.png is the new logo');
+	});
+
 	test('the packaging ignore list does not leave the icons out of the .vsix', () => {
 		const ignore = fs.readFileSync(path.join(extension().extensionPath, '.vscodeignore'), 'utf8').split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
 		for (const file of ['media/mittr.svg', 'media/icon.png']) {
