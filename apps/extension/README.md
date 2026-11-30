@@ -106,23 +106,23 @@ code --install-extension techflow.mittr-coder
 
 Editors that do not use that Marketplace (such as Antigravity IDE), and a specific version, install from a `.vsix` file, which is attached to every release.
 
-Install from a local file: download `mittr-coder-0.11.1.vsix` from the [v0.11.1 release](https://github.com/techflowasia/mittr-coder/releases/tag/v0.11.1), then run from the download folder:
+Install from a local file: download `mittr-coder-0.11.2.vsix` from the [v0.11.2 release](https://github.com/techflowasia/mittr-coder/releases/tag/v0.11.2), then run from the download folder:
 
 ```sh
-code --install-extension ./mittr-coder-0.11.1.vsix
+code --install-extension ./mittr-coder-0.11.2.vsix
 ```
 
 Alternatively, download the file directly from the GitHub release URL and install it:
 
 ```sh
-curl -fL -o mittr-coder-0.11.1.vsix https://github.com/techflowasia/mittr-coder/releases/download/v0.11.1/mittr-coder-0.11.1.vsix
-code --install-extension ./mittr-coder-0.11.1.vsix
+curl -fL -o mittr-coder-0.11.2.vsix https://github.com/techflowasia/mittr-coder/releases/download/v0.11.2/mittr-coder-0.11.2.vsix
+code --install-extension ./mittr-coder-0.11.2.vsix
 ```
 
 For VS Code Insiders, download the same VSIX using either method above, then install it with:
 
 ```sh
-code-insiders --install-extension ./mittr-coder-0.11.1.vsix
+code-insiders --install-extension ./mittr-coder-0.11.2.vsix
 ```
 
 You can also install a downloaded file in VS Code, VS Code Insiders, or Antigravity IDE via Extensions → `...` → **Install from VSIX...**. Reload the window (**Developer: Reload Window**) after installation. VS Code installs extensions for the current user/profile, not per project; there is no npm-style global VSIX installation. For remote development, install the extension in the appropriate remote environment. For Mittr sign-in on Antigravity IDE, ensure the Mittr server allowlists `antigravity://techflow.mittr-coder/auth/callback` (see [Sign in with Mittr](#sign-in-with-mittr)).
