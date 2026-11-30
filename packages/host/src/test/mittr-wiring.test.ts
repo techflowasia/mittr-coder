@@ -242,17 +242,78 @@ suite('Mittr in the chat', () => {
 		assert.deepStrictEqual(ctx.panel.last().transcript.map((item) => item.kind === 'message' ? item.message.content : ''), ['continue this chat']);
 	});
 
-	test('sign-in keeps the current conversation when no earlier saved conversation can be restored', async () => {
-		const store = new ConversationStore(new MemoryFiles());
-		const ctx = rig([{ text: 'current answer' }], false, 'mittr-fast', { store, enabled: () => true, trusted: () => true });
-		await ctx.controller.handle({ type: 'ready' });
-		await ctx.controller.handle({ type: 'send', text: 'current question' });
+	test('a new chat created during sign-in catalog load is not overwritten by the later restore', async () => {
+		const files = new MemoryFiles();
+		const saved: StoredConversation = { version: 1, id: 'saved-chat', createdAt: 1, updatedAt: 2, title: 'Saved chat', mode: 'code', history: [], transcript: [{ kind: 'message', message: { id: 'saved-user', role: 'user', content: 'old conversation' } }] };
+		const base = new ConversationStore(files);
+		await base.save(saved);
+		let release!: () => void;
+		let entered!: () => void;
+		const gate = new Promise<void>((resolve) => { release = resolve; });
+		const started = new Promise<void>((resolve) => { entered = resolve; });
+		let gateNextRead = false;
+		const store = new ConversationStore({
+			read: async (name, maxBytes) => {
+				if (gateNextRead && name === 'saved-chat.json') {
+					gateNextRead = false;
+					entered();
+					await gate;
+				}
+				return files.read(name, maxBytes);
+			},
+			writeAtomic: (name, text) => files.writeAtomic(name, text),
+			remove: (name) => files.remove(name),
+			list: () => files.list(),
+		});
+		const ctx = rig([], false, 'mittr-fast', { store, enabled: () => true, trusted: () => true });
 		ctx.server.reply('/auth/desktop/exchange', tokenReply(ctx.clock, { access: 'a', refresh: 'r' }));
 		ctx.server.reply('/desktop/catalog', { json: { models: [{ alias: 'mittr-fast', label: 'MITTR Fast' }] } });
+		await ctx.controller.handle({ type: 'ready' });
 		await ctx.controller.handle({ type: 'sign_in' });
-		await ctx.controller.completeSignIn('code');
-		assert.deepStrictEqual(ctx.panel.last().transcript.filter((item) => item.kind === 'message').map((item) => item.kind === 'message' ? item.message.content : ''), ['current question', 'current answer']);
+		gateNextRead = true;
+		const signingIn = ctx.controller.completeSignIn('code');
+		await started;
+		const startingNewChat = ctx.controller.handle({ type: 'new_chat' });
+		release();
+		await Promise.all([signingIn, startingNewChat]);
+		assert.ok(!ctx.panel.last().transcript.some((item) => item.kind === 'message' && item.message.content === 'old conversation'));
 	});
+
+	test('an explicit history open during sign-in restore is not overwritten when the store read finishes', async () => {
+		const files = new MemoryFiles();
+		const base = new ConversationStore(files);
+		for (const [id, content, updatedAt] of [['latest', 'latest conversation', 2], ['chosen', 'explicitly chosen conversation', 1]] as const) {
+			await base.save({ version: 1, id, createdAt: updatedAt, updatedAt, title: id, mode: 'code', history: [], transcript: [{ kind: 'message', message: { id: `u-${id}`, role: 'user', content } }] });
+		}
+		let release!: () => void;
+		let entered!: () => void;
+		let gateNextRead = false;
+		const gate = new Promise<void>((resolve) => { release = resolve; });
+		const started = new Promise<void>((resolve) => { entered = resolve; });
+		const store = new ConversationStore({
+			read: async (name, maxBytes) => {
+				if (gateNextRead && name === 'latest.json') { gateNextRead = false; entered(); await gate; }
+				return files.read(name, maxBytes);
+			},
+			writeAtomic: (name, text) => files.writeAtomic(name, text),
+			remove: (name) => files.remove(name),
+			list: () => files.list(),
+		});
+		const ctx = rig([], false, 'mittr-fast', { store, enabled: () => true, trusted: () => true });
+		ctx.server.reply('/auth/desktop/exchange', tokenReply(ctx.clock, { access: 'a', refresh: 'r' }));
+		ctx.server.reply('/desktop/catalog', { json: { models: [{ alias: 'mittr-fast', label: 'MITTR Fast' }] } });
+		await ctx.controller.handle({ type: 'ready' });
+		await ctx.controller.handle({ type: 'sign_in' });
+		gateNextRead = true;
+		const signingIn = ctx.controller.completeSignIn('code');
+		await started;
+		const opening = ctx.controller.handle({ type: 'history_open', id: 'chosen' });
+		release();
+		await Promise.all([signingIn, opening]);
+		assert.ok(ctx.panel.last().transcript.some((item) => item.kind === 'message' && item.message.content === 'explicitly chosen conversation'));
+		assert.ok(!ctx.panel.last().transcript.some((item) => item.kind === 'message' && item.message.content === 'latest conversation'));
+	});
+
 
 	test('signed-out reload clears a configured Mittr model, then sign-in selects the first catalog model', async () => {
 		const ctx = rig([], false, 'other-provider-model');

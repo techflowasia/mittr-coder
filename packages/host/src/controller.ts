@@ -174,6 +174,8 @@ export class ChatController {
 	private turnFailure: ProviderError | undefined;
 	/** Shared startup recovery promise; resolves before the first webview snapshot. */
 	private readonly initialization: Promise<void>;
+	/** Invalidates an in-flight automatic restore when an explicit user navigation takes over. */
+	private conversationGeneration = 0;
 
 	constructor(private readonly deps: ControllerDeps) {
 		this.newId = deps.newId ?? defaultIdGenerator;
@@ -257,6 +259,7 @@ export class ChatController {
 				this.interactions.respond(message);
 				return;
 			case 'new_chat':
+				this.conversationGeneration++;
 				await this.newChat();
 				return;
 			case 'set_model':
@@ -289,6 +292,7 @@ export class ChatController {
 				await this.pushState();
 				return;
 			case 'history_open':
+				this.conversationGeneration++;
 				await this.openConversation(message.id);
 				return;
 			case 'history_delete':
@@ -603,9 +607,13 @@ export class ChatController {
 					this.transcript.push({ kind: 'notice', id: this.newId(), text: NO_MODELS_NOTICE });
 				}
 			}
+			const restoreGeneration = this.conversationGeneration;
+			const restoreEnabled = this.savingOn();
 			await this.restoreLatestConversation(() => {
-				this.hydrateConversation(currentBeforeSignIn);
-			});
+				if (this.conversationGeneration === restoreGeneration) {
+					this.hydrateConversation(currentBeforeSignIn);
+				}
+			}, restoreEnabled ? new Set() : new Set([currentBeforeSignIn.id]), () => this.conversationGeneration === restoreGeneration);
 		} else if (outcome.kind === 'expired' || outcome.kind === 'failed') {
 			this.transcript.push({ kind: 'error', id: this.newId(), text: outcome.message });
 		}
@@ -1130,7 +1138,7 @@ export class ChatController {
 		this.historyError = undefined;
 	}
 
-	private async restoreLatestConversation(onEmpty?: () => void, excludeIds: ReadonlySet<string> = new Set()): Promise<void> {
+	private async restoreLatestConversation(onEmpty?: () => void, excludeIds: ReadonlySet<string> = new Set(), canApply: () => boolean = () => true): Promise<void> {
 		const h = this.deps.history;
 		if (!h || !this.savingOn() || this.disposed) {
 			return;
@@ -1138,7 +1146,9 @@ export class ChatController {
 		try {
 			const summaries = await h.store.list();
 			if (summaries.length === 0) {
-				onEmpty?.();
+				if (canApply()) {
+					onEmpty?.();
+				}
 				return;
 			}
 			let restored = false;
@@ -1148,12 +1158,15 @@ export class ChatController {
 				}
 				const loaded = await h.store.load(summary.id);
 				if (loaded.ok) {
+					if (!canApply()) {
+						return;
+					}
 					this.hydrateConversation(loaded.value);
 					restored = true;
 					break;
 				}
 			}
-			if (!restored) {
+			if (!restored && canApply()) {
 				onEmpty?.();
 			}
 		} catch (error) {
