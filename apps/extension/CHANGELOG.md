@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [0.11.3] - 2026-11-30
+
+The extension now publishes under the `techflowasia` publisher.
+
+### Changed
+
+- The extension id is now `techflowasia.mittr-coder` (it was `techflow.mittr-coder`). VS Code treats it as a different extension, so it does not update an earlier install: uninstall `techflow.mittr-coder` after installing this one.
+- The sign-in return address is now `<editor scheme>://techflowasia.mittr-coder/auth/callback`. The Mittr server must allow it in `DESKTOP_REDIRECT_URIS`, or sign-in fails with `400 desktop_redirect_not_allowed`.
+
 ## [0.11.2] - 2026-11-30
 
 The extension is now ready for a public listing.
