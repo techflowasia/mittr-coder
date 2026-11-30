@@ -6,6 +6,21 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-11-30
+
+The chat picks up where you left off.
+
+### Added
+
+- **The latest chat comes back.** After you reload the window or sign in to Mittr, the chat view opens the conversation you worked on most recently in that workspace instead of an empty chat. This needs saving of conversations to be on (`mittrCoder.history.enabled`) and the workspace to be trusted.
+- If the saved conversation cannot be read, the next most recent one is opened; with nothing saved the chat starts empty, and nothing is written to disk just to look for history.
+- Signing in keeps what you are working on: the open conversation is saved first, and it stays open if it is already the latest, if it could not be saved, or if nothing else can be restored. A **New chat** or a conversation you open from the history while this happens is never replaced.
+- An ordinary session refresh (for example another window signing in or out) never swaps the conversation you have open.
+
+### Changed
+
+- The `mittr` command and `mittr serve` are unchanged: each run still starts with an empty conversation, so a one-shot `mittr -p` never sends an earlier conversation to the model. Open an earlier one on purpose with `/history` and `/open`.
+
 ## [0.10.2] - 2026-11-29
 
 Open chats now follow Mittr session changes across editor windows.

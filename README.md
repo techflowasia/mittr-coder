@@ -19,23 +19,23 @@ See [docs/architecture.md](docs/architecture.md) for the design and phased plan.
 
 ## Installing the VS Code extension
 
-Install the [v0.10.2 release](https://github.com/techflowasia/mittr-coder/releases/tag/v0.10.2) from a downloaded local VSIX file:
+Install the [v0.11.0 release](https://github.com/techflowasia/mittr-coder/releases/tag/v0.11.0) from a downloaded local VSIX file:
 
 ```sh
-code --install-extension ./mittr-coder-0.10.2.vsix
+code --install-extension ./mittr-coder-0.11.0.vsix
 ```
 
 Or download it from GitHub and install it:
 
 ```sh
-curl -fL -o mittr-coder-0.10.2.vsix https://github.com/techflowasia/mittr-coder/releases/download/v0.10.2/mittr-coder-0.10.2.vsix
-code --install-extension ./mittr-coder-0.10.2.vsix
+curl -fL -o mittr-coder-0.11.0.vsix https://github.com/techflowasia/mittr-coder/releases/download/v0.11.0/mittr-coder-0.11.0.vsix
+code --install-extension ./mittr-coder-0.11.0.vsix
 ```
 
 For VS Code Insiders, download the same VSIX using either method above, then install it with:
 
 ```sh
-code-insiders --install-extension ./mittr-coder-0.10.2.vsix
+code-insiders --install-extension ./mittr-coder-0.11.0.vsix
 ```
 
 For Antigravity IDE, download the VSIX file and install it via **Extensions** → `...` → **Install from VSIX...**, then reload the window (**Developer: Reload Window**). If you sign in with a Mittr account on Antigravity IDE, the Mittr server must allowlist `antigravity://techflow.mittr-coder/auth/callback` in `DESKTOP_REDIRECT_URIS` (see [docs/architecture.md](docs/architecture.md#10-request-for-the-mittr-team-sign-in-from-the-editor) and [docs/handover/001-antigravity-infra-action-plan.html](docs/handover/001-antigravity-infra-action-plan.html)).
@@ -76,18 +76,18 @@ Settings are read from `~/.config/mittr/config.json` (the CLI never writes it, a
 
 The `mittr` CLI requires Node.js 22 or newer on macOS or Linux. On Windows, install and run it inside WSL (see [Windows](#windows)). It is not published to a registry.
 
-1. Download the CLI tarball (`mittr-0.10.2.tgz`) from the [v0.10.2 release](https://github.com/techflowasia/mittr-coder/releases/tag/v0.10.2).
+1. Download the CLI tarball (`mittr-0.11.0.tgz`) from the [v0.11.0 release](https://github.com/techflowasia/mittr-coder/releases/tag/v0.11.0).
 2. In a terminal, change to the folder containing the downloaded file and install it:
 
    ```sh
-   npm install -g ./mittr-0.10.2.tgz
+   npm install -g ./mittr-0.11.0.tgz
    mittr --version
    ```
 
 Alternatively, install the tarball directly from the GitHub release URL:
 
 ```sh
-npm install -g https://github.com/techflowasia/mittr-coder/releases/download/v0.10.2/mittr-0.10.2.tgz
+npm install -g https://github.com/techflowasia/mittr-coder/releases/download/v0.11.0/mittr-0.11.0.tgz
 mittr --version
 ```
 
