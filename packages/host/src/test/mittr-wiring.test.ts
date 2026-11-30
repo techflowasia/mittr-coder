@@ -8,11 +8,12 @@ import { MittrCatalog, MODEL_WITHDRAWN_CODE } from '../mittr-catalog';
 import { CUT_OFF_NOTICE, NO_MODELS_NOTICE } from '../mittr-messages';
 import { MITTR_SIGN_IN_REQUIRED } from '../mittr-session';
 import { resolveProvider, type ResolvedProvider } from '../provider-factory';
-import { FakeEditor, FakePanel, FakePrompt, FakeSecrets, FakeSetup, FakeSettings } from './fakes';
+import { FakeEditor, FakePanel, FakePrompt, FakeSecrets, FakeSetup, FakeSettings, MemoryFiles } from './fakes';
+import { ConversationStore, type StoredConversation } from '../history-store';
 import { makeSession, storeSession, tokenReply } from './mittr-server';
 
 /** A controller wired to a Mittr session with fakes. `steps` is what the fake provider does when a turn runs. */
-function rig(script: FakeStep[] | FakeStep[][] = [{ text: 'ok' }], signedIn = true, model = 'mittr-fast') {
+function rig(script: FakeStep[] | FakeStep[][] = [{ text: 'ok' }], signedIn = true, model = 'mittr-fast', history?: { store: ConversationStore; enabled: () => boolean; trusted: () => boolean }) {
 	// A list of lists answers the first turn with the first list, the second turn with the second, and so on.
 	const perTurn: FakeStep[][] = Array.isArray(script[0]) ? (script as FakeStep[][]) : [script as FakeStep[]];
 	let turn = 0;
@@ -34,6 +35,7 @@ function rig(script: FakeStep[] | FakeStep[][] = [{ text: 'ok' }], signedIn = tr
 		setup: new FakeSetup(),
 		newId: () => `id${++n}`,
 		mittr: { session: ctx.session, catalog, environment: () => ctx.state.environment },
+		...(history ? { history } : {}),
 		resolveProvider: async (provider, model, deps): Promise<ResolvedProvider> => {
 			resolved.push({ provider, model, hadSession: deps.mittr !== undefined });
 			const real = await resolveProvider(provider, model, { ...deps, fetch: ctx.server.fetch });
@@ -224,6 +226,32 @@ suite('Mittr in the chat', () => {
 			assert.strictEqual(ctx.panel.last().model, expected);
 			assert.strictEqual(ctx.settings.get('model'), configured);
 		}
+	});
+
+	test('successful sign-in restores the latest saved conversation', async () => {
+		const files = new MemoryFiles();
+		const store = new ConversationStore(files);
+		const saved: StoredConversation = { version: 1, id: 'saved-chat', createdAt: 1, updatedAt: 2, title: 'Saved chat', mode: 'code', history: [], transcript: [{ kind: 'message', message: { id: 'saved-user', role: 'user', content: 'continue this chat' } }] };
+		await store.save(saved);
+		const ctx = rig([], false, 'mittr-fast', { store, enabled: () => true, trusted: () => true });
+		ctx.server.reply('/auth/desktop/exchange', tokenReply(ctx.clock, { access: 'a', refresh: 'r' }));
+		ctx.server.reply('/desktop/catalog', { json: { models: [{ alias: 'mittr-fast', label: 'MITTR Fast' }] } });
+		await ctx.controller.handle({ type: 'ready' });
+		await ctx.controller.handle({ type: 'sign_in' });
+		await ctx.controller.completeSignIn('code');
+		assert.deepStrictEqual(ctx.panel.last().transcript.map((item) => item.kind === 'message' ? item.message.content : ''), ['continue this chat']);
+	});
+
+	test('sign-in keeps the current conversation when no earlier saved conversation can be restored', async () => {
+		const store = new ConversationStore(new MemoryFiles());
+		const ctx = rig([{ text: 'current answer' }], false, 'mittr-fast', { store, enabled: () => true, trusted: () => true });
+		await ctx.controller.handle({ type: 'ready' });
+		await ctx.controller.handle({ type: 'send', text: 'current question' });
+		ctx.server.reply('/auth/desktop/exchange', tokenReply(ctx.clock, { access: 'a', refresh: 'r' }));
+		ctx.server.reply('/desktop/catalog', { json: { models: [{ alias: 'mittr-fast', label: 'MITTR Fast' }] } });
+		await ctx.controller.handle({ type: 'sign_in' });
+		await ctx.controller.completeSignIn('code');
+		assert.deepStrictEqual(ctx.panel.last().transcript.filter((item) => item.kind === 'message').map((item) => item.kind === 'message' ? item.message.content : ''), ['current question', 'current answer']);
 	});
 
 	test('signed-out reload clears a configured Mittr model, then sign-in selects the first catalog model', async () => {
