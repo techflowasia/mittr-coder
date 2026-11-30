@@ -12,3 +12,6 @@ vsc-extension-quickstart.md
 **/*.map
 **/*.ts
 **/.vscode-test.*
+# Keep the icon sources out of the package: only media/icon.png and media/mittr.svg are used.
+media/icon-previous.png
+media/icon-source.jpg
