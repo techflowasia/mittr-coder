@@ -3,7 +3,7 @@ import type { MittrCatalog } from './mittr-catalog';
 import { CUT_OFF_NOTICE, EDITOR_ONLY_NOTICE, NO_MODELS_NOTICE, describeGatewayFailure } from './mittr-messages';
 import type { MittrSession, SignInOutcome } from './mittr-session';
 import type { MittrEnvironment } from './mittr-environment';
-import { ConversationStore, prepareForSave } from './history-store';
+import { ConversationStore, prepareForSave, type StoredConversation } from './history-store';
 import { MAX_MENTIONS, attachMentions, checkMention, rankPaths } from './mentions';
 import { attachSkill, composeSkill, listSkills } from './skills';
 import { createLoadSkillTool } from './skills-tool';
@@ -172,6 +172,10 @@ export class ChatController {
 	private historyError: string | undefined;
 	/** The last provider error of the turn in progress, kept with its code (the loop passes on only its text). */
 	private turnFailure: ProviderError | undefined;
+	/** Shared startup recovery promise; resolves before the first webview snapshot. */
+	private readonly initialization: Promise<void>;
+	/** Invalidates an in-flight automatic restore when an explicit user navigation takes over. */
+	private conversationGeneration = 0;
 
 	constructor(private readonly deps: ControllerDeps) {
 		this.newId = deps.newId ?? defaultIdGenerator;
@@ -210,10 +214,15 @@ export class ChatController {
 		if (this.model && this.provider !== 'mittr') {
 			this.recentModels.push(this.model);
 		}
+		this.initialization = this.restoreLatestConversation();
 	}
 
 	/** Handles one raw message from the UI. Anything that is not a valid message is ignored. */
 	async handle(raw: unknown): Promise<void> {
+		if (this.disposed) {
+			return;
+		}
+		await this.initialization;
 		if (this.disposed) {
 			return;
 		}
@@ -250,6 +259,7 @@ export class ChatController {
 				this.interactions.respond(message);
 				return;
 			case 'new_chat':
+				this.conversationGeneration++;
 				await this.newChat();
 				return;
 			case 'set_model':
@@ -282,6 +292,7 @@ export class ChatController {
 				await this.pushState();
 				return;
 			case 'history_open':
+				this.conversationGeneration++;
 				await this.openConversation(message.id);
 				return;
 			case 'history_delete':
@@ -571,17 +582,29 @@ export class ChatController {
 		if (!mittr || this.disposed) {
 			return { kind: 'ignored' };
 		}
+		await this.initialization;
 		const outcome = await mittr.session.completeSignIn(code);
 		if (outcome.kind === 'signed_in') {
+			await this.turn;
+			// The open conversation is saved first; it is then either the latest one (and stays open) or replaced by it.
+			await this.saveConversation();
+			const restoreGeneration = this.conversationGeneration;
+			const currentId = this.conversationId;
+			// A conversation that could not be saved is never replaced, so nothing unsaved is lost.
+			const unsaved = this.dirty && this.transcript.some((item) => item.kind === 'message');
 			this.setupIssue = this.setupIssue?.kind === 'not_signed_in' ? undefined : this.setupIssue;
 			this.configuredMittrModel = this.provider === 'mittr' && this.model !== '';
 			mittr.catalog.clear();
 			const loaded = await mittr.catalog.load();
 			if (loaded.ok) {
 				this.reconcileConfiguredMittrModel(loaded.models);
-				if (loaded.models.length === 0) {
-					this.transcript.push({ kind: 'notice', id: this.newId(), text: NO_MODELS_NOTICE });
-				}
+			}
+			if (!unsaved) {
+				await this.restoreLatestConversation({ keepId: currentId, canApply: () => this.conversationGeneration === restoreGeneration });
+			}
+			// Added after the restore so the notice is shown in whichever conversation ends up open.
+			if (loaded.ok && loaded.models.length === 0) {
+				this.transcript.push({ kind: 'notice', id: this.newId(), text: NO_MODELS_NOTICE });
 			}
 		} else if (outcome.kind === 'expired' || outcome.kind === 'failed') {
 			this.transcript.push({ kind: 'error', id: this.newId(), text: outcome.message });
@@ -1083,20 +1106,56 @@ export class ChatController {
 		}
 		// The one that is open is saved first, so nothing is lost by switching.
 		await this.saveConversation();
-		this.history = loaded.value.history;
-		this.transcript = loaded.value.transcript.map((item) =>
+		this.hydrateConversation(loaded.value);
+		this.historyOpen = false;
+		this.historyError = undefined;
+		await this.pushState();
+	}
+
+	private hydrateConversation(conversation: StoredConversation): void {
+		this.history = conversation.history;
+		this.transcript = conversation.transcript.map((item) =>
 			item.kind === 'tool' && (item.state === 'running' || item.state === 'waiting') ? { ...item, state: 'cancelled' as const } : item
 		);
-		this.conversationId = loaded.value.id;
-		this.createdAt = loaded.value.createdAt;
-		this.title = loaded.value.title;
-		this.mode = loaded.value.mode ?? 'code';
+		this.conversationId = conversation.id;
+		this.createdAt = conversation.createdAt;
+		this.title = conversation.title;
+		this.mode = conversation.mode ?? 'code';
 		this.clearCheckpoints();
 		this.secretCalls = new Set();
 		this.dirty = false;
 		this.historyOpen = false;
 		this.historyError = undefined;
-		await this.pushState();
+	}
+
+	/**
+	 * Opens the newest saved conversation that loads. When nothing can be restored the open conversation is left as it
+	 * is. `keepId` is the conversation already open: if it is the newest, it stays open untouched (checkpoints, secret
+	 * markers and all). `canApply` is checked last, so a New chat or an explicit open made meanwhile wins.
+	 */
+	private async restoreLatestConversation(options: { keepId?: string; canApply?: () => boolean } = {}): Promise<void> {
+		const h = this.deps.history;
+		const canApply = options.canApply ?? (() => true);
+		if (!h || !this.savingOn() || this.disposed) {
+			return;
+		}
+		try {
+			const summaries = await h.store.list();
+			for (const summary of summaries) {
+				if (summary.id === options.keepId) {
+					return;
+				}
+				const loaded = await h.store.load(summary.id);
+				if (loaded.ok) {
+					if (canApply() && !this.disposed) {
+						this.hydrateConversation(loaded.value);
+					}
+					return;
+				}
+			}
+		} catch (error) {
+			this.deps.log?.info(`Could not restore the latest conversation: ${error instanceof Error ? error.message : String(error)}`);
+		}
 	}
 
 	private async deleteConversation(id: string): Promise<void> {

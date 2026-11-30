@@ -396,6 +396,10 @@ export class ConversationStore {
 	}
 
 	private async readIndex(): Promise<ConversationSummary[]> {
+		const names = await this.files.list();
+		if (!names.includes(INDEX) && !names.some((name) => name.endsWith('.json') && isValidConversationId(name.slice(0, -5)))) {
+			return [];
+		}
 		const raw = await this.files.read(INDEX, MAX_FILE_BYTES);
 		if (raw !== undefined) {
 			try {

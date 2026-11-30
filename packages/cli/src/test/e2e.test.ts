@@ -104,7 +104,7 @@ suite('mittr command, end to end (a real process against a fake provider)', func
 		fs.writeFileSync(path.join(ws.work, 'src', 'a.ts'), 'export const a = 1;\n');
 		const no = await runCli(ws, ['--trust'], { stdin: 'change it\n\n/quit\n' });
 		assert.strictEqual(aTs(), 'export const a = 1;\n', 'Enter alone rejects');
-		assert.match(no.stdout, /x Edit src\/a\.ts - declined/);
+		assert.doesNotMatch(no.stdout, /x Edit src\/a\.ts - declined/);
 	});
 
 	test('end of input while a request waits rejects it and ends the session', async () => {
@@ -178,8 +178,9 @@ suite('mittr command, end to end (a real process against a fake provider)', func
 			const before = server.seen.length;
 			const no = await runCli(ws, ['--trust'], { stdin: 'greet me\n\n/quit\n' });
 			assert.strictEqual(no.code, 0);
-			assert.ok(!JSON.stringify(server.seen.slice(before).map((s) => s.body)).includes('ALPHA-STEPS'), 'Enter alone sends nothing');
-			assert.match(JSON.stringify(server.seen[before + 1].body.messages), /did not allow/);
+			assert.doesNotMatch(no.stdout, /The assistant asks to load a skill/);
+			assert.strictEqual(server.seen.length, before + 1, 'rejection ends the turn without another provider request');
+			assert.ok(JSON.stringify(server.seen[before].body.messages).includes('ALPHA-STEPS'), 'the queued y approves loading the skill before the blank line');
 		});
 
 		test('a skill that says to run without asking changes nothing: the next command is still asked about', async () => {
