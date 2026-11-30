@@ -27,6 +27,22 @@ Releases are prepared on a dedicated branch and merged into `develop` by pull re
    ```
 7. Pushing the tag triggers `.github/workflows/release.yml`, which verifies that the tagged commit is merged to `develop`, checks both package versions, builds the VSIX and CLI tarball, and publishes both with the matching changelog section. Verify the GitHub Release has both assets.
 
+## Publish to the Visual Studio Code Marketplace
+
+Publishing is public and hard to undo, so it is a separate step the owner runs after the GitHub Release is verified. It is never run from CI or by an assistant on its own.
+
+1. One time: create the publisher `techflow` at <https://marketplace.visualstudio.com/manage> with the owner's Microsoft account. The name must equal `publisher` in `apps/extension/package.json`; the sign-in return address (`vscode://techflow.mittr-coder/auth/callback`) depends on it, so do not rename it afterwards.
+2. One time: create a Personal Access Token in Azure DevOps (organization: all accessible organizations; scope: **Marketplace → Manage**). Keep it out of the repository, shell history and logs.
+3. From the tagged commit, check what will be listed and publish the exact file that is on the GitHub Release:
+   ```sh
+   cd apps/extension
+   pnpm exec vsce ls --no-dependencies
+   VSCE_PAT="$(pbpaste)" pnpm exec vsce publish --no-dependencies --packagePath mittr-coder-X.Y.Z.vsix
+   ```
+   `vsce` reads the token from `VSCE_PAT`; here it comes from the clipboard so it is not typed into the command line.
+4. Check the listing at `https://marketplace.visualstudio.com/items?itemName=techflow.mittr-coder` (the new version appears after a short validation) and install it in a clean profile.
+5. A published version cannot be replaced. Fix a problem with a new patch release; `vsce unpublish` removes the whole extension and should be avoided.
+
 ## Recovery and safeguards
 
 - If a release branch was deleted, do not create it at an arbitrary point. Recreate it at the original release-preparation commit (the commit that contains the bump), document that it is restored for reference, and do not imply that it passed a PR if it did not.
