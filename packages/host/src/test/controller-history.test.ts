@@ -212,7 +212,7 @@ suite('ChatController history: the list and restoring', () => {
 			editor: new FakeEditor(), setup: new FakeSetup(),
 			newId: () => 'restored', now: () => 999_000,
 			tools: new ToolRegistry(createReadTools(new FakeFileSystem({ files: {} }))), systemPrompt: TOOL_SYSTEM_PROMPT,
-			history: { store: original.store, enabled: () => true, trusted: () => true },
+			history: { store: original.store, enabled: () => true, trusted: () => true, restoreLatest: true },
 			resolveProvider: async (): Promise<ResolvedProvider> => ({ ok: true, provider: original.shared, apiKey: 'sk-test-1' }),
 		});
 		await controller.handle({ type: 'ready' });

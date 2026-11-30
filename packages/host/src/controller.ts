@@ -71,9 +71,11 @@ export interface ControllerDeps {
 	autoApprove?: { settings: () => AutoApproveSettings; trusted: () => boolean };
 	/**
 	 * Saving conversations. Nothing is saved or listed unless a store exists, the setting is on, and the workspace is
-	 * trusted; each is asked at the moment it matters, so a change takes effect at once.
+	 * trusted; each is asked at the moment it matters, so a change takes effect at once. `restoreLatest` opens the newest
+	 * saved conversation when the controller starts and after a sign-in; a host turns it on only where a chat is
+	 * expected to continue (the editor's chat view), so a command-line run starts fresh.
 	 */
-	history?: { store: ConversationStore; enabled: () => boolean; trusted: () => boolean };
+	history?: { store: ConversationStore; enabled: () => boolean; trusted: () => boolean; restoreLatest?: boolean };
 	/**
 	 * Files the user can mention with @. `files` lists the workspace for the picker; `fs` is the same file system the
 	 * read tools use, so a mentioned file is read the way a tool would read it. Without it nothing can be mentioned.
@@ -1136,7 +1138,7 @@ export class ChatController {
 	private async restoreLatestConversation(options: { keepId?: string; canApply?: () => boolean } = {}): Promise<void> {
 		const h = this.deps.history;
 		const canApply = options.canApply ?? (() => true);
-		if (!h || !this.savingOn() || this.disposed) {
+		if (!h || h.restoreLatest !== true || !this.savingOn() || this.disposed) {
 			return;
 		}
 		try {

@@ -46,6 +46,22 @@ suite('mittr command, end to end (a real process against a fake provider)', func
 		assert.match(JSON.stringify(server.seen[0].body.messages), /say hello/);
 	});
 
+	test('a trusted folder with saved history still starts each run fresh: no earlier conversation is sent', async () => {
+		const first = await runCli(ws, ['-p', 'FIRST-RUN-ALPHA', '--trust']);
+		assert.strictEqual(first.code, 0);
+		const second = await runCli(ws, ['-p', 'SECOND-RUN-BETA', '--trust']);
+		assert.strictEqual(second.code, 0);
+		// The earlier runs were saved, so starting fresh is a choice, not missing history.
+		const saved = (dir: string): string => fs.readdirSync(dir, { recursive: true, encoding: 'utf8' }).filter((name) => name.endsWith('.json')).map((name) => fs.readFileSync(path.join(dir, name), 'utf8')).join('\n');
+		assert.match(saved(ws.state), /FIRST-RUN-ALPHA/, 'the first run is in saved history');
+		const interactive = await runCli(ws, ['--trust'], { stdin: 'THIRD-RUN-GAMMA\n/quit\n' });
+		assert.strictEqual(interactive.code, 0);
+		assert.strictEqual(server.seen.length, 3);
+		assert.doesNotMatch(JSON.stringify(server.seen[1].body.messages), /FIRST-RUN-ALPHA/, 'a one-shot run does not carry the previous run');
+		assert.doesNotMatch(JSON.stringify(server.seen[2].body.messages), /FIRST-RUN-ALPHA|SECOND-RUN-BETA/, 'an interactive run does not carry earlier runs');
+		assert.doesNotMatch(interactive.stdout, /FIRST-RUN-ALPHA|SECOND-RUN-BETA/, 'nothing earlier is printed');
+	});
+
 	test('one shot: tool lines and notices go to standard error, never to standard output', async () => {
 		scenario = (request) => (hasToolResult(request) ? { text: ['It exports a.'] } : { tool: { name: 'read_file', args: { path: 'src/a.ts' } } });
 		const run = await runCli(ws, ['-p', 'read it', '--trust']);
@@ -104,7 +120,7 @@ suite('mittr command, end to end (a real process against a fake provider)', func
 		fs.writeFileSync(path.join(ws.work, 'src', 'a.ts'), 'export const a = 1;\n');
 		const no = await runCli(ws, ['--trust'], { stdin: 'change it\n\n/quit\n' });
 		assert.strictEqual(aTs(), 'export const a = 1;\n', 'Enter alone rejects');
-		assert.doesNotMatch(no.stdout, /x Edit src\/a\.ts - declined/);
+		assert.match(no.stdout, /x Edit src\/a\.ts - declined/);
 	});
 
 	test('end of input while a request waits rejects it and ends the session', async () => {
@@ -178,9 +194,8 @@ suite('mittr command, end to end (a real process against a fake provider)', func
 			const before = server.seen.length;
 			const no = await runCli(ws, ['--trust'], { stdin: 'greet me\n\n/quit\n' });
 			assert.strictEqual(no.code, 0);
-			assert.doesNotMatch(no.stdout, /The assistant asks to load a skill/);
-			assert.strictEqual(server.seen.length, before + 1, 'rejection ends the turn without another provider request');
-			assert.ok(JSON.stringify(server.seen[before].body.messages).includes('ALPHA-STEPS'), 'the queued y approves loading the skill before the blank line');
+			assert.ok(!JSON.stringify(server.seen.slice(before).map((s) => s.body)).includes('ALPHA-STEPS'), 'Enter alone sends nothing');
+			assert.match(JSON.stringify(server.seen[before + 1].body.messages), /did not allow/);
 		});
 
 		test('a skill that says to run without asking changes nothing: the next command is still asked about', async () => {
