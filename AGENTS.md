@@ -30,4 +30,4 @@ Do not combine the spec and implementation phases on one branch when this spec-f
 
 ## Opening a pull request
 
-Assign every pull request to the GitHub account signed in to the local `gh` CLI. Pass `--assignee @me` to `gh pr create`; `@me` resolves to that account, so no username is written into the repository. For a pull request that is already open, run `gh pr edit <number> --add-assignee @me`. The `Assign PR author` workflow (`.github/workflows/assign-pr-author.yml`) also assigns the author of every pull request, however it is opened; keep passing `--assignee @me` so the assignment does not depend on GitHub Actions running.
+Assign every pull request to the GitHub account signed in to the local `gh` CLI. Pass `--assignee @me` to `gh pr create`; `@me` resolves to that account, so no username is written into the repository. For a pull request that is already open, run `gh pr edit <number> --add-assignee @me`.
