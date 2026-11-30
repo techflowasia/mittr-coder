@@ -6,6 +6,19 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [0.11.2] - 2026-11-30
+
+The extension is now ready for a public listing.
+
+### Added
+
+- The extension is released under the MIT license. The license text is included in the package (`LICENSE.txt`), and the manifest declares it.
+- The extension's listing now has links to report a problem and to the project page, and search keywords.
+
+### Changed
+
+- The Installation section of the README starts with installing from the Visual Studio Code Marketplace (search for "Mittr Code" or install `techflow.mittr-coder`). Installing from a `.vsix` file stays for other editors and for a specific version.
+
 ## [0.11.1] - 2026-11-30
 
 A new look for the extension in the Extensions list.
