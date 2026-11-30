@@ -27,3 +27,7 @@ When a user wants a specification reviewed before implementation, use `openspec-
 - Submit implementation as a separate PR. Verify and archive the OpenSpec change only after implementation is merged, following repository OpenSpec workflow.
 
 Do not combine the spec and implementation phases on one branch when this spec-first process is requested.
+
+## Opening a pull request
+
+Assign every pull request to the GitHub account signed in to the local `gh` CLI. Pass `--assignee @me` to `gh pr create`; `@me` resolves to that account, so no username is written into the repository. For a pull request that is already open, run `gh pr edit <number> --add-assignee @me`.
