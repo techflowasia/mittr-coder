@@ -31,7 +31,7 @@ Releases are prepared on a dedicated branch and merged into `develop` by pull re
 
 Publishing is public and hard to undo, so it is a separate step the owner runs after the GitHub Release is verified. It is never run from CI or by an assistant on its own.
 
-1. One time: create the publisher `techflow` at <https://marketplace.visualstudio.com/manage> with the owner's Microsoft account. The name must equal `publisher` in `apps/extension/package.json`; the sign-in return address (`vscode://techflow.mittr-coder/auth/callback`) depends on it, so do not rename it afterwards.
+1. One time: create the publisher `techflowasia` at <https://marketplace.visualstudio.com/manage> with the owner's Microsoft account. The name must equal `publisher` in `apps/extension/package.json`; the sign-in return address (`vscode://techflowasia.mittr-coder/auth/callback`) depends on it, so do not rename it afterwards.
 2. One time: create a Personal Access Token in Azure DevOps (organization: all accessible organizations; scope: **Marketplace → Manage**). Keep it out of the repository, shell history and logs.
 3. From the tagged commit, check what will be listed and publish the exact file that is on the GitHub Release:
    ```sh
@@ -40,7 +40,7 @@ Publishing is public and hard to undo, so it is a separate step the owner runs a
    VSCE_PAT="$(pbpaste)" pnpm exec vsce publish --no-dependencies --packagePath mittr-coder-X.Y.Z.vsix
    ```
    `vsce` reads the token from `VSCE_PAT`; here it comes from the clipboard so it is not typed into the command line.
-4. Check the listing at `https://marketplace.visualstudio.com/items?itemName=techflow.mittr-coder` (the new version appears after a short validation) and install it in a clean profile.
+4. Check the listing at `https://marketplace.visualstudio.com/items?itemName=techflowasia.mittr-coder` (the new version appears after a short validation) and install it in a clean profile.
 5. A published version cannot be replaced. Fix a problem with a new patch release; `vsce unpublish` removes the whole extension and should be avoided.
 
 ## Recovery and safeguards

@@ -12,10 +12,10 @@ suite('Mittr sign-in in the editor', function () {
 	const manifest = () => extension().packageJSON;
 
 	test('the manifest has a publisher and the redirect address is built from it', () => {
-		assert.strictEqual(manifest().publisher, 'techflow');
-		assert.strictEqual(redirectUriFor('vscode', 'techflow.mittr-coder'), 'vscode://techflow.mittr-coder/auth/callback');
-		assert.strictEqual(redirectUriFor('vscode-insiders', 'Techflow.Mittr-Coder'), 'vscode-insiders://techflow.mittr-coder/auth/callback');
-		assert.strictEqual(redirectUriFor('antigravity', 'techflow.mittr-coder'), 'antigravity://techflow.mittr-coder/auth/callback');
+		assert.strictEqual(manifest().publisher, 'techflowasia');
+		assert.strictEqual(redirectUriFor('vscode', 'techflowasia.mittr-coder'), 'vscode://techflowasia.mittr-coder/auth/callback');
+		assert.strictEqual(redirectUriFor('vscode-insiders', 'Techflowasia.Mittr-Coder'), 'vscode-insiders://techflowasia.mittr-coder/auth/callback');
+		assert.strictEqual(redirectUriFor('antigravity', 'techflowasia.mittr-coder'), 'antigravity://techflowasia.mittr-coder/auth/callback');
 		assert.strictEqual(redirectUriFor('vscode', extension().id), `vscode://${manifest().publisher}.${manifest().name}/auth/callback`);
 	});
 

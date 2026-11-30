@@ -204,7 +204,7 @@ suite('Mittr sign-in', () => {
 
 	test('starting sign-in logs the environment and redirect_uri (including Antigravity) without leaking verifier or challenge', async () => {
 		const logs: string[] = [];
-		const antigravityRedirect = 'antigravity://techflow.mittr-coder/auth/callback';
+		const antigravityRedirect = 'antigravity://techflowasia.mittr-coder/auth/callback';
 		const ctx = makeSession({
 			redirectUri: () => antigravityRedirect,
 			log: (message) => logs.push(message),
@@ -224,7 +224,7 @@ suite('Mittr sign-in', () => {
 
 	test('failing to open the browser logs the environment and redirect_uri without leaking verifier or challenge', async () => {
 		const logs: string[] = [];
-		const antigravityRedirect = 'antigravity://techflow.mittr-coder/auth/callback';
+		const antigravityRedirect = 'antigravity://techflowasia.mittr-coder/auth/callback';
 		const ctx = makeSession({
 			redirectUri: () => antigravityRedirect,
 			log: (message) => logs.push(message),

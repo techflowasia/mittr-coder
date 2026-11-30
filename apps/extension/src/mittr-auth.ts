@@ -10,7 +10,7 @@ export const SIGN_OUT_COMMAND = 'mittr-coder.signOut';
 export const AUTH_CALLBACK_PATH = '/auth/callback';
 
 /**
- * `<editor scheme>://<publisher>.<name>/auth/callback`, for example `vscode://techflow.mittr-coder/auth/callback`. The
+ * `<editor scheme>://<publisher>.<name>/auth/callback`, for example `vscode://techflowasia.mittr-coder/auth/callback`. The
  * server accepts only an exact entry, so this must match what is on its allowlist, one entry per editor scheme.
  */
 export function redirectUriFor(scheme: string, extensionId: string): string {
