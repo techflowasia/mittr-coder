@@ -75,6 +75,21 @@ The system SHALL refresh the session when less than 60 seconds remain before a r
 - **WHEN** another window signs in, signs out or refreshes
 - **THEN** this window shows the new state without a restart
 
+#### Scenario: Another window signs out
+- **GIVEN** this window has an open chat and a signed-in session
+- **WHEN** another editor window signs out
+- **THEN** this window observes the latest signed-out session without a restart and removes the signed-out session's account-specific state
+
+#### Scenario: Another window signs in
+- **GIVEN** this window has an open chat and no signed-in session
+- **WHEN** another editor window completes sign-in
+- **THEN** this window observes the signed-in status and display name without a restart, without receiving token material
+
+#### Scenario: Another window refreshes the session
+- **GIVEN** this window has an open chat and another editor window refreshes the session
+- **WHEN** the stored session changes
+- **THEN** this window observes the latest session without a restart and continues to keep token material out of the webview
+
 ### Requirement: Sign out
 The system SHALL provide the command "Mittr Code: Sign Out" that removes the stored session and any catalog held for it.
 
