@@ -270,5 +270,7 @@ function historyDeps(context: vscode.ExtensionContext, workspaceRoot: () => stri
 		store: new ConversationStore(new NodeFiles(path.join(storage.fsPath, 'conversations'))),
 		enabled: () => vscode.workspace.getConfiguration('mittrCoder').get<boolean>('history.enabled') !== false,
 		trusted: () => vscode.workspace.isTrusted && workspaceRoot() !== undefined,
+		// The chat view continues the latest conversation after a reload or a sign-in.
+		restoreLatest: true,
 	};
 }
