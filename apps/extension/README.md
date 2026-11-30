@@ -49,7 +49,7 @@ Run **Mittr Code: Sign Out** (or press **Sign out**) to end it. You are asked to
 - **Several windows.** They share one sign-in. When one window renews it the others use the new one and no window signs you out.
 - **Messages you may see.** Your account may not be allowed to use the assistant, the usage limit may be reached, or a reply may be cut off because the model hit its length limit; each is shown as a plain message, and a cut-off reply is a notice, not an error.
 - **Editor only.** The terminal (`mittr`) and `mittr serve` do not support this provider; they say sign-in is available in the editor only.
-- **For administrators.** The Mittr server must allow this extension's return address for each editor scheme (for example `vscode://techflow.mittr-coder/auth/callback` for VS Code and `antigravity://techflow.mittr-coder/auth/callback` for Antigravity IDE) in `DESKTOP_REDIRECT_URIS`, or sign-in fails with `400 desktop_redirect_not_allowed`. See section 10 of [docs/architecture.md](../../docs/architecture.md) and [docs/handover/001-antigravity-infra-action-plan.html](../../docs/handover/001-antigravity-infra-action-plan.html).
+- **For administrators.** The Mittr server must allow this extension's return address for each editor scheme (for example `vscode://techflowasia.mittr-coder/auth/callback` for VS Code and `antigravity://techflowasia.mittr-coder/auth/callback` for Antigravity IDE) in `DESKTOP_REDIRECT_URIS`, or sign-in fails with `400 desktop_redirect_not_allowed`. See section 10 of [docs/architecture.md](../../docs/architecture.md) and [docs/handover/001-antigravity-infra-action-plan.html](../../docs/handover/001-antigravity-infra-action-plan.html).
 
 ## Safety and approvals
 
@@ -101,7 +101,7 @@ The **History** button next to New chat lists the saved conversations of this wo
 From the Visual Studio Code Marketplace: open the Extensions view, search for **Mittr Code**, and choose **Install**; or run:
 
 ```sh
-code --install-extension techflow.mittr-coder
+code --install-extension techflowasia.mittr-coder
 ```
 
 Editors that do not use that Marketplace (such as Antigravity IDE), and a specific version, install from a `.vsix` file, which is attached to every release.
@@ -125,7 +125,7 @@ For VS Code Insiders, download the same VSIX using either method above, then ins
 code-insiders --install-extension ./mittr-coder-0.11.2.vsix
 ```
 
-You can also install a downloaded file in VS Code, VS Code Insiders, or Antigravity IDE via Extensions → `...` → **Install from VSIX...**. Reload the window (**Developer: Reload Window**) after installation. VS Code installs extensions for the current user/profile, not per project; there is no npm-style global VSIX installation. For remote development, install the extension in the appropriate remote environment. For Mittr sign-in on Antigravity IDE, ensure the Mittr server allowlists `antigravity://techflow.mittr-coder/auth/callback` (see [Sign in with Mittr](#sign-in-with-mittr)).
+You can also install a downloaded file in VS Code, VS Code Insiders, or Antigravity IDE via Extensions → `...` → **Install from VSIX...**. Reload the window (**Developer: Reload Window**) after installation. VS Code installs extensions for the current user/profile, not per project; there is no npm-style global VSIX installation. For remote development, install the extension in the appropriate remote environment. For Mittr sign-in on Antigravity IDE, ensure the Mittr server allowlists `antigravity://techflowasia.mittr-coder/auth/callback` (see [Sign in with Mittr](#sign-in-with-mittr)).
 
 For other versions, see [Releases](https://github.com/techflowasia/mittr-coder/releases). If a release has no attached file, build it from the tag (see Development).
 

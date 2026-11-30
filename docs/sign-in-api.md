@@ -236,7 +236,7 @@ Pitfalls specific to VS Code:
 docs, not checked against the server code; confirm with the Mittr team before
 setting it). If it does, the value must keep the existing MittrCraft and editor
 entries (such as VS Code) whenever adding new editor schemes like
-`antigravity://techflow.mittr-coder/auth/callback`, or existing clients break:
+`antigravity://techflowasia.mittr-coder/auth/callback`, or existing clients break:
 
 ```
 DESKTOP_REDIRECT_URIS=mittrcraft://auth/callback,mittrcraft-dev://auth/callback,vscode://<publisher>.<extension-name>/auth/callback,antigravity://<publisher>.<extension-name>/auth/callback
