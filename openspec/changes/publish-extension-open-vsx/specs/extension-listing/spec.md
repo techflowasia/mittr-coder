@@ -47,6 +47,25 @@ An Open VSX publication SHALL use the verified GitHub Release VSIX for the selec
 - **WHEN** the selected VSIX identity, version, or checksum differs from the verified release asset
 - **THEN** publication is blocked until the correct artifact is obtained without renaming the publisher or rewriting a published tag
 
+#### Scenario: Release asset has matching compatibility evidence
+- **WHEN** a release VSIX is selected for publication
+- **THEN** its full source commit, embedded version, and SHA-256 match a passing compatibility record for that exact artifact, and the release tag resolves to the recorded commit before publication proceeds
+
+#### Scenario: Release asset differs from the tested candidate
+- **WHEN** a release VSIX is rebuilt or its source commit, embedded version, or SHA-256 differs from the tested candidate
+- **THEN** publication waits for the exact release VSIX to pass Antigravity installation, activation, chat, approved tool action and initial sign-in, plus VS Code/Insiders regressions, with a new artifact record; retesting does not permit modifying a released asset or accepting an upload/download checksum mismatch
+
+### Requirement: Compatibility evidence remains durably reviewable
+Compatibility and publication evidence SHALL be retained in version-controlled `docs/verification/publish-extension-open-vsx.md`, keyed by full source commit, embedded extension version, and VSIX SHA-256. It SHALL remain accessible independently of chat, temporary files, and the active OpenSpec change, without credentials or unnecessary account data.
+
+#### Scenario: Record candidate and release verification
+- **WHEN** an artifact is tested or publication verification is performed
+- **THEN** the record preserves candidate/release relationships, source provenance, test date, editor versions, API bases, platforms, per-check results and pending prerequisites, plus release/tag and registry links when available; failed or superseded records are retained rather than silently replaced
+
+#### Scenario: Evidence is reviewed before publication
+- **WHEN** a maintainer evaluates publication readiness
+- **THEN** the version-controlled record is available for the exact selected artifact and required checks pass; absent or incomplete records block publication, and tokens, authorization codes, and unnecessary account identifiers are excluded
+
 ### Requirement: Open VSX publication is explicitly authorized and credential-safe
 Open VSX publication SHALL require explicit maintainer authorization, an account authorized for the `techflowasia` namespace, and a valid registry token. Publication SHALL NOT run implicitly during builds, tests, or tag pushes, or require GitHub Actions. Tokens SHALL NOT appear in repository files, command arguments, shell history, or logs.
 
