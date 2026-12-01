@@ -11,6 +11,7 @@ import { MittrAccount } from './components/MittrAccount';
 import { ModelControls } from './components/ModelControls';
 import { ModePicker } from './components/ModePicker';
 import { SetupBanner } from './components/SetupBanner';
+import { SignInGate } from './components/SignInGate';
 import { SkillChip } from './components/SkillChip';
 import type { HostApi } from './host';
 import { reduce } from './state';
@@ -48,6 +49,16 @@ export function App({ host }: { host: HostApi }) {
 
 	if (!state) {
 		return <div className="loading">Loading…</div>;
+	}
+
+	const mittrStatus = state.providers.find((p) => p.provider === 'mittr');
+	// Mittr chosen in the editor and nobody signed in: the only thing to do is log in, so that is all the panel shows.
+	if (host.features.editorSetup && state.provider === 'mittr' && mittrStatus?.signedIn === false) {
+		return (
+			<div className="app">
+				<SignInGate onSignIn={() => host.post({ type: 'sign_in' })} />
+			</div>
+		);
 	}
 
 	return (
@@ -92,10 +103,8 @@ export function App({ host }: { host: HostApi }) {
 			<footer className="footer">
 				{host.features.editorSetup && state.provider === 'mittr' && (
 					<MittrAccount
-						status={state.providers.find((p) => p.provider === 'mittr')}
-						bannerOffersSignIn={state.setupIssue?.kind === 'not_signed_in'}
+						status={mittrStatus}
 						disabled={state.running}
-						onSignIn={() => host.post({ type: 'sign_in' })}
 						onSignOut={() => host.post({ type: 'sign_out' })}
 					/>
 				)}
@@ -120,7 +129,7 @@ export function App({ host }: { host: HostApi }) {
 								provider={state.provider}
 								model={state.model}
 								recentModels={state.recentModels}
-								{...(state.providers.find((provider) => provider.provider === 'mittr')?.signedIn && state.mittrModels ? { mittrModels: state.mittrModels } : {})}
+								{...(mittrStatus?.signedIn && state.mittrModels ? { mittrModels: state.mittrModels } : {})}
 								disabled={state.running}
 								onChange={(provider, model) => host.post({ type: 'set_model', provider, model })}
 							/>

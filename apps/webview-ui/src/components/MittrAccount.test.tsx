@@ -4,19 +4,16 @@ import { describe, expect, it, vi } from 'vitest';
 import { MittrAccount } from './MittrAccount';
 
 function setup(props: Partial<Parameters<typeof MittrAccount>[0]> = {}) {
-	const onSignIn = vi.fn();
 	const onSignOut = vi.fn();
 	const view = render(
 		<MittrAccount
 			status={{ provider: 'mittr', keyPresent: true, signedIn: true, displayName: 'Somchai' }}
-			bannerOffersSignIn={false}
 			disabled={false}
-			onSignIn={onSignIn}
 			onSignOut={onSignOut}
 			{...props}
 		/>
 	);
-	return { onSignIn, onSignOut, ...view };
+	return { onSignOut, ...view };
 }
 
 describe('MittrAccount', () => {
@@ -38,14 +35,8 @@ describe('MittrAccount', () => {
 		expect(screen.getByText('Signed in as <b>x</b>')).toBeInTheDocument();
 	});
 
-	it('offers Sign in when nobody is signed in and the banner does not', async () => {
-		const { onSignIn } = setup({ status: { provider: 'mittr', keyPresent: false, signedIn: false } });
-		await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
-		expect(onSignIn).toHaveBeenCalledOnce();
-	});
-
-	it('does not offer Sign in twice when the banner already does', () => {
-		const { container } = setup({ status: { provider: 'mittr', keyPresent: false, signedIn: false }, bannerOffersSignIn: true });
+	it('shows nothing when nobody is signed in', () => {
+		const { container } = setup({ status: { provider: 'mittr', keyPresent: false, signedIn: false } });
 		expect(container).toBeEmptyDOMElement();
 	});
 

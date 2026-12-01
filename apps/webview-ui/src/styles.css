@@ -1065,6 +1065,26 @@ button:focus-visible,
 	font-size: 0.9em;
 }
 
+.signin-gate {
+	display: flex;
+	flex: 1 1 auto;
+	align-items: center;
+	justify-content: center;
+	padding: 16px;
+}
+
+.signin-gate-button {
+	min-width: 120px;
+	padding: 8px 24px;
+	background: var(--vscode-button-background);
+	color: var(--vscode-button-foreground);
+	font-weight: 600;
+}
+
+.signin-gate-button:hover:not(:disabled) {
+	background: var(--vscode-button-hoverBackground);
+}
+
 .account-name {
 	min-width: 0;
 	/* A long display name wraps instead of pushing the page wider than the window. */
