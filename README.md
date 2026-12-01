@@ -19,6 +19,32 @@ See [docs/architecture.md](docs/architecture.md) for the design and phased plan.
 
 ## Installing the VS Code extension
 
+### Editor versions and VS Code base compatibility
+
+Mittr Coder v0.11.4 declares `engines.vscode: ^1.146.0`. An editor's product version can differ from its underlying VS Code API base; the base determines whether it meets this requirement.
+
+The following records the latest product versions listed by official public sources checked on 2026-12-01. A VS Code base is included only when those sources directly establish it for that latest version; installed-app manifests and base statements for older releases are not substitutes. VS Code Insiders is a preview channel, not a stable release. Microsoft update queries target macOS Apple Silicon; availability can vary by platform and rollout. This is not a runtime support certification.
+
+| Editor / tool | Product version (public release source) | VS Code base | Evidence for this base | Meets v0.11.4's version requirement? |
+|---|---|---|---|---|
+| VS Code | 1.148.0 (latest stable) | 1.148.0 | Official Microsoft update metadata for this version | Yes |
+| VS Code Insiders | 1.149.0-insider (latest preview) | 1.149.0-insider | Official Microsoft update metadata for this version | Yes, by the Insiders API base |
+| Antigravity IDE | 2.9.0 (latest listed in official release feed) | Not confirmed from official public sources for this version | Release feed lists the product version but does not state its base | Not confirmed |
+| Devin Desktop | 3.15.14 (latest listed stable, 2026-11-25) | Not confirmed from official public sources for this version | Linked changelog states a base for an older release, not directly for 3.15.14 | Not confirmed |
+| Windsurf (now Devin Desktop) | 3.15.14 (latest listed stable, 2026-11-25) | Not confirmed from official public sources for this version | Same current product as Devin Desktop; no separate latest-version base statement | Not confirmed |
+
+**Public official sources — what readers can verify from links:**
+
+- **VS Code / Insiders:** Microsoft's official [stable update metadata](https://update.code.visualstudio.com/api/update/darwin-arm64/stable/latest) and [Insiders update metadata](https://update.code.visualstudio.com/api/update/darwin-arm64/insider/latest) return `1.148.0` and `1.149.0-insider`, respectively. Insiders builds can change without changing the displayed version; the checked preview commit is `ece165ef0878f6e663a4dd0f1ef99fd318f64443`.
+- **Antigravity IDE:** The [official releases page](https://antigravity.google/releases?tab=ide) uses this [IDE release feed](https://antigravity-ide-auto-updater-974169037036.us-central1.run.app/releases), which lists `2.9.0` first (execution ID `4671306730438656`). At inspection time the [official changelog](https://antigravity.google/docs/changelog.md?tab=ide) still labels `2.8.0` as latest. Neither linked source declares the VS Code base of `2.9.0`.
+- **Devin / Windsurf:** The [official Windsurf download FAQ](https://windsurf.com/download) confirms the rename to Devin Desktop. Its [official stable releases page](https://docs.devin.ai/desktop/releases) lists **3.15.14 (2026-11-25)** as newest. The [official changelog](https://windsurf.com/changelog) explicitly states **VS Code 1.141.2** for **3.12.32 (2026-11-08)**, not directly for `3.15.14`. The rename establishes a shared product lineage, not identical bases across historical builds or the Next/beta channel.
+
+**Evidence limit:** The linked public sources do not directly establish a VS Code base for the latest Antigravity IDE or Devin/Windsurf version. Their engine eligibility is therefore left unconfirmed here, rather than inferred from an older changelog entry, absence of later base updates, or a manifest on the maintainer's machine. "Not confirmed" means insufficient public evidence, not a demonstrated installation failure.
+
+Antigravity IDE is distinct from the separate Antigravity desktop app. Passing the version requirement does not prove registry availability, successful installation, activation, chat, or sign-in; those require separate tests. Installing a VSIX or publishing to Open VSX does not bypass the engine requirement. **The current release cannot yet be considered installable across all five editors.**
+
+### Install the release VSIX
+
 Install the [v0.11.4 release](https://github.com/techflowasia/mittr-coder/releases/tag/v0.11.4) from a downloaded local VSIX file:
 
 ```sh
@@ -38,7 +64,7 @@ For VS Code Insiders, download the same VSIX using either method above, then ins
 code-insiders --install-extension ./mittr-coder-0.11.4.vsix
 ```
 
-For Antigravity IDE, download the VSIX file and install it via **Extensions** → `...` → **Install from VSIX...**, then reload the window (**Developer: Reload Window**). If you sign in with a Mittr account on Antigravity IDE, the Mittr server must allowlist `antigravity://techflowasia.mittr-coder/auth/callback` in `DESKTOP_REDIRECT_URIS` (see [docs/architecture.md](docs/architecture.md#10-request-for-the-mittr-team-sign-in-from-the-editor) and [docs/handover/001-antigravity-infra-action-plan.html](docs/handover/001-antigravity-infra-action-plan.html)).
+For an Antigravity IDE build that meets the engine requirement, download the VSIX file and install it via **Extensions** → `...` → **Install from VSIX...**, then reload the window (**Developer: Reload Window**). The inspected 2.9.0 build does not meet that requirement. Sign-in separately requires the exact editor callback URI in the Mittr server's `DESKTOP_REDIRECT_URIS`: the inspected build declares `antigravity-ide`, giving `antigravity-ide://techflowasia.mittr-coder/auth/callback`. Confirm the actual URI in **Output → Mittr Code** for your build rather than assuming the older `antigravity` scheme (see [docs/architecture.md](docs/architecture.md#10-request-for-the-mittr-team-sign-in-from-the-editor) and [docs/handover/001-antigravity-infra-action-plan.html](docs/handover/001-antigravity-infra-action-plan.html) for backend context).
 
 Reload the editor after installation. Extensions are installed for the current user/profile rather than per project; VS Code has no npm-style global VSIX installation. See the [extension installation guide](apps/extension/README.md#installation) for requirements and the graphical installation option.
 
