@@ -1,4 +1,5 @@
 import type { CheckpointView } from '@mittr/protocol';
+import { DiscardIcon } from './icons';
 
 const ACTION_TEXT = { restore: 'restore', delete: 'delete new file' } as const;
 
@@ -30,6 +31,7 @@ export function CheckpointBar({ checkpoint, onUndo }: CheckpointBarProps) {
 				{checkpoint.mcpRan && <span className="checkpoint-note">An MCP tool also ran; Undo does not reverse what it did.</span>}
 			</div>
 			<button type="button" title="Undo the assistant's latest file changes" onClick={() => onUndo(checkpoint.id)}>
+				<DiscardIcon />
 				Undo {count === 1 ? 'this change' : `these ${count} changes`}
 			</button>
 		</div>

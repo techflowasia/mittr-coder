@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import type { HistoryView } from '@mittr/protocol';
+import { ArrowLeftIcon } from './icons';
+import { TrashIcon } from './icons';
 
 export interface HistoryListProps {
 	view: HistoryView;
@@ -26,8 +28,8 @@ export function HistoryList({ view, running, onBack, onOpen, onDelete, onDeleteA
 		<section className="history" aria-label="Saved conversations">
 			<div className="history-head">
 				<h2>Saved conversations</h2>
-				<button type="button" onClick={onBack}>
-					Back
+				<button type="button" title="Back" aria-label="Back" onClick={onBack}>
+					<ArrowLeftIcon />
 				</button>
 			</div>
 			{view.error && (
@@ -53,7 +55,8 @@ export function HistoryList({ view, running, onBack, onOpen, onDelete, onDeleteA
 											<time dateTime={time.iso}>{time.text}</time> · {entry.messages} {entry.messages === 1 ? 'message' : 'messages'}
 										</span>
 									</button>
-									<button type="button" className="history-delete" disabled={running} aria-label={`Delete: ${entry.title}`}  onClick={() => onDelete(entry.id)}>
+									<button type="button" className="history-delete" disabled={running} aria-label={`Delete: ${entry.title}`} title="Delete" onClick={() => onDelete(entry.id)}>
+										<TrashIcon />
 										Delete
 									</button>
 								</li>
@@ -68,19 +71,22 @@ export function HistoryList({ view, running, onBack, onOpen, onDelete, onDeleteA
 									type="button"
 									className="history-confirm"
 									disabled={running}
+									title="Yes, delete all"
 									onClick={() => {
 										setConfirming(false);
 										onDeleteAll();
 									}}
 								>
+									<TrashIcon />
 									Yes, delete all
 								</button>
-								<button type="button" onClick={() => setConfirming(false)}>
+								<button type="button" title="Cancel" onClick={() => setConfirming(false)}>
 									Cancel
 								</button>
 							</div>
 						) : (
-							<button type="button" disabled={running} onClick={() => setConfirming(true)}>
+							<button type="button" disabled={running} title="Delete all" onClick={() => setConfirming(true)}>
+								<TrashIcon />
 								Delete all
 							</button>
 						)}

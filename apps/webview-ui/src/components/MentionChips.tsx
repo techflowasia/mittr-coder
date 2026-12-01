@@ -1,3 +1,5 @@
+import { DiscardIcon } from './icons';
+
 export interface MentionChipsProps {
 	paths: string[];
 	onRemove: (path: string) => void;
@@ -13,8 +15,8 @@ export function MentionChips({ paths, onRemove }: MentionChipsProps) {
 			{paths.map((path) => (
 				<span key={path} className="chip">
 					<span className="chip-label">@{path}</span>
-					<button type="button" aria-label={`Remove mention ${path}`} onClick={() => onRemove(path)}>
-						×
+					<button type="button" aria-label={`Remove mention ${path}`} title={`Remove mention ${path}`} onClick={() => onRemove(path)}>
+						<DiscardIcon />
 					</button>
 				</span>
 			))}

@@ -1,4 +1,5 @@
 import type { SkillChoice } from '@mittr/protocol';
+import { DiscardIcon } from './icons';
 
 export interface SkillChipProps {
 	skill: SkillChoice | undefined;
@@ -14,8 +15,8 @@ export function SkillChip({ skill, onRemove }: SkillChipProps) {
 		<div className="chips skills" role="group" aria-label="Chosen skill">
 			<span className="chip">
 				<span className="chip-label">/{skill.name}{skill.truncated ? ' (truncated)' : ''}</span>
-				<button type="button" aria-label={`Remove skill ${skill.name}`} onClick={onRemove}>
-					×
+				<button type="button" aria-label={`Remove skill ${skill.name}`} title={`Remove skill ${skill.name}`} onClick={onRemove}>
+					<DiscardIcon />
 				</button>
 			</span>
 		</div>

@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import ReactMarkdown from 'react-markdown';
+import { CopyIcon } from './icons';
 
 function textOf(node: ReactNode): string {
 	if (typeof node === 'string' || typeof node === 'number') {
@@ -29,7 +30,7 @@ function CodeBlock({ children }: { children?: ReactNode }) {
 	return (
 		<div className="codeblock">
 			<button type="button" className="copy" onClick={copy} aria-label={`${label} code`} title={`${label} code`}>
-				{label}
+				<CopyIcon />
 			</button>
 			<pre>{children}</pre>
 		</div>

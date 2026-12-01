@@ -1,3 +1,5 @@
+import { SignInIcon } from './icons';
+
 export interface SignInGateProps {
 	onSignIn: () => void;
 }
@@ -7,6 +9,7 @@ export function SignInGate({ onSignIn }: SignInGateProps) {
 	return (
 		<div className="signin-gate">
 			<button type="button" className="signin-gate-button" onClick={onSignIn}>
+				<SignInIcon />
 				Login
 			</button>
 		</div>
