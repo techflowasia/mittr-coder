@@ -1,4 +1,6 @@
 import type { ContextChip } from '@mittr/protocol';
+import { AddIcon } from './icons';
+import { DiscardIcon } from './icons';
 
 function label(chip: ContextChip): string {
 	const lines = chip.kind === 'selection' ? `:${chip.startLine}-${chip.endLine}` : '';
@@ -34,9 +36,10 @@ export function Chips({ chips, notice, onToggle }: ChipsProps) {
 					<button
 						type="button"
 						aria-label={`${chip.enabled ? 'Remove' : 'Add'} ${chip.kind} ${label(chip)}`}
+						title={chip.enabled ? `Remove ${chip.kind} ${label(chip)}` : `Add ${chip.kind} ${label(chip)}`}
 						onClick={() => toggle(chip)}
 					>
-						{chip.enabled ? '×' : '+'}
+						{chip.enabled ? <DiscardIcon /> : <AddIcon />}
 					</button>
 				</span>
 			))}

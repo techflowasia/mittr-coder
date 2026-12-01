@@ -1,4 +1,7 @@
 import type { KeyProviderId, SetupIssue } from '@mittr/protocol';
+import { KeyIcon } from './icons';
+import { SignInIcon } from './icons';
+import { SettingsGearIcon } from './icons';
 
 export interface SetupBannerProps {
 	issue: SetupIssue | undefined;
@@ -34,7 +37,8 @@ export function SetupBanner({ issue, onSetKey, onSignIn, onOpenSettings, editorS
 			return (
 				<div className="banner" role="status">
 					<span>An API key is needed for {issue.provider}.</span>
-					<button type="button" onClick={() => onSetKey(issue.provider)}>
+					<button type="button" title="Set API key" onClick={() => onSetKey(issue.provider)}>
+						<KeyIcon />
 						Set API key
 					</button>
 				</div>
@@ -43,7 +47,8 @@ export function SetupBanner({ issue, onSetKey, onSignIn, onOpenSettings, editorS
 			return (
 				<div className="banner" role="status">
 					<span>Sign in to use Mittr.</span>
-					<button type="button" onClick={onSignIn}>
+					<button type="button" title="Sign in" onClick={onSignIn}>
+						<SignInIcon />
 						Sign in
 					</button>
 				</div>
@@ -52,7 +57,8 @@ export function SetupBanner({ issue, onSetKey, onSignIn, onOpenSettings, editorS
 			return (
 				<div className="banner" role="status">
 					<span>Enter a model name before sending.</span>
-					<button type="button" onClick={onOpenSettings}>
+					<button type="button" title="Open settings" onClick={onOpenSettings}>
+						<SettingsGearIcon />
 						Open settings
 					</button>
 				</div>
@@ -63,7 +69,8 @@ export function SetupBanner({ issue, onSetKey, onSignIn, onOpenSettings, editorS
 					<span>
 						The base URL is missing. Set <code>{issue.setting}</code>.
 					</span>
-					<button type="button" onClick={onOpenSettings}>
+					<button type="button" title="Open settings" onClick={onOpenSettings}>
+						<SettingsGearIcon />
 						Open settings
 					</button>
 				</div>

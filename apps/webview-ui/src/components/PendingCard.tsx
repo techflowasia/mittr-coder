@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Destination, DiffLine, DiffView, PendingRequest } from '@mittr/protocol';
+import { CheckIcon } from './icons';
+import { CloseIcon } from './icons';
+import { CircleSlashIcon } from './icons';
 
 const PROVIDER_LABEL: Record<Destination['provider'], string> = {
 	anthropic: 'Anthropic',
@@ -133,9 +136,11 @@ function ApprovalCard({ pending, onApprove, onReject }: PendingCardProps & { pen
 			)}
 			<div className="actions">
 				<button type="button" ref={rejectRef} className="reject" disabled={sent} title="Reject requested action" onClick={() => answer(false)}>
+					<CloseIcon />
 					Reject
 				</button>
 				<button type="button" className="approve" disabled={sent} title="Approve requested action" onClick={() => answer(true)}>
+					<CheckIcon />
 					Approve
 				</button>
 			</div>
@@ -191,6 +196,7 @@ function QuestionCard({ pending, onAnswer }: PendingCardProps & { pending: Extra
 					Send answer
 				</button>
 				<button type="button" disabled={sent} title="Decline to answer" onClick={() => send(undefined)}>
+					<CircleSlashIcon />
 					Don&apos;t answer
 				</button>
 			</div>

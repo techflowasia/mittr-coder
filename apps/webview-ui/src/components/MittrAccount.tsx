@@ -1,4 +1,5 @@
 import type { ProviderStatus } from '@mittr/protocol';
+import { SignOutIcon } from './icons';
 
 export interface MittrAccountProps {
 	/** The status of the `mittr` provider, when the chosen provider is Mittr and the host has sign-in. */
@@ -15,7 +16,8 @@ export function MittrAccount({ status, disabled, onSignOut }: MittrAccountProps)
 	return (
 		<div className="account" role="status">
 			<span className="account-name">{status.displayName ? `Signed in as ${status.displayName}` : 'Signed in to Mittr'}</span>
-			<button type="button" disabled={disabled} onClick={onSignOut}>
+			<button type="button" disabled={disabled} title="Sign out" onClick={onSignOut}>
+				<SignOutIcon />
 				Sign out
 			</button>
 		</div>

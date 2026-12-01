@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import type { SkillSummary } from '@mittr/protocol';
+import { SendIcon } from './icons';
+import { DebugStopIcon } from './icons';
 
 export interface MentionResults {
 	/** The id of the search these answer. Only the latest search's answer is shown. */
@@ -258,10 +260,12 @@ export function Composer({ modePicker, running, waiting = false, initialDraft, o
 						{modePicker}
 						{running ? (
 							<button type="button" className="stop" title="Stop the current response" onClick={onStop}>
+								<DebugStopIcon />
 								Stop
 							</button>
 						) : (
 							<button type="button" className="send" title="Send message" onClick={submit} disabled={!text.trim()}>
+								<SendIcon />
 								Send
 							</button>
 						)}

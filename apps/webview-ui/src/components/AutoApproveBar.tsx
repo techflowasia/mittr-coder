@@ -1,4 +1,6 @@
 import type { AutoApproveKind, AutoApproveState } from '@mittr/protocol';
+import { PlayIcon } from './icons';
+import { DebugPauseIcon } from './icons';
 
 const KIND_TEXT: Record<AutoApproveKind, string> = {
 	edit_file: 'edits to files',
@@ -26,7 +28,7 @@ export function AutoApproveBar({ state, onPause }: AutoApproveBarProps) {
 				{state.paused ? 'Auto-approve is paused: every call asks.' : `Auto-approve is on: ${list(state.kinds.map((k) => KIND_TEXT[k]))} are approved without asking.`}
 			</span>
 			<button type="button" title={state.paused ? 'Resume auto-approve' : 'Pause auto-approve and ask every time'} onClick={() => onPause(!state.paused)}>
-				{state.paused ? 'Resume' : 'Ask me every time'}
+				{state.paused ? <><PlayIcon /> Resume</> : <><DebugPauseIcon /> Ask me every time</>}
 			</button>
 		</div>
 	);
