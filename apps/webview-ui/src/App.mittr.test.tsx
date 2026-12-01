@@ -13,15 +13,68 @@ const signedIn = { provider: 'mittr' as const, keyPresent: true, signedIn: true,
 const signedOut = { provider: 'mittr' as const, keyPresent: false, signedIn: false };
 
 describe('App with Mittr', () => {
-	it('not signed in: one guidance banner with one Sign in button, and a Provider label of Mittr', async () => {
+	it('not signed in: only a Login button, which starts the sign-in', async () => {
 		const host = fakeHost();
-		render(<App host={host} />);
+		const { container } = render(<App host={host} />);
 		act(() => fromHost({ type: 'snapshot', state: panelState({ provider: 'mittr', model: '', providers: [signedOut], setupIssue: { kind: 'not_signed_in' }, mittrModels: [] }) }));
-		expect(screen.getByText('Sign in to use Mittr.')).toBeInTheDocument();
-		expect(screen.getAllByRole('button', { name: 'Sign in' })).toHaveLength(1);
-		expect(screen.getByRole('button', { name: 'Provider' })).toHaveTextContent('Mittr');
-		await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+		expect(screen.getAllByRole('button')).toHaveLength(1);
+		expect(container.textContent).toBe('Login');
+		expect(screen.queryByText('Mittr Code')).toBeNull();
+		expect(screen.queryByRole('button', { name: 'History' })).toBeNull();
+		expect(screen.queryByRole('button', { name: 'New chat' })).toBeNull();
+		expect(screen.queryByRole('button', { name: 'Provider' })).toBeNull();
+		expect(screen.queryByRole('textbox')).toBeNull();
+		expect(screen.queryByText('Sign in to use Mittr.')).toBeNull();
+		await userEvent.click(screen.getByRole('button', { name: 'Login' }));
 		expect(host.posted.at(-1)).toEqual({ type: 'sign_in' });
+	});
+
+	it('not signed in without a setup issue still shows only Login', () => {
+		render(<App host={fakeHost()} />);
+		act(() => fromHost({ type: 'snapshot', state: panelState({ provider: 'mittr', model: '', providers: [signedOut] }) }));
+		expect(screen.getAllByRole('button')).toHaveLength(1);
+		expect(screen.getByRole('button', { name: 'Login' })).toBeInTheDocument();
+	});
+
+	it('signing in brings the full interface back', () => {
+		render(<App host={fakeHost()} />);
+		act(() => fromHost({ type: 'snapshot', state: panelState({ provider: 'mittr', model: '', providers: [signedOut] }) }));
+		expect(screen.queryByRole('button', { name: 'History' })).toBeNull();
+		act(() => fromHost({ type: 'state', state: panelState({ provider: 'mittr', model: 'mittr-fast', providers: [signedIn], mittrModels: MODELS }) }));
+		expect(screen.queryByRole('button', { name: 'Login' })).toBeNull();
+		expect(screen.getByRole('button', { name: 'History' })).toBeInTheDocument();
+		expect(screen.getByText('Signed in as Somchai')).toBeInTheDocument();
+	});
+
+	it('signing out replaces the interface with Login', () => {
+		render(<App host={fakeHost()} />);
+		act(() => fromHost({ type: 'snapshot', state: panelState({ provider: 'mittr', model: 'mittr-fast', providers: [signedIn], mittrModels: MODELS }) }));
+		expect(screen.getByRole('button', { name: 'History' })).toBeInTheDocument();
+		act(() => fromHost({ type: 'state', state: panelState({ provider: 'mittr', model: '', providers: [signedOut] }) }));
+		expect(screen.getAllByRole('button')).toHaveLength(1);
+		expect(screen.getByRole('button', { name: 'Login' })).toBeInTheDocument();
+	});
+
+	it('another provider keeps the full interface even when Mittr is signed out', () => {
+		render(<App host={fakeHost()} />);
+		act(() => fromHost({ type: 'snapshot', state: panelState({ providers: [signedOut] }) }));
+		expect(screen.queryByRole('button', { name: 'Login' })).toBeNull();
+		expect(screen.getByRole('button', { name: 'History' })).toBeInTheDocument();
+	});
+
+	it('a browser host without sign-in keeps the full interface and its notice', () => {
+		render(<App host={fakeHost(undefined, { editorSetup: false })} />);
+		act(() => fromHost({ type: 'snapshot', state: panelState({ provider: 'mittr', model: 'x', providers: [signedOut], setupIssue: { kind: 'not_signed_in' } }) }));
+		expect(screen.queryByRole('button', { name: 'Login' })).toBeNull();
+		expect(screen.getByRole('button', { name: 'History' })).toBeInTheDocument();
+		expect(screen.getByText('Signing in to Mittr is available in the editor only.')).toBeInTheDocument();
+	});
+
+	it('Mittr with no status keeps the full interface', () => {
+		render(<App host={fakeHost()} />);
+		act(() => fromHost({ type: 'snapshot', state: panelState({ provider: 'mittr', model: 'x', providers: [] }) }));
+		expect(screen.queryByRole('button', { name: 'Login' })).toBeNull();
+		expect(screen.getByRole('button', { name: 'History' })).toBeInTheDocument();
 	});
 
 	it('signed in: shows the name and a Sign out that posts sign_out, with no token anywhere in the page', async () => {
@@ -35,12 +88,11 @@ describe('App with Mittr', () => {
 		expect(container.textContent).not.toMatch(/token|bearer/i);
 	});
 
-	it('signed out: the Mittr model selector has no catalog options', () => {
+	it('signed out: no model selector is shown at all', () => {
 		const host = fakeHost();
 		render(<App host={host} />);
 		act(() => fromHost({ type: 'snapshot', state: panelState({ provider: 'mittr', model: '', providers: [signedOut], mittrModels: MODELS }) }));
-		expect(screen.getByLabelText('Model').tagName).toBe('INPUT');
-		expect(screen.getByLabelText('Model')).toHaveAttribute('list', 'recent-models');
+		expect(screen.queryByLabelText('Model')).toBeNull();
 		expect(screen.queryByRole('button', { name: 'Model' })).toBeNull();
 	});
 
