@@ -91,6 +91,25 @@ Action buttons with a `title` SHALL expose that description in a theme-aware too
 - **WHEN** the user hovers over or focuses an action button with a `title`
 - **THEN** a visible tooltip shows its purpose without requiring a hover delay
 
+### Requirement: Action buttons include purposeful icons
+Every action button SHALL include an icon that represents its purpose. Buttons that show text alongside the icon SHALL keep the text label. Icon-only buttons SHALL include a `title` attribute and an `aria-label` that describes the action.
+
+#### Scenario: Icon + text buttons
+- **WHEN** the user views the Send, Stop, Approve, Reject, Undo, Sign in, Sign out, Set API key, Open settings, and Resume/Ask me every time buttons
+- **THEN** each button displays an icon followed by its text label
+
+#### Scenario: Icon-only buttons
+- **WHEN** the user views the History, New chat, Copy, Back, Delete, and chip toggle (+/×) buttons
+- **THEN** each button displays only an icon, with a `title` attribute and an `aria-label` describing the action
+
+#### Scenario: Icons follow the theme
+- **WHEN** the editor theme changes
+- **THEN** all icons use `currentColor` and adapt to the theme's icon color
+
+#### Scenario: Narrow sidebar
+- **WHEN** the chat is displayed at sidebar width (~320 px)
+- **THEN** all action buttons remain fully clickable and visually distinct without text overflow
+
 ### Requirement: Open the Mittr Code chat view
 The system SHALL show the chat in a view named "Mittr Code" in its own container in the Activity Bar, and SHALL provide a command that opens the Activity Bar container and puts the keyboard focus in the chat. There SHALL be only one chat: running the command while the chat is already shown only focuses it.
 
