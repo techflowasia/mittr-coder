@@ -1,0 +1,112 @@
+# Design
+
+## Context
+
+See `proposal.md` for motivation and `specs/extension-listing/spec.md` for the distribution contract. This is a post-Phase 5 distribution change, not a new runtime architecture.
+
+The extension is already bundled and packaged with `vsce --no-dependencies`. Its manifest identifies `techflowasia.mittr-coder` and requires `engines.vscode: ^1.146.0`. `packages/server` is a loopback-only browser host, not the Mittr production authentication service.
+
+`docs/releasing.md` currently describes both tag-triggered release publication and explicit maintainer upload. The actual `.github/workflows/release.yml` still publishes on tag pushes. Leaving that trigger active would race the local procedure and contradict the proposal's explicit publication boundary.
+
+## Goals / Non-Goals
+
+**Goals:** Establish one traceable VSIX across registries, separate local validation from public mutations, and make publication and verification resumable without exposing credentials. Keep the release PR/tag gates while removing the Actions dependency from the release publication path.
+
+**Non-Goals:** No runtime registry client, authentication implementation, untested editor compatibility downgrade, bulk publisher migration, CLI registry publication, or public account/namespace changes during implementation. Antigravity compatibility adjustments are limited to API-audited, tested changes; they do not establish Devin support. No redesign of unrelated CI checks.
+
+## Decisions
+
+### 1. Reuse the verified GitHub Release asset
+
+Publish the existing VSIX, not the source directory. Before publication, confirm the release PR is merged, the tag resolves to its merge commit and is contained in `origin/develop`, and the extension/CLI manifests agree with the release version. Inspect the VSIX's embedded manifest, license, bundled runtime files, and metadata. Record its SHA-256 and verify it against the GitHub Release asset. The download location must be an isolated release staging directory, not a source file replacement.
+
+Bind compatibility evidence to an artifact record containing the full source commit, embedded extension version, and SHA-256 of the exact VSIX installed during testing, plus the tested editor versions and results. Record source provenance when packaging from a clean checkout; do not infer the source commit from the filename or version alone. Before publication, match the downloaded GitHub Release VSIX against that record and verify that its release tag resolves to the recorded source commit. Passing tests on another candidate or release do not certify the selected asset.
+
+Retain these records in version-controlled `docs/verification/publish-extension-open-vsx.md`, created during implementation and updated in subsequent verification/publication documentation commits or PRs. This location survives OpenSpec archival and does not depend on chat or temporary files. Key each entry by source commit, embedded version and SHA-256; record clean-checkout packaging provenance, test date, editor product versions/API bases/platforms, each acceptance result and pending prerequisite, and candidate-to-release relationships. Add release/tag and exact-version registry links when available. Preserve failed and superseded entries, and exclude tokens, authorization codes and unnecessary account identifiers. Evidence-only documentation commits do not change the recorded artifact source commit. Before publication, persist and review the selected artifact's complete passing local acceptance record; append remote verification results afterward and retain pending status until those checks finish.
+
+If the release asset is rebuilt, differs in checksum/version, or comes from another commit (including a post-merge commit), prior candidate results are not sufficient. Rerun the required local VSIX acceptance checks on that exact release asset: Antigravity installation, activation, chat, approved tool action and initial sign-in, plus VS Code/Insiders regressions. Record its own commit, version, SHA-256 and results before publication. A checksum mismatch with the artifact actually authorized for upload remains a blocker; retesting does not permit modifying or repackaging a released asset. If compatibility depends on code changes absent from an existing release, obtain separate authorization for a new release containing them rather than publishing the older asset as compatible.
+
+Alternative: let Open VSX tooling rebuild from the checkout. Rejected because packaging drift could produce different artifacts with the same version, and pnpm dependency traversal is unnecessary for the existing bundled extension. If eligibility checks require a package change, prepare a new release rather than silently editing an already released VSIX.
+
+### 2. Use the Open VSX CLI only as release tooling
+
+Add an exact-version `ovsx` development dependency in `apps/extension` during implementation and update the lockfile. Select and validate the pinned version with its actual help output before documenting it. Do not add it to runtime dependencies or bundle it in the extension. Use the positional VSIX argument, not `--packagePath`, which the CLI documents as a source-packaging path:
+
+```sh
+pnpm --filter mittr-coder exec ovsx publish /absolute/path/to/mittr-coder-X.Y.Z.vsix --registryUrl https://open-vsx.org
+```
+
+This is a documentation example, not an automatically executed command. It requires `OVSX_PAT` to be privately injected for that one invocation. Never pass the token through `--pat`, echo it, enable shell tracing, or use login persistence that can fall back to plaintext storage. An assistant must use the private secret-input mechanism; if it is unavailable, stop rather than ask for a token in chat.
+
+Alternative: unversioned `npx ovsx` or a global install. Rejected because behavior and prerequisites would vary between releases. CI/OIDC trusted publishing is also excluded because the required path is maintainer-operated and independent of Actions.
+
+### 3. Treat namespace authority as an external prerequisite
+
+Document Open VSX account setup, the current publisher agreement, token creation, and membership in the `techflowasia` namespace. Verify namespace ownership through the registry's current ownership process before the first public publication. Marketplace ownership does not imply Open VSX ownership; creating a namespace alone does not establish exclusive rights. Inspect existing namespace state first, and obtain separate authorization before creating or claiming it. Stop on conflicting ownership instead of changing the extension publisher.
+
+Alternative: publish under a personal namespace. Rejected because it changes the extension identity, installed update path, and sign-in callback authority.
+
+### 4. Make the release path local and explicit
+
+Update `docs/releasing.md` into one authoritative sequence: prepare and check the release branch, merge its PR, verify the merged commit, build/package and inspect both assets from that commit, create/verify its annotated tag, and explicitly create the GitHub Release with matching changelog notes and both assets. Keep existing published tags and releases intact. If a release already exists, inspect its metadata/assets before resuming; do not use a generic create-failure/upload-with-clobber fallback.
+
+Change `.github/workflows/release.yml` to a manual-dispatch-only definition retained for reference, clearly marked as outside the supported local release procedure. Remove its automatic tag-push trigger; no Open VSX publishing job or registry secret is added. Existing CI remains separate. This narrowly reconciles the publication path rather than redesigning the release checks.
+
+After the GitHub Release is verified, Marketplace and Open VSX are independent, explicitly authorized publication steps. Failure at one registry does not roll back the other registry or remove the GitHub Release. Authorization to implement this change or merge its PR does not authorize a public publication.
+
+Alternative: leave the tag-triggered workflow active and document local publication as a fallback. Rejected because pushing a tag would still cause an implicit public mutation and could race maintainer uploads.
+
+### 5. Verify registry state rather than trusting command exit status
+
+Before upload, query the exact namespace/name/version on `https://open-vsx.org`; a registry/network error is not proof that the version is absent. After upload, read that exact version's public metadata, follow its download URL, inspect the downloaded VSIX identity/version, and compare its SHA-256 with the staged release asset. Use the metadata-provided download URL rather than guessing a filename. Treat a checksum mismatch as a blocker; do not weaken the check or overwrite either artifact.
+
+Install from the registry in a clean profile of an actual Open VSX-configured editor with a supported VS Code base. Verify the installed version, activation, and chat opening. If credentials or a compatible editor are unavailable, report those checks as pending; local VSIX tests are not evidence of registry installation. Initial Antigravity certification must include the real sign-in round trip required by decision 7. General registry verification does not require repeating sign-in after that certification; when performed, it uses the existing backend and an already allowlisted, observed scheme, never a guessed scheme. Missing initial sign-in prerequisites leave Antigravity certification incomplete.
+
+Alternative: treat a successful upload or a local VSIX install as completion. Rejected because neither proves public registry availability or editor registry installation. On timeouts or duplicate-version errors, inspect the exact remote version before any bounded retry. If the existing version matches, verify it normally; if it differs, stop and resolve with a new authorized patch release. Never unpublish as automatic recovery.
+
+### 6. Keep installation and compatibility guidance separate
+
+Update the root and extension READMEs with distinct Marketplace, Open VSX, and release-VSIX instructions, plus `docs/architecture.md` distribution guidance. Link the Open VSX page at `https://open-vsx.org/extension/techflowasia/mittr-coder`, describing availability as pending until a real listing/version is verified. Search/install instructions use the editor's configured registry and do not change registry settings behind the user's back.
+
+Keep `engines.vscode` at `^1.146.0` unless the Antigravity audit and tests in decision 7 establish a lower supported minimum. Explain that Open VSX alone does not establish support for an older editor base or configure Mittr backend redirect allowlists. Do not claim that every fork uses Open VSX, accepts this package, or supports the same callback scheme. Document Antigravity support by exact tested editor/base versions and distinguish local VSIX verification from registry verification.
+
+For the README latest-version table covering VS Code, Insiders, Antigravity IDE, Devin, and Windsurf, record the lookup date, channel, platform scope, and official public links. State a base only when public sources directly establish it for the latest listed product version. Otherwise mark the base and engine eligibility as unconfirmed, which is not a demonstrated incompatibility. Identify source disagreements and manufacturer-confirmed renames explicitly. Do not infer a latest base from older changelog entries, absence of later updates, or installed manifests. Keep local manifest/API audit/runtime results in separate compatibility test records; they may establish a test target's base but cannot fill a public-evidence gap in the README. Documenting Devin/Windsurf versions is not certifying their runtime support.
+
+Alternative: lower the engine range to maximize installs. Rejected because installation acceptance is not evidence of working APIs; only the targeted compatibility audit below can justify a change.
+
+### 7. Establish Antigravity compatibility before claiming support
+
+At the start of compatibility testing, select the latest Antigravity IDE release listed by official public release sources, record the lookup date, channel, platform, source links, and any disagreement with changelog text, and pin that product version as the acceptance target. Do not choose an older installed build as a substitute. Later releases do not silently move this pinned target; refreshing it requires an explicit recorded decision and renewed checks. Inspect the selected build to record its VS Code API base and configured registry in compatibility test records. Local manifests are permitted for these test records, not as substitutes for public README evidence. Do not equate product version with API base or assume every build uses Open VSX.
+
+Inventory the VS Code APIs and any proposed APIs used by extension activation, webview/chat, URI handling, secret storage, tool execution, and editor adapters. Compare them with the selected base and current `@types/vscode`. If the base already meets the current minimum, retain it. Otherwise choose the lowest API minimum justified by the inventory and verified on the selected Antigravity build, align development typings/test configuration with that minimum, and run type/build checks. Replace unsupported usage with a compatible equivalent only when existing behavior and security can be preserved. If compatibility cannot be established, report the failure and leave the Antigravity deliverable incomplete. Do not bypass the engine check, substitute an older build, or count an unsupported outcome as satisfying acceptance.
+
+Use isolated profiles and test workspaces, never the user's regular editor state. Verify local VSIX installation without force/compatibility bypasses, activation, chat rendering, a model-backed message, and a user-approved harmless tool action. Initial Antigravity certification requires successful verification of the existing authentication flow with a test account: observe `vscode.env.uriScheme` through the sanitized sign-in diagnostics, confirm the exact callback allowlist prerequisite, complete the browser round trip and token exchange in the initiating window, and check account/catalog state without exposing credentials. Backend configuration changes remain out of scope; missing account or allowlist prerequisites leave certification pending, not passed.
+
+Run regression checks on supported VS Code and VS Code Insiders builds for activation/chat and scheme-specific callback handling. Retain authorization and secret-storage boundaries. Record versions and results for each editor separately. After an authorized Open VSX publication, repeat registry installation and activation/chat checks in a clean Antigravity profile whose configured registry is Open VSX. Local VSIX installation cannot substitute for this registry evidence.
+
+Alternative: only document Antigravity's callback URI. Rejected because it does not demonstrate installation or runtime support. Alternative: hard-code a lower engine version or special-case the editor name. Rejected because neither proves API compatibility. Use editor capability/API compatibility, not product-name detection, for any necessary adaptation.
+
+## Risks / Trade-offs
+
+- **Namespace/account approval delays** → Keep publication gated, document the exact unmet prerequisite, and retain verified VSIX installation as the fallback.
+- **Registry propagation or upload ambiguity** → Inspect the exact version and download before retrying; do not claim completion while verification is pending.
+- **Artifact changes during handling** → Stage and hash the release asset, publish the file directly, then hash the registry download; stop on mismatch.
+- **Older editor bases or unallowlisted callbacks** → Audit the selected Antigravity API base before changing the minimum, test existing editors, and report backend configuration prerequisites separately.
+- **Unavailable Antigravity or account access** → Keep local/runtime/auth/registry evidence independently pending; do not label support complete from type checks alone.
+- **Accidental tag-triggered release publication** → Remove the automatic workflow trigger and test workflow configuration locally before the next tag push.
+- **Manual release mistakes** → Document explicit preconditions and recovery checkpoints; retain local build/test checks and both-asset verification.
+- **Token disclosure** → Environment-only, single-command secret injection; no plaintext token files, argument flags, chat input, or token logging.
+
+## Migration Plan
+
+1. Inspect and record the Antigravity target, audit API compatibility, and implement only the justified compatibility/typing changes. Keep the existing engine minimum until the audit and tests justify a change. Implement documentation, pinned release tooling, and the narrow workflow trigger change on the task branch. Add credential-free checks for manifest identity, the audited engine range, packaging eligibility, documentation links, and absence of an automatic release publish trigger.
+2. Run `pnpm run compile`, `pnpm test`, and `openspec validate --strict --all`; package and inspect a VSIX without any registry token. Validate the selected CLI's publish/help behavior without uploading. Complete isolated-profile Antigravity VSIX, chat/tool, and authenticated callback checks, plus VS Code/Insiders regressions. Record missing environment/account access as pending. Keep public publication/registry installation tasks distinct from these local checks.
+3. Merge through the normal PR process. No version bump, tag, account creation, or public upload is implied by this planning change or its implementation.
+4. For a separately authorized publication, satisfy namespace/account prerequisites, select a verified release asset, perform the gated publication, and complete exact-version download and clean-profile editor verification. Only then mark the version as available in installation guidance.
+5. If publication fails, keep existing release channels and artifacts intact. Correct local tooling/docs in a follow-up PR, or issue a new release when package content must change. Do not delete remote versions, rewrite tags, or re-enable automatic publication as a recovery shortcut.
+
+## References
+
+- Open VSX CLI documentation: `https://github.com/eclipse/openvsx/tree/master/cli` (positional VSIX publication, `OVSX_PAT`, registry selection, and namespace ownership caveats).
+- Namespace ownership: `https://github.com/eclipse/openvsx/wiki/Namespace-Access`.
+- Existing backend/client contract: `docs/sign-in-api.md`; unchanged by this design.
