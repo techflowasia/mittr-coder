@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [0.11.4] - 2026-12-01
+
+### Changed
+
+- Action buttons in the chat panel now include icons from Microsoft's vscode-codicons (send, debug-stop, check, close, history, add, copy, discard, trash, arrow-left, sign-in, sign-out, settings-gear, key, play, debug-pause, circle-slash). Icon + text for primary buttons, icon-only for small buttons. All icons use `currentColor` and follow the editor theme.
+
 ## [0.11.3] - 2026-11-30
 
 The extension now publishes under the `techflowasia` publisher.
