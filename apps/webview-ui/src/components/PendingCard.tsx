@@ -74,7 +74,11 @@ function ApprovalCard({ pending, onApprove, onReject }: PendingCardProps & { pen
 	const rejectRef = useRef<HTMLButtonElement>(null);
 	const [sent, setSent] = useState(false);
 	useEffect(() => {
-		rejectRef.current?.focus();
+		const focusReject = () => rejectRef.current?.focus();
+		focusReject();
+		// The editor may focus the iframe after its initial snapshot has mounted.
+		window.addEventListener('focus', focusReject);
+		return () => window.removeEventListener('focus', focusReject);
 	}, [pending.id]);
 	const destination = destinationText(pending.destination);
 	const changing = pending.change !== undefined;

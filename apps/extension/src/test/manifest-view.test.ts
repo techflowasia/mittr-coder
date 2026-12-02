@@ -11,9 +11,12 @@ const pngSize = (file: string): [number, number] => {
 };
 
 suite('Sidebar view in the manifest', () => {
-	test('the chat has its own Secondary Side Bar container (beside other AI chats) with an icon, and one webview view', () => {
+	test('the chat has an Activity Bar container on the shared editor API baseline and one webview view', () => {
 		const contributes = extension().packageJSON.contributes;
-		assert.deepStrictEqual(contributes.viewsContainers.secondarySidebar, [{ id: 'mittr', title: 'Mittr Code', icon: 'media/mittr.svg' }]);
+		assert.deepStrictEqual(contributes.viewsContainers.activitybar, [{ id: 'mittr', title: 'Mittr Code', icon: 'media/mittr.svg' }]);
+		assert.strictEqual(contributes.viewsContainers.secondarySidebar, undefined);
+		assert.strictEqual(extension().packageJSON.engines.vscode, '^1.107.0');
+		assert.ok(extension().packageJSON.activationEvents.includes('onStartupFinished'));
 		assert.deepStrictEqual(contributes.views.mittr, [{ type: 'webview', id: 'mittrCoder.chat', name: 'Chat' }]);
 	});
 

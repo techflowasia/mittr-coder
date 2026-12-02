@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { PendingRequest } from '@mittr/protocol';
@@ -28,6 +28,23 @@ function setup(pending: PendingRequest) {
 	const view = render(<PendingCard pending={pending} onApprove={onApprove} onReject={onReject} onAnswer={onAnswer} />);
 	return { onApprove, onReject, onAnswer, ...view };
 }
+
+describe('pending document focus after host recovery', () => {
+	it('restores Reject on later document focus without answering and removes the listener on unmount', () => {
+		const { onApprove, onReject, unmount } = setup(approval);
+		const approve = screen.getByRole('button', { name: 'Approve' });
+		approve.focus();
+		expect(approve).toHaveFocus();
+		fireEvent(window, new Event('focus'));
+		expect(screen.getByRole('button', { name: 'Reject' })).toHaveFocus();
+		expect(onApprove).not.toHaveBeenCalled();
+		expect(onReject).not.toHaveBeenCalled();
+		unmount();
+		const field = document.createElement('input'); document.body.append(field); field.focus();
+		fireEvent(window, new Event('focus'));
+		expect(field).toHaveFocus(); field.remove();
+	});
+});
 
 describe('PendingCard: approval of an MCP call', () => {
 	const mcpRequest: Extract<PendingRequest, { kind: 'approval' }> = {

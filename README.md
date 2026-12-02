@@ -21,7 +21,7 @@ See [docs/architecture.md](docs/architecture.md) for the design and phased plan.
 
 ### Editor versions and VS Code base compatibility
 
-Mittr Coder v0.11.4 declares `engines.vscode: ^1.146.0`. An editor's product version can differ from its underlying VS Code API base; the base determines whether it meets this requirement.
+The current v0.11.4 candidate declares `engines.vscode: ^1.107.0` and pins its development typings to `1.107.0`, the lowest inspected installed-editor API base. It uses one VSIX with an Activity Bar contribution rather than a newer static Secondary Side Bar contribution. An editor's product version can differ from its underlying VS Code API base; the base determines whether it meets this requirement. Installation compatibility is not runtime certification; see [candidate lifecycle evidence](docs/verification/approval-recovery.md).
 
 The following records the latest product versions listed by official public sources checked on 2026-12-01. A VS Code base is included only when those sources directly establish it for that latest version; installed-app manifests and base statements for older releases are not substitutes. VS Code Insiders is a preview channel, not a stable release. Microsoft update queries target macOS Apple Silicon; availability can vary by platform and rollout. This is not a runtime support certification.
 

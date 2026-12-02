@@ -1,13 +1,13 @@
 # Mittr Coder
 
-Mittr Assistant for Developer — a VS Code extension. A chat in the Secondary Side Bar (the Mittr Code icon, next to other AI chats such as Claude Code) where an AI assistant (your own Anthropic or OpenAI-compatible provider) can read your project, edit files, and run commands **with your approval**.
+Mittr Assistant for Developer — a VS Code extension. A chat opened from the Mittr Code Activity Bar icon where an AI assistant (your own Anthropic or OpenAI-compatible provider) can read your project, edit files, and run commands **with your approval**. The shared VS Code API baseline is `1.107.0`; you can move the view to the Secondary Side Bar using your editor's layout controls.
 
 > Early development (version 0.x). It works end to end, but the settings and behavior may still change between releases. Read [Safety and approvals](#safety-and-approvals) before you turn on auto-approve.
 
 ## Quick start
 
 1. Run **Mittr Code: Sign In** and sign in with your Mittr account.
-2. Click the **Mittr Code** icon in the Secondary Side Bar on the right (or run **Mittr Code: Open Chat**), choose a model and ask a question. If the side bar is hidden, show it with **View: Toggle Secondary Side Bar Visibility**.
+2. Click the **Mittr Code** Activity Bar icon (or run **Mittr Code: Open Chat**), choose a model and ask a question. Existing editor layout choices may place the view elsewhere.
 
 Mittr is the default VS Code provider when none is explicitly configured; existing explicit provider settings are preserved. To keep using Anthropic, set `mittrCoder.provider` to `anthropic` in VS Code settings, run **Mittr Code: Set API Key**, and select your model. For Mittr details see [Sign in with Mittr](#sign-in-with-mittr).
 

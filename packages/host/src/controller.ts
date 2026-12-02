@@ -38,6 +38,8 @@ import { CheckpointStore, describeUndo, undoNote, type CheckpointFiles } from '.
 import { describeCondense } from './condense-notice';
 import { KeyStore, redactKey } from './keys';
 import { PendingInteractions } from './pending';
+import { captureRecovery, reviewRecovery, type ApprovalRecoveryDeps, type RecoveryEntry } from './approval-recovery';
+import type { ApprovalRequest, ToolCall } from '@mittr/protocol';
 import type { EditorPort, FileListPort, LogPort, PanelPort, SetupActionsPort, SettingsPort } from './ports';
 import { resolveProvider, type ProviderFactoryDeps, type ResolvedProvider } from './provider-factory';
 
@@ -76,6 +78,7 @@ export interface ControllerDeps {
 	 * expected to continue (the editor's chat view), so a command-line run starts fresh.
 	 */
 	history?: { store: ConversationStore; enabled: () => boolean; trusted: () => boolean; restoreLatest?: boolean };
+	approvalRecovery?: ApprovalRecoveryDeps;
 	/**
 	 * Files the user can mention with @. `files` lists the workspace for the picker; `fs` is the same file system the
 	 * read tools use, so a mentioned file is read the way a tool would read it. Without it nothing can be mentioned.
@@ -178,6 +181,8 @@ export class ChatController {
 	private readonly initialization: Promise<void>;
 	/** Invalidates an in-flight automatic restore when an explicit user navigation takes over. */
 	private conversationGeneration = 0;
+	private readonly recoveryCalls = new Map<string, ToolCall>();
+	private explicitRecoveryCancel = false;
 
 	constructor(private readonly deps: ControllerDeps) {
 		this.newId = deps.newId ?? defaultIdGenerator;
@@ -191,7 +196,7 @@ export class ChatController {
 			settings: deps.autoApprove?.settings ?? (() => AUTO_APPROVE_OFF),
 			trusted: deps.autoApprove?.trusted ?? (() => false),
 		});
-		const auto = new AutoApprovingPort(this.interactions, this.policy, (request) => this.onAutoApproved(request));
+		const auto = new AutoApprovingPort({ request: (request, signal) => this.requestWithRecovery(request, signal, () => this.interactions.request(request, signal)) }, this.policy, (request) => this.onAutoApproved(request));
 		this.approvalPort = {
 			request: (request, signal) => {
 				const answer = auto.request(request, signal);
@@ -216,7 +221,7 @@ export class ChatController {
 		if (this.model && this.provider !== 'mittr') {
 			this.recentModels.push(this.model);
 		}
-		this.initialization = this.restoreLatestConversation();
+		this.initialization = this.restoreLatestConversation().then(() => this.restoreApproval());
 	}
 
 	/** Handles one raw message from the UI. Anything that is not a valid message is ignored. */
@@ -253,11 +258,15 @@ export class ChatController {
 				await this.send(message.text);
 				return;
 			case 'stop':
+				this.explicitRecoveryCancel = true;
 				this.abort?.abort();
 				this.interactions.cancelAll();
 				return;
 			case 'approval_response':
 			case 'question_response':
+				if (message.type === 'approval_response' && message.decision === 'reject' && this.interactions.current()?.id === message.id) {
+					this.explicitRecoveryCancel = true;
+				}
 				this.interactions.respond(message);
 				return;
 			case 'new_chat':
@@ -347,6 +356,12 @@ export class ChatController {
 		return this.running;
 	}
 
+	/** Startup may reveal a recovered card without sending ready/sign-in/provider traffic. */
+	async hasRecoveredApproval(): Promise<boolean> {
+		await this.initialization;
+		return !this.disposed && this.running && this.interactions.count() > 0;
+	}
+
 	dispose(): void {
 		this.disposed = true;
 		void this.deps.mcp?.dispose();
@@ -358,6 +373,87 @@ export class ChatController {
 			void this.saveConversation();
 			this.history = [];
 			this.transcript = [];
+		}
+	}
+
+	private async requestWithRecovery(request: ApprovalRequest, signal: AbortSignal, fallback: () => Promise<'approve' | 'reject'>): Promise<'approve' | 'reject'> {
+		const deps = this.deps.approvalRecovery;
+		const call = this.recoveryCalls.get(request.callId);
+		if (!deps || !call || !this.savingOn()) { return fallback(); }
+		try {
+			const record = await captureRecovery(deps, call, request);
+			if (!record) { return fallback(); }
+			await reviewRecovery(deps, record, signal);
+			const entry = { id: await deps.store.save(record), record };
+			if (signal.aborted || this.disposed) {
+				if (!this.disposed || this.explicitRecoveryCancel) { await deps.store.consume(entry); }
+				return 'reject';
+			}
+			// Only requests that actually need a card reach this durable boundary.
+			const decision = await this.interactions.request(request, signal);
+			if (this.disposed && !this.explicitRecoveryCancel) { return 'reject'; }
+			if (!(await deps.store.consume(entry))) { throw new Error('The approval was already consumed or changed.'); }
+			return !this.disposed && this.savingOn() && deps.workspace() === record.workspace && !signal.aborted ? decision : 'reject';
+		} catch {
+			if (!this.disposed) {
+				this.transcript.push({ kind: 'error', id: this.newId(), text: 'Could not safely preserve or consume the file approval. Nothing was approved.' });
+			}
+			return 'reject';
+		}
+	}
+
+	private async restoreApproval(): Promise<void> {
+		const deps = this.deps.approvalRecovery;
+		if (!deps || !this.savingOn() || this.disposed) { return; }
+		try {
+			const entries = await deps.store.load();
+			for (const entry of entries) {
+				if (this.disposed || !this.savingOn()) { return; }
+				if (entry.record.workspace !== deps.workspace()) { continue; }
+				const abort = new AbortController();
+				try {
+					const reviewed = await reviewRecovery(deps, entry.record, abort.signal);
+					if (this.disposed || !this.savingOn() || deps.workspace() !== entry.record.workspace) { return; }
+					this.abort = abort;
+					this.running = true;
+					this.transcript.push({ kind: 'notice', id: this.newId(), text: 'Recovered interrupted file proposal. Review and approve again; the previous model turn will not resume.' });
+					this.transcript = this.transcript.filter((i) => i.kind !== 'tool' || i.id !== entry.record.call.id);
+					this.transcript.push({ kind: 'tool', id: entry.record.call.id, name: entry.record.call.name, summary: reviewed.prepared.summary, state: 'waiting' });
+					const answer = this.interactions.request({ ...reviewed.request, id: this.newId() }, abort.signal);
+					this.turn = this.finishRecovery(entry, abort, reviewed.prepared, answer);
+					return;
+				} catch {
+					await deps.store.consume(entry);
+					this.transcript.push({ kind: 'notice', id: this.newId(), text: 'An interrupted file proposal is stale or invalid and was not restored. Nothing was executed.' });
+				}
+			}
+		} catch {
+			this.transcript.push({ kind: 'error', id: this.newId(), text: 'Could not read interrupted approvals safely. Nothing was executed.' });
+		}
+	}
+
+	private async finishRecovery(entry: RecoveryEntry, abort: AbortController, prepared: import('@mittr/core').PreparedCall, answer: Promise<'approve' | 'reject'>): Promise<void> {
+		try {
+			const decision = await answer;
+			if (this.disposed && !this.explicitRecoveryCancel) { return; }
+			const deps = this.deps.approvalRecovery!;
+			if (!(await deps.store.consume(entry))) { throw new Error('Approval already consumed or changed.'); }
+			let state: 'done' | 'cancelled' | 'failed' = 'cancelled';
+			if (decision === 'approve' && !this.disposed && !abort.signal.aborted && this.savingOn() && deps.workspace() === entry.record.workspace) {
+				this.deps.checkpoints?.store.begin();
+				const result = await prepared.run({ signal: abort.signal, approved: true });
+				this.deps.checkpoints?.store.end(false);
+				state = result.ok ? 'done' : 'failed';
+				if (!result.ok) { this.transcript.push({ kind: 'notice', id: this.newId(), text: result.text }); }
+			}
+			this.transcript = this.transcript.map((i) => i.kind === 'tool' && i.id === entry.record.call.id ? { ...i, state } : i);
+		} catch {
+			this.transcript = this.transcript.map((i) => i.kind === 'tool' && i.id === entry.record.call.id ? { ...i, state: 'failed' } : i);
+			this.transcript.push({ kind: 'error', id: this.newId(), text: 'Recovered approval could not be consumed safely. Nothing was executed.' });
+		} finally {
+			this.running = false;
+			this.abort = undefined;
+			if (!this.disposed) { await this.pushState(); }
 		}
 	}
 
@@ -381,6 +477,7 @@ export class ChatController {
 		if (!text || this.running) {
 			return;
 		}
+		this.explicitRecoveryCancel = false;
 		const resolved = await (this.deps.resolveProvider ?? resolveProvider)(this.provider, this.model, {
 			settings: this.deps.settings,
 			keys: this.deps.keys,
@@ -513,6 +610,7 @@ export class ChatController {
 			this.running = false;
 			this.abort = undefined;
 			// A card must never stay "running" once the turn is over, whatever ended it.
+			this.recoveryCalls.clear();
 			this.transcript = this.transcript.map((item) =>
 				item.kind === 'tool' && (item.state === 'running' || item.state === 'waiting') ? { ...item, state: 'cancelled' } : item
 			);
@@ -745,6 +843,7 @@ export class ChatController {
 				break;
 			}
 			case 'tool_call':
+				this.recoveryCalls.set(event.call.id, structuredClone(event.call));
 				this.transcript = applyToolEvent(this.transcript, event);
 				if (event.call.name === 'run_command') {
 					this.commandRan = true;
@@ -758,6 +857,7 @@ export class ChatController {
 				}
 				break;
 			case 'tool_result':
+				this.recoveryCalls.delete(event.result.callId);
 				this.transcript = applyToolEvent(this.transcript, event);
 				// The UI never shows what a tool returned, so a successful result's text is not sent to it at all. A tool
 				// that gives a reason for cards (a command, whose output is data) has only that reason sent, never its output.
@@ -840,6 +940,7 @@ export class ChatController {
 	}
 
 	private async newChat(): Promise<void> {
+		this.explicitRecoveryCancel = true;
 		this.abort?.abort();
 		this.interactions.cancelAll();
 		// The turn that was running ends first (and adds its last messages), then the conversation is saved and left.
