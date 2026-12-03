@@ -1,13 +1,13 @@
 # Mittr Coder
 
-Mittr Assistant for Developer — a VS Code extension. A chat in the Secondary Side Bar (the Mittr Code icon, next to other AI chats such as Claude Code) where an AI assistant (your own Anthropic or OpenAI-compatible provider) can read your project, edit files, and run commands **with your approval**.
+Mittr Assistant for Developer — a VS Code extension. A chat opened from the Mittr Code Activity Bar icon where an AI assistant (your own Anthropic or OpenAI-compatible provider) can read your project, edit files, and run commands **with your approval**. The shared VS Code API baseline is `1.107.0`; you can move the view to the Secondary Side Bar using your editor's layout controls.
 
 > Early development (version 0.x). It works end to end, but the settings and behavior may still change between releases. Read [Safety and approvals](#safety-and-approvals) before you turn on auto-approve.
 
 ## Quick start
 
 1. Run **Mittr Code: Sign In** and sign in with your Mittr account.
-2. Click the **Mittr Code** icon in the Secondary Side Bar on the right (or run **Mittr Code: Open Chat**), choose a model and ask a question. If the side bar is hidden, show it with **View: Toggle Secondary Side Bar Visibility**.
+2. Click the **Mittr Code** Activity Bar icon (or run **Mittr Code: Open Chat**), choose a model and ask a question. Existing editor layout choices may place the view elsewhere.
 
 Mittr is the default VS Code provider when none is explicitly configured; existing explicit provider settings are preserved. To keep using Anthropic, set `mittrCoder.provider` to `anthropic` in VS Code settings, run **Mittr Code: Set API Key**, and select your model. For Mittr details see [Sign in with Mittr](#sign-in-with-mittr).
 
@@ -92,7 +92,7 @@ The **History** button next to New chat lists the saved conversations of this wo
 
 ## Requirements
 
-- VS Code 1.146.0 or newer.
+- This branch's unreleased shared-baseline candidate: VS Code API 1.107.0 or newer. The published v0.11.4 release requires 1.146.0 or newer; it is not the recovery candidate.
 - An API key for Anthropic, or an OpenAI-compatible server (a local one needs no key), or a Mittr account.
 - macOS or Linux to run commands (the rest works anywhere VS Code does).
 
@@ -100,7 +100,9 @@ The **History** button next to New chat lists the saved conversations of this wo
 
 ### Editor versions and VS Code base compatibility
 
-Mittr Coder v0.11.4 declares `engines.vscode: ^1.146.0`. An editor's product version can differ from its underlying VS Code API base; the base determines whether it meets this requirement.
+This branch's unreleased v0.11.4 recovery candidate declares `engines.vscode: ^1.107.0`, pins `@types/vscode` to `1.107.0`, and contributes its view through the Activity Bar. Saved editor layouts remain authoritative. The published v0.11.4 release declares `engines.vscode: ^1.146.0`; the release downloads below do not contain this branch's recovery changes. No release or registry artifact was replaced. See [exact-candidate lifecycle evidence](../../docs/verification/approval-recovery.md) for the one VSIX tested in isolated editors, including Antigravity API 1.107.0. These observations are not blanket IDE certification.
+
+An editor's product version can differ from its underlying VS Code API base; the base determines whether it meets a package's requirement. The historical public-source table below describes the published release, not eligibility of the new candidate.
 
 The following records the latest product versions listed by official public sources checked on 2026-12-01. A VS Code base is included only when those sources directly establish it for that latest version; installed-app manifests and base statements for older releases are not substitutes. VS Code Insiders is a preview channel, not a stable release. Microsoft update queries target macOS Apple Silicon; availability can vary by platform and rollout. This is not a runtime support certification.
 
@@ -151,7 +153,7 @@ For VS Code Insiders, download the same VSIX using either method above, then ins
 code-insiders --install-extension ./mittr-coder-0.11.4.vsix
 ```
 
-You can also install a downloaded file in an editor that meets the engine requirement via Extensions → `...` → **Install from VSIX...**. The inspected Antigravity IDE 2.9.0 build does not meet that requirement (see the table above). Reload the window (**Developer: Reload Window**) after installation. VS Code installs extensions for the current user/profile, not per project; there is no npm-style global VSIX installation. For remote development, install the extension in the appropriate remote environment. Mittr sign-in separately requires the exact editor callback URI to be allowlisted on the backend (see [Sign in with Mittr](#sign-in-with-mittr)).
+You can also install a downloaded file in an editor that meets that package's engine requirement via Extensions → `...` → **Install from VSIX...**. The locally inspected Antigravity API 1.107.0 does not meet the published release's `^1.146.0` requirement, but passed isolated installation and recovery lifecycle checks with the exact shared-baseline candidate linked above. This does not establish the base of every Antigravity 2.9.0 build or alter the historical public-source table. Reload the window (**Developer: Reload Window**) after installation. VS Code installs extensions for the current user/profile, not per project; there is no npm-style global VSIX installation. For remote development, install the extension in the appropriate remote environment. Mittr sign-in separately requires the exact editor callback URI to be allowlisted on the backend (see [Sign in with Mittr](#sign-in-with-mittr)).
 
 For other versions, see [Releases](https://github.com/techflowasia/mittr-coder/releases). If a release has no attached file, build it from the tag (see Development).
 

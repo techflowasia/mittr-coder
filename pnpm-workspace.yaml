@@ -4,5 +4,3 @@ packages:
 allowBuilds:
   '@vscode/vsce-sign': false
   esbuild: false
-minimumReleaseAgeExclude:
-  - '@types/vscode@1.146.0'

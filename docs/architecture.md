@@ -105,7 +105,7 @@ Edits are expressed as **search/replace blocks** (exact match required, fail lou
 
 The items below are written against ports and live in `packages/host`; `apps/extension` supplies the VS Code adapters (`vscode-adapters.ts`), activation, the chat view and its HTML, and the waiting alert, and passes them in. A CLI or a server would pass its own.
 
-- `ChatViewProvider` (`apps/extension/src/chat-view.ts`) — the chat as a **sidebar view**: a Secondary Side Bar container "Mittr Code" (icon `media/mittr.svg`; `media/icon.png` for the Extensions list) with one `webview` view, `mittrCoder.chat`. One `ChatController` is made the first time the view is shown and lives until the window ends; it talks to a `ForwardingPort`, which forwards to whichever view is attached now and drops messages while none is (the page posts `ready` when it loads and gets the current snapshot, so VS Code may hide, move or recreate the view without losing the conversation). The page is kept while hidden (`retainContextWhenHidden`), so scrolling and open lists survive switching sidebar views. "Mittr Code: Open Chat" runs the view's focus command; closing the sidebar only hides the view and does not cancel a running reply (Stop and New chat do). A waiting request shows as a number badge on the icon, and a notification offering to show the chat appears when the view is not visible. The page is the same React app as in the browser, so it is checked at 320 px and 400 px in the browser suite (no sideways scrolling). The container is contributed to the Secondary Side Bar (`viewsContainers.secondarySidebar`, VS Code 1.146+), so the chat sits beside other AI chats such as Claude Code; users can still drag it to the Primary Side Bar.
+- `ChatViewProvider` (`apps/extension/src/chat-view.ts`) — the chat as a **sidebar view**: an Activity Bar container "Mittr Code" (icon `media/mittr.svg`; `media/icon.png` for the Extensions list) with one `webview` view, `mittrCoder.chat`. One `ChatController` is initialized at startup to check for interrupted approvals and lives until the window ends; only a recovered proposal forces a startup reveal. It talks to a `ForwardingPort`, which forwards to whichever view is attached now and drops messages while none is (the page posts `ready` when it loads and gets the current snapshot, so VS Code may hide, move or recreate the view without losing the conversation). The page is kept while hidden (`retainContextWhenHidden`), so scrolling and open lists survive switching sidebar views. "Mittr Code: Open Chat" runs the view's focus command; closing the sidebar only hides the view and does not cancel a running reply (Stop and New chat do). A waiting request shows as a number badge on the icon, and a notification offering to show the chat appears when the view is not visible. The page is the same React app as in the browser, so it is checked at 320 px and 400 px in the browser suite (no sideways scrolling). The static `viewsContainers.activitybar` contribution supports the shared VS Code API 1.107 baseline; users can move the view to the Secondary Side Bar, and saved editor layouts remain authoritative.
 - `ChatController` — owns the conversation, the running turn, and what the UI shows. It is written against small ports (`PanelPort`, `SecretsPort`, `SettingsPort`, `EditorPort`) and never imports `vscode`, so it is tested with fakes. The webview is only a view: on load it sends `ready` and the host replies with a `snapshot`; live text arrives as `event` messages and the host re-sends `state` at each boundary.
 - Provider switching — the controller builds the provider for each turn from settings and the stored key, and seeds a new `ChatSession` from the history (`initialMessages`), so provider or model can change between turns without losing the conversation.
 - Context — the active file or selection is attached as removable chips, composed after the user's words inside labeled `<reference>` blocks that tell the model they are data, not instructions. Cap: 20,000 characters; secret-looking files, files outside the workspace, untitled and binary documents are never attached.
@@ -131,6 +131,29 @@ The items below are written against ports and live in `packages/host`; `apps/ext
 React + Vite, built to fixed file names (`index.js`, `index.css`) in `apps/extension/dist/webview` and loaded under a strict CSP (`default-src 'none'`, scripts and styles only from the extension, no inline script). Model output is rendered with `react-markdown` without raw HTML. State is derived from host messages. Screens now: chat with streaming, code blocks with copy, context chips, setup banner, provider/model picker, tool cards (running, waiting, done, failed, refused, declined, cancelled), a neutral notice when a turn stops early, and the approval and question cards (Reject first and focused, message box off while one is open). Planned: diff preview, auto-approve settings, history.
 
 The UI talks only via `postMessage` using the `protocol` types (`WebviewToHost`, `HostToWebview`; inbound messages are validated by `parseWebviewMessage`), so the same UI can later talk to `server` over SSE. The guards are hand-written for now; revisit zod when the message set grows in Phase 2.
+
+### Editor approval recovery
+
+Post-Phase-5 reliability: top-level built-in `write_file`/`edit_file` proposals
+are journaled in workspace editor storage under `pending-approvals/`, only when
+history is enabled and the workspace trusted. Separate from ordinary history,
+the journal holds bounded file input, workspace identity, the full edit baseline
+and reviewed diff, but no agent continuation, token, previous result or consent.
+It contains project source and uses owner-only permissions. Commands, MCP,
+secret reads, questions and sub-agents are not recovered. Live auto-approve is
+unchanged; recovered calls always require a fresh explicit approval.
+
+A new controller revalidates with current built-in tools, restores a fresh card
+with Reject focus and disables the composer without contacting the model or
+executing a tool. Changed files, invalid storage, changed workspace or lost
+trust fail closed. An atomic rename consumes the journal before any side effect,
+so independent hosts cannot both execute. Checked writes remain active. Stop,
+Reject and New chat consume without execution; disposal preserves the journal
+while cancelling the old in-memory turn. A crash after consumption is not
+replayed: at-most-once attempts, not exactly-once effects. Storage writes/claims
+are synced and storage failure refuses execution. Only the editor wires this
+adapter; CLI/server history behavior is unchanged. Installed-editor lifecycle
+certification requires separate GUI evidence.
 
 ### 3.5a Command-line host (`packages/cli`)
 

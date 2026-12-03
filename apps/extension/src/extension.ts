@@ -64,6 +64,9 @@ export function activate(context: vscode.ExtensionContext): ExtensionApi {
 			chat.refresh();
 		})
 	);
+	void chat.restorePendingApproval().catch(() => {
+		void vscode.window.showWarningMessage('Could not restore interrupted file approvals. No recovered tool was executed.');
+	});
 	return { chatView: chat.state() };
 }
 

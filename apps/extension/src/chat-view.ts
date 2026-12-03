@@ -14,6 +14,7 @@ import {
 	MITTR_SESSION_SECRET,
 	McpHost,
 	NodeFiles,
+	NodeApprovalRecoveryStore,
 	StdioMcpTransport,
 	commandsSupported,
 	createWorkspaceTools,
@@ -79,6 +80,13 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
 
 	async signIn(): Promise<void> {
 		await this.ensureController().handle({ type: 'sign_in' });
+	}
+
+	/** Only a recovered pending proposal forces a startup reveal; no model turn is resumed. */
+	async restorePendingApproval(): Promise<void> {
+		if (await this.ensureController().hasRecoveredApproval()) {
+			await this.focus();
+		}
 	}
 
 	async signOut(): Promise<void> {
@@ -185,6 +193,11 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
 			// Conversations are saved in the editor's own storage for this workspace, never in the folder itself, and only
 			// where that storage is a real folder on disk.
 			history: historyDeps(context, workspaceRoot),
+			...(context.storageUri?.scheme === 'file' ? { approvalRecovery: {
+				store: new NodeApprovalRecoveryStore(path.join(context.storageUri.fsPath, 'pending-approvals')),
+				files: recorded,
+				workspace: workspaceRoot,
+			} } : {}),
 			editor,
 			setup: setupActions(async (provider?: KeyProviderId) => {
 				await runSetKeyFlow(keys, keyPrompt, provider);
