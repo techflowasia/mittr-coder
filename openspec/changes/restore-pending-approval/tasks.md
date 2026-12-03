@@ -14,4 +14,6 @@
 
 ## 3. Integration evidence
 
-- [x] 3.1 Run compile, tests, type checks, lint, diff checks and strict OpenSpec validation; record exact outcomes and distinguish automated proof from unperformed installed-editor GUI certification.
+- [x] 3.1 Run compile, tests, type checks, lint, diff checks and strict OpenSpec validation; record exact outcomes and distinguish automated proof from version-specific installed-editor GUI evidence and untested behavior.
+- [x] 3.2 Reconcile proposal/design/spec and installation documentation with the implemented shared API 1.107.0 baseline, exact typings, Activity Bar contribution and one-candidate VSIX evidence; distinguish the unchanged published release.
+- [x] 3.3 Add independent history/trust regression tests for gated startup and live proposals, plus trust loss after recovered review; verify no journal access under initial gates and no write/provider traffic/replay after trust loss.

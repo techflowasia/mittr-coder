@@ -67,6 +67,35 @@ Stop is distinguished from shutdown so immediate disposal cannot preserve that
 cancelled proposal. A hard process kill before asynchronous cancellation is
 persisted can still restore a proposal, but never consent or tool execution.
 
+### Spec-coherence and trust-gate follow-up (2026-12-03)
+
+This follow-up changes documentation and fake-host regression tests only, not
+production behavior or the previously tested VSIX. The original test counts
+above remain historical evidence for that candidate; the updated source suite
+has 24 recovery cases and 831 host tests passing / 21 opt-in pending. UI 318,
+extension 67, server 51 and CLI 205 passing / 3 opt-in pending are unchanged.
+
+History-enabled and workspace-trusted gates are independently mutable in the
+fixture. For each disabled initial gate, startup with an existing proposal
+preserves it without journal load/save/consume, recovered UI, provider traffic
+or file writes. Live proposals use manual consent without journal access and
+remain unwritten while unanswered and after rejection, including with configured
+auto-approve in an untrusted workspace. A separate test loses trust after
+restored review, then approves: the record is consumed without a write or
+provider request, and a later trusted controller cannot replay it. The prior
+history-disabled-after-review test remains separate.
+
+`pnpm run compile`, `pnpm run check-types`, `pnpm run lint` (zero errors, the
+same three existing warnings), `pnpm test`, strict OpenSpec validation (30/30)
+and `git diff --check` passed. Local transcripts are `recovery-trust-compile.log`,
+`recovery-trust-types.log`, `recovery-trust-lint.log` and
+`recovery-trust-tests.log` under the evidence root above. An initial test run
+failed because two new tests read a snapshot before the first state arrived;
+they now wait for a pending state using the existing fixture pattern, without
+weakening assertions. No installed-editor lifecycle tests were repeated and no
+user profiles, settings, MCP configuration or final unanswered GUI proposals
+were changed.
+
 ## Scope and limits
 
 Only top-level built-in write_file/edit_file proposals are durable. Live

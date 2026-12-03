@@ -15,14 +15,19 @@ class Store implements ApprovalRecoveryStore {
 	entries: RecoveryEntry[] = [];
 	failSave = false;
 	failConsume = false;
-	async load() { return structuredClone(this.entries); }
+	loads = 0;
+	saves = 0;
+	consumes = 0;
+	async load() { this.loads++; return structuredClone(this.entries); }
 	async save(record: RecoveryRecord) {
+		this.saves++;
 		if (this.failSave) { throw new Error('disk full'); }
 		const id = `entry-${this.entries.length}`;
 		this.entries.push({ id, record: structuredClone(record) });
 		return id;
 	}
 	async consume(entry: RecoveryEntry) {
+		this.consumes++;
 		if (this.failConsume) { throw new Error('disk unavailable'); }
 		const i = this.entries.findIndex((e) => e.id === entry.id && JSON.stringify(e.record) === JSON.stringify(entry.record));
 		if (i < 0) { return false; }
@@ -31,19 +36,19 @@ class Store implements ApprovalRecoveryStore {
 	}
 }
 let identity = 0;
-function rig(store = new Store(), files = new FakeFileSystem({ files: {} }), enabled = { value: true }, auto = false) {
+function rig(store = new Store(), files = new FakeFileSystem({ files: {} }), enabled = { value: true }, auto = false, trusted = { value: true }) {
 	const panel = new FakePanel();
 	const provider = new FakeProvider([[{ toolCall: { name: 'write_file', input: { path: 'proposal.txt', content: 'hello' } } }], [{ text: 'done' }]]);
 	const controller = new ChatController({
 		panel, keys: new KeyStore(new FakeSecrets()), settings: new FakeSettings({ provider: 'anthropic', model: 'm' }),
 		editor: new FakeEditor(), setup: new FakeSetup(), newId: () => `fresh-${++identity}`,
 		tools: new ToolRegistry(), changeTools: createEditTools(files),
-		autoApprove: { trusted: () => true, settings: () => ({ editFile: auto, createFile: auto, commands: [] }) },
-		history: { store: new ConversationStore(new MemoryFiles()), enabled: () => enabled.value, trusted: () => true },
+		autoApprove: { trusted: () => trusted.value, settings: () => ({ editFile: auto, createFile: auto, commands: [] }) },
+		history: { store: new ConversationStore(new MemoryFiles()), enabled: () => enabled.value, trusted: () => trusted.value },
 		approvalRecovery: { store, files, workspace: () => '/test' },
 		resolveProvider: async () => ({ ok: true, provider, apiKey: 'test' }),
 	});
-	return { controller, panel, provider, store, files, enabled };
+	return { controller, panel, provider, store, files, enabled, trusted };
 }
 async function until(read: () => boolean) {
 	for (let n = 0; n < 300; n++) {
@@ -157,14 +162,38 @@ suite('approval recovery lifecycle', () => {
 		assert.strictEqual((await r.files.read('proposal.txt', { maxBytes: 100 })).text, 'hello');
 		a.controller.dispose(); b.controller.dispose();
 	});
-	test('history privacy gate prevents reading or writing recovery', async () => {
-		const r = rig(undefined, undefined, { value: false });
-		r.store.load = async () => { throw new Error('must not read'); };
-		await r.controller.handle({ type: 'ready' });
-		assert.strictEqual(r.panel.last().pending, undefined);
-		r.controller.dispose();
-	});
-	test('lost history/trust gate while waiting prevents an approved write', async () => {
+	for (const gate of ['history disabled', 'untrusted workspace'] as const) {
+		test(`${gate} skips journal access at startup and preserves an existing proposal`, async () => {
+			const r = await pending(); r.controller.dispose(); await r.turn;
+			const entries = structuredClone(r.store.entries);
+			const accesses = [r.store.loads, r.store.saves, r.store.consumes];
+			const next = rig(r.store, r.files, { value: gate !== 'history disabled' }, false, { value: gate !== 'untrusted workspace' });
+			try {
+				await next.controller.handle({ type: 'ready' });
+				assert.strictEqual(next.panel.last().pending, undefined);
+				assert.deepStrictEqual([r.store.loads, r.store.saves, r.store.consumes], accesses);
+				assert.deepStrictEqual(r.store.entries, entries);
+				assert.strictEqual(next.provider.requests.length, 0);
+				await assert.rejects(r.files.read('proposal.txt', { maxBytes: 100 }));
+			} finally { next.controller.dispose(); }
+		});
+		test(`${gate} keeps live approval manual without journal access`, async () => {
+			// Even configured auto-approve must not bypass consent in an untrusted workspace.
+			const r = rig(undefined, undefined, { value: gate !== 'history disabled' }, gate === 'untrusted workspace', { value: gate !== 'untrusted workspace' });
+			const turn = r.controller.handle({ type: 'send', text: 'create' });
+			try {
+				await until(() => r.panel.states().some((s) => !!s.pending));
+				assert.deepStrictEqual([r.store.loads, r.store.saves, r.store.consumes], [0, 0, 0]);
+				await assert.rejects(r.files.read('proposal.txt', { maxBytes: 100 }));
+				await r.controller.handle({ type: 'approval_response', id: r.panel.last().pending!.id, decision: 'reject' });
+				await turn;
+				assert.deepStrictEqual([r.store.loads, r.store.saves, r.store.consumes], [0, 0, 0]);
+				assert.deepStrictEqual(r.store.entries, []);
+				await assert.rejects(r.files.read('proposal.txt', { maxBytes: 100 }));
+			} finally { r.controller.dispose(); await turn; }
+		});
+	}
+	test('disabling history while recovered approval waits prevents an approved write', async () => {
 		const r = await pending(); r.controller.dispose(); await r.turn;
 		const next = rig(r.store, r.files); await next.controller.handle({ type: 'ready' });
 		next.enabled.value = false;
@@ -172,6 +201,29 @@ suite('approval recovery lifecycle', () => {
 		await until(() => !next.panel.last().running);
 		await assert.rejects(r.files.read('proposal.txt', { maxBytes: 100 }));
 		next.controller.dispose();
+	});
+	test('losing workspace trust after restored review consumes approval without writing or provider traffic', async () => {
+		const r = await pending(); r.controller.dispose(); await r.turn;
+		const next = rig(r.store, r.files, undefined, true);
+		try {
+			await next.controller.handle({ type: 'ready' });
+			assert.ok(next.panel.last().pending);
+			assert.strictEqual(next.enabled.value, true);
+			next.trusted.value = false;
+			await next.controller.handle({ type: 'approval_response', id: next.panel.last().pending!.id, decision: 'approve' });
+			await until(() => !next.panel.last().running);
+			assert.strictEqual(r.store.entries.length, 0);
+			assert.strictEqual(next.panel.last().pending, undefined);
+			assert.strictEqual(next.provider.requests.length, 0);
+			await assert.rejects(r.files.read('proposal.txt', { maxBytes: 100 }));
+		} finally { next.controller.dispose(); }
+		const restarted = rig(r.store, r.files);
+		try {
+			await restarted.controller.handle({ type: 'ready' });
+			assert.strictEqual(restarted.panel.last().pending, undefined);
+			assert.strictEqual(restarted.provider.requests.length, 0);
+			await assert.rejects(r.files.read('proposal.txt', { maxBytes: 100 }));
+		} finally { restarted.controller.dispose(); }
 	});
 	test('live Stop and New chat consume their journal, while shutdown does not', async () => {
 		for (const action of ['stop', 'new_chat'] as const) {
