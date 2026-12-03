@@ -73,6 +73,26 @@ This establishes the actual callback requested and the host's successful sign-in
 
 On resuming GUI verification, Orca returned `runtime_unavailable` because it could not read `orca-runtime.json`. Further GUI verification stopped without targeting normal-profile windows or changing runtime configuration. Resume requires an available GUI driver and confirmation of authorized test-account/model access. Tasks 5.5–5.7 remain incomplete; Antigravity support is not certified.
 
+### CuaDriver follow-up (2026-12-03; no publication)
+
+The preceding driver failures remain historical observations, not the latest GUI result. At the user's request, continued with `/Applications/CuaDriver.app/Contents/MacOS/cua-driver` 0.71.1 after the user granted Accessibility and Screen Recording. No Orca commands were used for this follow-up; no driver installation, upgrade or permission broadening was performed.
+
+Both running editor command lines were verified to use the candidate's disposable `ovsx-accept-Bs9TRw/{s,i}/{p,e,w}` profile/extensions/workspace directories. Trusted only those empty workspaces. The GUI nevertheless exposed existing recent/trusted-folder history, and a prior main log identified shared storage outside those directories. Therefore CLI directory isolation is verified, but complete storage isolation is **not** established. Unrelated history/settings, normal profiles, MCP configuration and recovery proposals were not changed.
+
+| Build | Fresh native GUI observations | Still pending |
+|---|---|---|
+| Stable 1.149.0 / `fd90a6deb021003d28f232fd2199a70348aa3d28` | Workspace Trust changed from Restricted Mode to “You trust this folder”. Activity Bar Mittr Code selected; extension-host log recorded activation. After bringing the exact isolated window to the foreground, accessibility and screenshot confirmed the rendered Mittr Code webview and Login button. Clicked Login, observed and accepted the external-website confirmation; sanitized Output recorded the actual `vscode` callback below. Earlier background reads without webview content were not a proven extension failure. | Browser authentication, return/code exchange into this initiating window, independent backend allowlist confirmation, account/catalog/model entitlement, model-backed message, approval/tool action and scoped runtime secret/error checks. |
+| Insiders 1.150.0-insider / `aaed1d59c26b612ed7495a34b0e154da910b0bcc` | Workspace Trust confirmed “You trust this folder”. Activity Bar Mittr Code selected; extension-host activation recorded. Accessibility and screenshot confirmed rendered Mittr Code webview and Login button. Clicked Login, observed and accepted the external-website confirmation; sanitized Output recorded the actual `vscode-insiders` callback below. | Browser authentication, return/code exchange into this initiating window, independent backend allowlist confirmation, account/catalog/model entitlement, model-backed message, approval/tool action and scoped runtime secret/error checks. |
+
+```text
+2026-12-03T07:14:04.818Z sign-in: starting on prod (redirect_uri vscode-insiders://techflowasia.mittr-coder/auth/callback)
+2026-12-03T07:17:54.801Z sign-in: starting on prod (redirect_uri vscode://techflowasia.mittr-coder/auth/callback)
+```
+
+After opening the external flows, the browser showed Microsoft's “Pick an account” page. Stopped before choosing an account or authenticating; account identity/authorization must be supplied by the user. No successful stable/Insiders sign-in was present in the narrowly filtered diagnostics. No model request or tool action was submitted. The actual scheme observations do not prove callback dispatch, allowlist configuration or secret handling. Tasks 5.5–5.7 remain unchecked. Candidate source commit/hash and all published assets remain unchanged.
+
+Local screenshot references (temporary supporting evidence, not durable prerequisites): `insiders-chat.png` and `stable-front.png` under the session's approved temporary directory. The observations and limitations above are the version-controlled record; screenshots are not required to survive cleanup.
+
 ### Earlier artifacts (preserved)
 
 Preparation-only inspection artifact, 2026-12-03, macOS arm64: `mittr-coder-open-vsx-inspection.vsix`, embedded identity `techflowasia.mittr-coder`, version `0.11.4`, engine `^1.107.0`, SHA-256 `7f82ce9e360c46717a30590c04fa88ef81da580a168fa4f7a6d745f5e6ed0a1b`. Packaged by `pnpm --filter mittr-coder exec vsce package --no-dependencies --out <isolated-path>` from the uncommitted preparation tree based on `187cb2af33853b8551be1d4a49e6ad4f4418daab`; that base is **not** its complete source provenance. ZIP inspection found `extension/LICENSE.txt` (MIT), listing metadata, `extension.vsixmanifest`, runtime and both webview assets, with no node_modules/ovsx files. This artifact was not installed, released or uploaded and is not eligible to satisfy clean-provenance task 5.4 or runtime tasks 5.5–5.7. Preserve this limited record rather than relabeling it a clean candidate.
