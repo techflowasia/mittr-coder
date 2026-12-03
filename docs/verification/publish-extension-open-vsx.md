@@ -38,12 +38,42 @@ Pinned extension development dependency: `ovsx` 1.4.0 (registry engine requireme
 - Use new disposable profiles, extensions directories and workspaces for this change; never copy credentials or sessions from normal/recovery profiles. Preserve existing unanswered recovery proposals.
 - Required: pinned Antigravity IDE, VS Code stable and Insiders; exact candidate VSIX with clean source provenance; test account and model entitlement; user-approved harmless workspace action.
 - Required for initial sign-in: observe the actual callback via sanitized Output diagnostics, confirm that exact URI in the existing backend allowlist, complete browser authentication and code exchange in the initiating window, then verify account/catalog state without tokens in logs/webview. Local product metadata suggests `antigravity-ide://techflowasia.mittr-coder/auth/callback`; metadata alone is **not** observed sign-in or allowlist proof. No backend configuration changes are authorized.
-- No test account, model entitlement or current backend allowlist verification has been established for this change. Initial sign-in, model-backed chat/tool acceptance and VS Code/Insiders callback/secret regressions remain pending, not replaced by mocks or historical recovery evidence.
+- Test-account authorization, model entitlement and independent backend allowlist verification have not been established for this change. Antigravity reported successful sign-in as recorded below, but mandatory test-account acceptance, model-backed chat/tool acceptance and VS Code/Insiders callback/secret regressions remain pending, not replaced by mocks or historical recovery evidence.
 - Registry installation requires separately authorized publication and exact-version download/hash verification; section 7 tasks remain pending.
 
 ## Artifact records
 
-No new clean-checkout acceptance candidate is recorded yet. Packaging the current dirty tree cannot establish a clean source commit; do not infer provenance from version or filename. A future entry must contain the full source commit, clean packaging status/commands, embedded version, SHA-256, test date, editor product/API/platform, individual acceptance outcomes and pending prerequisites, plus release/tag/registry links when available. Preserve failed and superseded entries. Evidence-only commits must not alter the recorded source commit.
+### Clean local acceptance candidate (2026-12-03)
+
+- Full source commit: `a8c64e7c3c08a2634cc98cfff6e3853d04f808fa`, committed locally, not pushed or released. Packaging used a detached local clone at this commit. `git status --porcelain` was empty and was rechecked after packaging.
+- File: `mittr-coder-0.11.4-open-vsx-a8c64e7.vsix`; recomputed SHA-256: `3fbf4b0d2b66d35fee94aaf22699a8ef41b60398ed6eb5a26e3047c6e49cac78`.
+- Embedded identity `techflowasia.mittr-coder`, version `0.11.4`, engine `^1.107.0`. Build platform macOS 27.2.1 arm64, Node `v24.21.0`. Installed dependencies with the frozen lockfile, ran `pnpm run compile`, then `pnpm --filter mittr-coder exec vsce package --no-dependencies --out <candidate-path>`. Initial packaging before building libraries failed; compiling and packaging subsequently succeeded. Preserve the failed attempt, not as a passing build.
+- ZIP inspection: matching MIT license, listing metadata, bundled runtime/webview assets and no `node_modules` files. SHA-256 of runtime: `5e7d9cb0f8c96081aeedcdc4b634691f60f9abba44de551aa80bc665afbf6528`; webview JS: `3e3084549afccc5170b9b750ff4e9da19de69a438051c13ee4ee71a8abceac58`; CSS: `2bb87061442804f5f38fac1140f874231fe7af8cb8359f00b6468a385cf0e9f9`.
+- The exact VSIX was installed without force or compatibility bypass in all three isolated editors below. Installed runtime, webview JS and CSS matched its ZIP entries byte-for-byte in all three. This verifies installed bytes, not activation/authentication.
+- No release/tag/registry links exist for this candidate. It is distinct from published v0.11.4 and all earlier artifacts below. A future release with a different commit/version/hash requires renewed exact-artifact acceptance. Evidence-only commits do not replace this artifact's source commit.
+
+### Exact-candidate observations (2026-12-03, macOS arm64)
+
+Each editor used separate fresh profile, extensions and empty workspace directories; existing recovery environments and unanswered proposals were preserved. No credentials/sessions were copied or MCP configuration accessed or changed.
+
+| Editor / local API / build commit | Observed result | Pending acceptance |
+|---|---|---|
+| Antigravity IDE 2.9.0 / 1.107.0 / `021820754b38bd33967f549fa46e3962c493e320` | CLI install succeeded with an `antigravityAnalytics` registration warning (not a proven Mittr host error). Trusted only the disposable workspace. Mittr Code Activity Bar view selected; chat rendered with Login. Initiated sign-in; sanitized Output reported callback and successful sign-in, with account state shown in the view. Built-in onboarding/privacy choices were not accepted. | Authorized test-account identity, model entitlement, independent exact callback allowlist confirmation, catalog/model-backed message, harmless user-approved tool action, scoped host-error and runtime secret-handling checks. |
+| VS Code stable 1.149.0 / 1.149.0 / `fd90a6deb021003d28f232fd2199a70348aa3d28` | CLI install and installed-byte comparison passed. Isolated launch requested; driver found no accessibility window, including an earlier restore observation attempt. No GUI activation inferred from CLI exit status. | Activation/chat, scheme-specific callback, approval and runtime secret-handling regressions. |
+| VS Code Insiders 1.150.0-insider / 1.150.0-insider / `aaed1d59c26b612ed7495a34b0e154da910b0bcc` | CLI install and installed-byte comparison passed. Isolated Welcome window observed. Semantic and subsequent coordinate actions did not establish a changed UI; no trust/activation success claimed. | Activation/chat, scheme-specific callback, approval and runtime secret-handling regressions. |
+
+Sanitized Antigravity Output:
+
+```text
+2026-12-03T06:58:41.139Z sign-in: starting on prod (redirect_uri antigravity-ide://techflowasia.mittr-coder/auth/callback)
+2026-12-03T06:59:06.938Z sign-in: signed in on prod
+```
+
+This establishes the actual callback requested and the host's successful sign-in report, not independent backend configuration verification or proof of an authorized test account. No model request/tool action was submitted. Account identifiers, tokens and authorization codes are deliberately omitted. Automated SecretStorage tests do not prove absence of secrets across all GUI/runtime surfaces. The earlier pending-prerequisite list remains applicable except that the actual callback and host sign-in report have now been observed.
+
+On resuming GUI verification, Orca returned `runtime_unavailable` because it could not read `orca-runtime.json`. Further GUI verification stopped without targeting normal-profile windows or changing runtime configuration. Resume requires an available GUI driver and confirmation of authorized test-account/model access. Tasks 5.5–5.7 remain incomplete; Antigravity support is not certified.
+
+### Earlier artifacts (preserved)
 
 Preparation-only inspection artifact, 2026-12-03, macOS arm64: `mittr-coder-open-vsx-inspection.vsix`, embedded identity `techflowasia.mittr-coder`, version `0.11.4`, engine `^1.107.0`, SHA-256 `7f82ce9e360c46717a30590c04fa88ef81da580a168fa4f7a6d745f5e6ed0a1b`. Packaged by `pnpm --filter mittr-coder exec vsce package --no-dependencies --out <isolated-path>` from the uncommitted preparation tree based on `187cb2af33853b8551be1d4a49e6ad4f4418daab`; that base is **not** its complete source provenance. ZIP inspection found `extension/LICENSE.txt` (MIT), listing metadata, `extension.vsixmanifest`, runtime and both webview assets, with no node_modules/ovsx files. This artifact was not installed, released or uploaded and is not eligible to satisfy clean-provenance task 5.4 or runtime tasks 5.5–5.7. Preserve this limited record rather than relabeling it a clean candidate.
 
@@ -61,4 +91,4 @@ Executed on 2026-12-03, macOS arm64, local Node 24:
 
 The first full test attempt failed when the reused VS Code test host exited before tests and pnpm terminated concurrent browser tests. The harness now creates a disposable workspace, profile and extensions directory per run; the unchanged full suites then passed. This does not establish a specific product defect. Profiles are retained for diagnosis, not copied from normal editor state. No tests were skipped or weakened to obtain a pass.
 
-Package inspection is preparation evidence only. No remote CI, Node 22 run, new Antigravity/Insiders GUI acceptance, authentication or public registry acceptance is claimed.
+Package inspection is preparation evidence only. The scoped GUI/sign-in observations above do not establish full Antigravity/Insiders acceptance. No remote CI, Node 22 run or public registry acceptance is claimed.
