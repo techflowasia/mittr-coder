@@ -1,8 +1,10 @@
-name: Release
+name: Release (legacy manual reference)
+
+# Outside the supported local procedure in docs/releasing.md.
+# Dispatch is a public publication operation requiring separate maintainer approval.
 
 on:
-  push:
-    tags: ['v*.*.*']
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -51,7 +53,4 @@ jobs:
           gh release create "$GITHUB_REF_NAME" \
             "apps/extension/mittr-coder-${version}.vsix" \
             "packages/cli/mittr-${version}.tgz" \
-            --title "Mittr Coder v${version}" --notes "$notes" || \
-            gh release upload "$GITHUB_REF_NAME" \
-              "apps/extension/mittr-coder-${version}.vsix" \
-              "packages/cli/mittr-${version}.tgz" --clobber
+            --title "Mittr Coder v${version}" --notes "$notes"

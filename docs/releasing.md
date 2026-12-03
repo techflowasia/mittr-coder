@@ -1,51 +1,69 @@
 # Releasing Mittr Coder
 
-Releases are prepared on a dedicated branch and merged into `develop` by pull request. Do not bump versions, create release tags, or publish release assets directly from `develop`.
+## Authorization boundary
 
-## Prepare a release
+Implementation, packaging, tests and a merged implementation PR do **not** authorize a version bump, tag, GitHub Release, Marketplace/Open VSX upload or account/namespace mutation. Obtain explicit maintainer permission for each selected release/publication and any account operations. Never publish as a side effect of a build or test. The supported procedure below is local and does not depend on GitHub Actions. `.github/workflows/release.yml` is a legacy manual-dispatch-only reference outside this procedure; do not dispatch it as a validation check.
 
-1. Start from a clean, up-to-date `develop`:
-   ```sh
-   git switch develop
-   git pull --ff-only origin develop
-   git switch -c release/vX.Y.Z
-   ```
-2. Bump `apps/extension/package.json` and `packages/cli/package.json` to the same plain SemVer version. Keep the root workspace and private host package versions unchanged.
-3. Add a dated `X.Y.Z` section to `apps/extension/CHANGELOG.md`, moving applicable entries out of `Unreleased`. Update release download examples in the root and extension READMEs to the new version.
-4. Run `pnpm run compile`, `pnpm test`, `openspec validate --strict --all`, and build both installable artifacts:
+## Prepare and review a release (only after release authorization)
+
+1. Check `git status --short --branch`; stop on unrelated changes. Fetch, fast-forward `develop`, and create `release/vX.Y.Z` from it. Do not prepare releases directly on `develop`.
+2. Bump `apps/extension/package.json` and `packages/cli/package.json` to the same plain SemVer. Leave private package versions unchanged. Add a dated `X.Y.Z` section to `apps/extension/CHANGELOG.md`, moving applicable Unreleased entries; update both README release examples.
+3. Install with the committed pnpm version and `pnpm install --frozen-lockfile`. Run `pnpm run compile`, `pnpm test`, `openspec validate --strict --all`, `pnpm run check-types`, `pnpm run lint` and `git diff --check`. Headless Linux extension tests need Xvfb. These checks need no registry credentials.
+4. Build preliminary VSIX and CLI artifacts without uploading:
    ```sh
    pnpm --filter @mittr/cli run package
    pnpm --filter mittr-coder exec vsce package --no-dependencies
    ```
-5. Commit the release changes as `chore(release): vX.Y.Z`, push `release/vX.Y.Z`, and open a PR to `develop`. Wait for all CI checks and merge the PR. The release CI guard requires this branch naming and a matching changelog/version.
-6. After merge, confirm `develop` contains the release commit. Create an annotated tag on that merged commit and push it:
-   ```sh
-   git switch develop
-   git pull --ff-only origin develop
-   git tag -a vX.Y.Z -m "Mittr Coder vX.Y.Z"
-   git push origin vX.Y.Z
-   ```
-7. Pushing the tag triggers `.github/workflows/release.yml`, which verifies that the tagged commit is merged to `develop`, checks both package versions, builds the VSIX and CLI tarball, and publishes both with the matching changelog section. Verify the GitHub Release has both assets.
+5. Commit release preparation, push the release branch, and open a PR to `develop` with `gh pr create --base develop --assignee @me`. Review all required checks; do not treat missing/disabled remote CI as a passing run. Merge only through the repository review process.
 
-## Publish to the Visual Studio Code Marketplace
+## Verify the merged source and package both assets
 
-Publishing is public and hard to undo, so it is a separate step the owner runs after the GitHub Release is verified. It is never run from CI or by an assistant on its own.
+1. Read the merged release PR's full merge commit using `gh pr view <number> --json state,mergeCommit,baseRefName,headRefName`. Confirm state MERGED, base `develop`, release branch and versions. Fetch `origin/develop` and verify `git merge-base --is-ancestor <merge-commit> origin/develop`.
+2. Package from a clean disposable checkout of that exact commit (not the pre-merge release branch). Record the full commit, clean status, platform, Node/pnpm versions and commands in `docs/verification/publish-extension-open-vsx.md`. Evidence-only later commits do not change the artifact source commit. Run the local checks and build both assets there.
+3. Inspect `extension/package.json` and `extension.vsixmanifest` inside the VSIX: publisher `techflowasia`, name `mittr-coder`, version X.Y.Z, engine range, MIT license, icon, repository/listing metadata, `dist/extension.js` and bundled webview assets. Confirm no release tool, credentials or node_modules are packaged. Inspect the CLI tarball's manifest, version, license, bundled command/web page and absence of runtime dependencies/install scripts. Run `pnpm --filter @mittr/cli run smoke` on Node 22 and 24 where available; label unchecked platforms/runtimes pending.
+4. Stage both files outside the source checkout and compute SHA-256 (`shasum -a 256 <file>` on macOS). Keep this candidate distinct from any existing GitHub Release. Record artifact identity, version, source commit, hashes and exact editor/API/platform acceptance results. Rebuilt or different-hash artifacts require their own acceptance; a matching version alone is insufficient.
 
-1. One time: create the publisher `techflowasia` at <https://marketplace.visualstudio.com/manage> with the owner's Microsoft account. The name must equal `publisher` in `apps/extension/package.json`; the sign-in return address (`vscode://techflowasia.mittr-coder/auth/callback`) depends on it, so do not rename it afterwards.
-2. One time: create a Personal Access Token in Azure DevOps (organization: all accessible organizations; scope: **Marketplace → Manage**). Keep it out of the repository, shell history and logs.
-3. From the tagged commit, check what will be listed and publish the exact file that is on the GitHub Release:
-   ```sh
-   cd apps/extension
-   pnpm exec vsce ls --no-dependencies
-   VSCE_PAT="$(pbpaste)" pnpm exec vsce publish --no-dependencies --packagePath mittr-coder-X.Y.Z.vsix
-   ```
-   `vsce` reads the token from `VSCE_PAT`; here it comes from the clipboard so it is not typed into the command line.
-4. Check the listing at `https://marketplace.visualstudio.com/items?itemName=techflowasia.mittr-coder` (the new version appears after a short validation) and install it in a clean profile.
-5. A published version cannot be replaced. Fix a problem with a new patch release; `vsce unpublish` removes the whole extension and should be avoided.
+## Tag and explicitly create the GitHub Release
 
-## Recovery and safeguards
+Only proceed with permission for this public operation. Confirm the tag is absent remotely before creating an annotated `vX.Y.Z` on the verified merge commit. If it exists, inspect it; never move or rewrite it. Verify annotation with `git cat-file -t vX.Y.Z` (must be `tag`) and peeled commit with `git rev-parse vX.Y.Z^{commit}` (must equal the merge commit). Push only that tag after approval. Pushing it does not trigger publication.
 
-- If a release branch was deleted, do not create it at an arbitrary point. Recreate it at the original release-preparation commit (the commit that contains the bump), document that it is restored for reference, and do not imply that it passed a PR if it did not.
-- If a release was pushed directly to `develop`, keep the published tag/assets intact unless there is a concrete defect. Do not rewrite a published tag to simulate the missing PR. Record the exception and use the normal release PR for subsequent versions.
-- CI validates version consistency and release PR metadata. GitHub branch protection is not configured by this repository because the current private-repository plan does not expose the required API. When repository plan/access permits it, protect `develop` by requiring PRs and successful CI, and disallow direct pushes and force pushes.
-- The current CI does not publish releases automatically. Asset upload remains an explicit maintainer action after the tag is pushed; always verify both files on the GitHub Release page.
+Extract the exact version's non-empty changelog section into a reviewed notes file. Confirm both staged assets have the expected versions/hashes and create the release explicitly:
+
+```sh
+gh release create vX.Y.Z /absolute/staging/mittr-coder-X.Y.Z.vsix /absolute/staging/mittr-X.Y.Z.tgz --verify-tag --title "Mittr Coder vX.Y.Z" --notes-file /absolute/staging/release-notes.md
+```
+
+This is a gated example, not a build step. Verify public release metadata, tag and both asset names/sizes; download both into a second isolated directory and compare SHA-256 with staging. Record release/tag links and hashes. If a release already exists or creation times out, inspect `gh release view vX.Y.Z --json tagName,targetCommitish,assets,url,isDraft,isPrerelease` and download existing assets first. Never use a generic create-failure/upload fallback or `--clobber`. Missing assets require separately reviewed resumption; differing content requires a new authorized release, not replacement.
+
+## Registry prerequisites
+
+Marketplace and Open VSX publication are independent, separately authorized steps after the GitHub Release is verified. Failure in one must not remove the release or roll back the other channel.
+
+For Marketplace, verify the owner's `techflowasia` publisher authority at <https://marketplace.visualstudio.com/manage> and use an Azure DevOps PAT with Marketplace Manage scope. Do not rename the publisher: installed update identity and callback authority depend on it.
+
+For Open VSX, consult the current [publishing instructions](https://github.com/eclipse/openvsx/wiki/Publishing-Extensions) and [Namespace Access](https://github.com/eclipse/openvsx/wiki/Namespace-Access). The owner needs an Eclipse account linked to the same GitHub account used at Open VSX, must review/accept the current Publisher Agreement (not the separate ECA), and creates an access token in <https://open-vsx.org/user-settings/tokens>. Inspect existing `techflowasia` namespace membership and verified ownership first. Marketplace ownership is not Open VSX ownership; namespace creation alone does not grant verified ownership. Account creation, namespace creation or ownership claims need separate permission. Stop on conflicting ownership; never substitute a personal publisher.
+
+## Publish the exact verified file (only after explicit registry permission)
+
+Before either registry upload, verify the selected release's merged PR, annotated tag resolving to its merge commit contained in `origin/develop`, extension/CLI version agreement and both GitHub assets. Download the VSIX into isolated staging; inspect it and record its SHA-256 without modifying or repackaging it. Match full source commit, embedded version and SHA-256 against the durable acceptance record. Compatibility changes absent from an older release require a separately authorized new release.
+
+Required local acceptance on the exact selected asset includes pinned Antigravity installation, activation, chat/model-backed message, an approved harmless tool action and initial sign-in, plus VS Code/Insiders regressions. A rebuilt artifact, post-merge source change, new version or different hash requires repeating those checks on that exact asset. Review and persist passing local evidence **before** upload. Missing test account, callback allowlisting or evidence blocks publication; recovery lifecycle tests alone do not certify this release.
+
+Use extension development-only `ovsx` **1.4.0** (Node 22+), not global/unversioned tooling. Its `publish --help` and implementation accept a positional prepackaged VSIX; this path does not rebuild source. No CLI/runtime dependency imports it. Commands below are examples for an already authorized operation, not scripts to run during implementation:
+
+```sh
+pnpm --filter mittr-coder exec ovsx publish /absolute/staging/mittr-coder-X.Y.Z.vsix --registryUrl https://open-vsx.org
+pnpm --filter mittr-coder exec vsce publish --packagePath /absolute/staging/mittr-coder-X.Y.Z.vsix
+```
+
+Privately inject `OVSX_PAT` or `VSCE_PAT` into **one command's environment**. Assistants must use the private secret-input facility; stop if it is unavailable. Never request tokens in ordinary chat, put them in command arguments (`--pat`/`-p`), repository/plaintext files, clipboard substitutions or shell history, print environment values, enable shell tracing/debug logging, or use login persistence that may fall back to plaintext. Do not add registry secrets or publishing jobs to CI. Builds and tests must remain credential-free.
+
+## Exact-version preflight, verification and recovery
+
+1. Query `https://open-vsx.org/api/techflowasia/mittr-coder/X.Y.Z` before upload. Only an explicit registry not-found response establishes absence; network errors, authorization errors and timeouts do not. Inspect existing versions instead of using skip-duplicate behavior.
+2. If absent and authorized, upload the staged VSIX unchanged. On duplicate-version errors or ambiguous upload outcomes, inspect the exact remote version before a bounded retry. Do not retry indefinitely.
+3. Read exact-version public metadata, check namespace/name/version, follow its metadata-provided VSIX download URL (do not guess filenames), inspect the downloaded manifest and compare SHA-256 to the verified GitHub Release asset. Any mismatch blocks acceptance. Do not weaken checksum checks, overwrite/unpublish versions, rewrite tags or repackage a release to recover.
+4. Install that exact version from the Extensions view of a fresh Antigravity profile whose actual configured registry is Open VSX and whose API meets the package requirement. Do not change registry settings automatically. Record installed identity/version, activation and chat separately from local VSIX tests. General registry checks need not repeat an already passing initial sign-in certification; missing initial sign-in remains a support blocker.
+5. Persist exact-version metadata/download/release links, checksum comparisons, editor versions/API/platforms and results in `docs/verification/publish-extension-open-vsx.md` through a documentation commit/PR. Preserve failed/superseded records and pending checks. Only then update installation guidance to claim that exact version available. Check Marketplace separately at <https://marketplace.visualstudio.com/items?itemName=techflowasia.mittr-coder> and install in a clean profile.
+
+Keep published channels and artifacts intact. Package defects require a new authorized patch release. If a historical release bypassed a PR, retain its tag/assets and record the exception rather than rewriting history. Branch protection/remote billing are external prerequisites, not justification for bypassing review or claiming CI success.
