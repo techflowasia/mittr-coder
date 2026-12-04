@@ -17,7 +17,7 @@ Editors that use Open VSX cannot discover and install Mittr Coder from that regi
 
 ### Out of scope
 
-- Blindly lowering `engines.vscode` from `^1.146.0`, certifying Devin/Windsurf compatibility, or claiming compatibility with untested editor versions. Public-source version documentation for these editors is in scope, not runtime support certification. A tested minimum required for the selected Antigravity version is in scope, but does not establish support for other forks.
+- Blindly changing the merged shared baseline (`engines.vscode: ^1.107.0`, exact `@types/vscode: 1.107.0` and an Activity Bar view contribution), certifying Devin/Windsurf compatibility, or claiming compatibility with untested editor versions. The baseline is defined by `openspec/specs/approval-recovery/spec.md`; the narrower lifecycle observations in `docs/verification/approval-recovery.md` do not complete this change's API audit, initial sign-in, exact-artifact or registry acceptance. Public-source version documentation for these editors is in scope, not runtime support certification. A tested minimum required for the selected Antigravity version is in scope, but does not establish support for other forks.
 - Implementing authentication endpoints in the extension or local server, changing backend configuration, or adding guessed editor URI schemes.
 - Automatic publication from CI, replacing the existing Marketplace/GitHub distribution, changing extension identity, or publishing the CLI to Open VSX.
 - Creating an Open VSX account, changing namespace ownership, or publishing a public version without explicit authorization and the required credentials.

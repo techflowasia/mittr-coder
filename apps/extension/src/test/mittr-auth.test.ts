@@ -16,6 +16,7 @@ suite('Mittr sign-in in the editor', function () {
 		assert.strictEqual(redirectUriFor('vscode', 'techflowasia.mittr-coder'), 'vscode://techflowasia.mittr-coder/auth/callback');
 		assert.strictEqual(redirectUriFor('vscode-insiders', 'Techflowasia.Mittr-Coder'), 'vscode-insiders://techflowasia.mittr-coder/auth/callback');
 		assert.strictEqual(redirectUriFor('antigravity', 'techflowasia.mittr-coder'), 'antigravity://techflowasia.mittr-coder/auth/callback');
+		assert.strictEqual(redirectUriFor('antigravity-ide', 'techflowasia.mittr-coder'), 'antigravity-ide://techflowasia.mittr-coder/auth/callback');
 		assert.strictEqual(redirectUriFor('vscode', extension().id), `vscode://${manifest().publisher}.${manifest().name}/auth/callback`);
 	});
 

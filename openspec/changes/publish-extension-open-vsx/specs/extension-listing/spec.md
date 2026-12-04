@@ -98,7 +98,11 @@ Publication SHALL be reported successful only after the selected version's publi
 - **THEN** the result identifies the pending checks and does not claim verified publication or successful installation
 
 ### Requirement: Registry availability does not imply editor or sign-in compatibility
-Open VSX distribution SHALL declare an API-audited and tested `engines.vscode` minimum. A reduction from `^1.146.0` SHALL require compatibility evidence for the selected Antigravity version and VS Code/Insiders regression checks. Guidance SHALL distinguish editor compatibility, registry availability, and backend redirect allowlisting, and SHALL NOT infer support for untested forks.
+Open VSX distribution SHALL use an API-audited and tested minimum, starting from the merged `^1.107.0` engine and exact `1.107.0` typings baseline. Further minimum changes SHALL require Antigravity compatibility evidence and VS Code/Insiders regressions. Guidance SHALL distinguish editor support, registry availability and callback allowlisting without certifying untested forks.
+
+#### Scenario: Preserve the merged baseline without overstating recovery evidence
+- **WHEN** the merged shared baseline is used for Open VSX preparation
+- **THEN** the Activity Bar contribution preserves saved layouts, and the baseline and recovery lifecycle observations do not substitute for this change's API audit, initial sign-in, exact-artifact or registry acceptance
 
 #### Scenario: Older editor base
 - **WHEN** an editor uses VS Code base 1.110.1
@@ -135,7 +139,7 @@ The extension SHALL support the latest officially listed Antigravity IDE release
 - **THEN** the expected identity and version are installed and activation and chat opening succeed independently of the earlier local VSIX checks
 
 #### Scenario: Engine compatibility changes
-- **WHEN** supporting the selected Antigravity API base requires lowering the current minimum
+- **WHEN** supporting the selected Antigravity API base requires changing the merged shared minimum of `^1.107.0`
 - **THEN** the API audit, type checks against the chosen minimum, runtime tests, and VS Code/Insiders regressions must pass before the new engine range is accepted; changing only the manifest to bypass installation is not sufficient
 
 #### Scenario: Antigravity verification is blocked
