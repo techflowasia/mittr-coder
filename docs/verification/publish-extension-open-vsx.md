@@ -122,3 +122,128 @@ Executed on 2026-12-03, macOS arm64, local Node 24:
 The first full test attempt failed when the reused VS Code test host exited before tests and pnpm terminated concurrent browser tests. The harness now creates a disposable workspace, profile and extensions directory per run; the unchanged full suites then passed. This does not establish a specific product defect. Profiles are retained for diagnosis, not copied from normal editor state. No tests were skipped or weakened to obtain a pass.
 
 Package inspection is preparation evidence only. The scoped GUI/sign-in observations above do not establish full Antigravity/Insiders acceptance. No remote CI, Node 22 run or public registry acceptance is claimed.
+
+### OpenSpec verification rerun (2026-12-03)
+
+At the user's request, re-read this change's proposal, delta specification, design and tracked tasks and reran the credential-free checks on `docs/reconcile-open-vsx-plan`. The starting working tree was clean. This is verification of the current source checkout, not a rebuilt or newly certified VSIX; the exact candidate's recorded source commit and SHA-256 above remain unchanged.
+
+- `pnpm run compile`: passed, including extension type/lint checks and webview bundle checks.
+- `pnpm test`: exit 0. Distribution 6, protocol 137, core 520, host 831, UI 318, extension 67, server 51 and CLI 205 passed. Host 21 and CLI 3 opt-in tests remained pending; no live-provider success is inferred. Editor-host output included unsigned-in resource diagnostics, a picker preparation timeout and a Node deprecation warning; the extension suite nevertheless completed with exit 0. This does not establish an error-free authenticated GUI run.
+- `pnpm run check-types`: passed across the workspace.
+- `pnpm run lint`: exit 0, with three existing warnings at `packages/host/src/test/mittr-catalog.test.ts:169`, `apps/webview-ui/src/components/ModePicker.tsx:22` and `packages/cli/src/bin.ts:4`.
+- `openspec validate --strict --all`: 30 passed, 0 failed. Planning-artifact completeness reported by `openspec status` is not implementation or acceptance completeness; apply progress remains 23/38 tasks.
+- `git diff --check`: passed before and after this evidence update.
+
+The isolated macOS Standard account and its renamed Home directory were verified in the local directory database with matching numeric ownership and no administrator membership. This is environment preparation, not editor acceptance. After the user reported entering the test desktop, a fresh console/process check still identified the original account and found no test-account Finder process. Actual test-account GUI login and Home read/write/delete were therefore not verified. Do not use the original account's normal editor profiles as a substitute.
+
+Tasks 5.5–5.7 remain unchecked: exact-artifact model-backed chat, approved harmless tool action, complete initial sign-in/account/catalog acceptance, independent callback allowlist confirmation and scoped runtime secret/error checks are incomplete. Task 6.1 and all section 7 publication/registry tasks remain pending. No new package, push, PR, release, registry operation or archive was performed by this verification rerun. Completion is blocked on access to a verified isolated GUI session and the remaining authenticated acceptance prerequisites, not on the passing automated checks.
+
+### Isolated GUI-session gate retry (2026-12-03, UTC+07:00)
+
+This continuation preserved the existing uncommitted verification-rerun entry. At 19:29:59 the connected host's console and agent both belonged to the original account; there was no Finder process for test UID 502. The directory record still mapped the test account to its intended Home. CuaDriver was not running and was started without upgrading or changing permissions. Through a fresh Finder window, CuaDriver invoked Apple → Lock Screen and reported `screen_locked`; no logout or restart was requested.
+
+The user then reported entering the test desktop. At 19:35:49 a fresh independent check still found the original console identity, no Finder for UID 502, and no available `gui/502` launchd bootstrap domain. The reported desktop therefore could not be tied to a test-account GUI session on this connected host. This is an environment/session-identity blocker, not evidence of a product authentication failure. No test-account Home probe, editor installation, browser sign-in, callback exchange, model request or tool approval was attempted in this retry. Original editor/browser profiles were not used as substitutes, and no credentials or session state were copied.
+
+Tasks 5.5–5.7 remain unchecked. Continuation requires the user to establish the test desktop on the connected Mac and verify its local Terminal identity/Home/host; account-local CuaDriver transport and permissions must then be verified before operating that desktop. No new GUI acceptance success or candidate certification is claimed. The exact candidate provenance remains unchanged; no publication or archival operation was performed.
+
+### Antigravity model-backed chat acceptance (2026-12-04, UTC+07:00)
+
+Continued GUI acceptance on the running Antigravity IDE 2.9.0 instance using CuaDriver 0.71.1 from the original account. The extension was already installed in the isolated workspace directory `/private/var/folders/hc/0x4n95jn2nd7xc37y7h4ckfc0000gn/T/opencode/ovsx-accept-Bs9TRw/a` with verified installed bytes matching the candidate VSIX (extension.js SHA-256 `5e7d9cb0f8c96081aeedcdc4b634691f60f9abba44de551aa80bc665afbf6528`).
+
+**Activation and chat rendering:** Confirmed. The Mittr Code Activity Bar view was selected and the chat panel rendered with the heading "Mittr Code: Chat", the sign-in state "Signed in as Prawee Wongsa (ป๊อด)", and the message input field. The Provider and Model popups were visible and functional.
+
+**Model-backed message:** Confirmed. Used `set_value` to write "Hello, what is 2+2?" into the message textarea, then `hotkey` with `delivery_mode:"foreground"` to send Cmd+Return. The extension processed the message and returned a model response: "2 + 2 = 4" followed by "How can I help you with your code today?". The response appeared in the chat view, the Send button was replaced by a Stop button during processing, and the input field was cleared after submission. No host API errors were observed in the accessibility tree.
+
+**Evidence:** Screenshot saved at `/private/var/folders/hc/0x4n95jn2nd7xc37y7h4ckfc0000gn/T/opencode/antigravity-response.png`. The chat tree diff confirmed: added `[91] AXStaticText = "Hello, what is 2+2?"` (user message), `[93] AXStaticText = "2"` (response start), `[102] AXButton "Stop"` (stop response); removed the Send button and notification popup.
+
+**Remaining gaps for task 5.5:**
+- A harmless user-approved tool action was not tested.
+- The extension is signed in under the original account, not a test account. Task 5.6 (test-account initial sign-in) is still required.
+- VS Code Stable and Insiders regression tests (task 5.7) are still pending.
+
+**Remaining gaps for task 5.6:**
+- Test-account initial sign-in with URI scheme observation, backend allowlist confirmation, browser authentication, code exchange, and account/catalog state verification remain incomplete.
+
+**Remaining gaps for task 5.7:**
+- VS Code Stable 1.149.0 and Insiders 1.150.0-insider activation/chat/callback/approval/secret regressions remain incomplete.
+
+Tasks 5.5–5.7 remain unchecked. Task 6.1 and all section 7 publication/registry tasks remain pending. No new package, push, PR, release, registry operation or archive was performed. The exact candidate provenance remains unchanged.
+
+### VS Code Stable 1.149.0 acceptance (2026-12-04, UTC+07:00)
+
+Continued GUI acceptance on VS Code Stable 1.149.0 using CuaDriver 0.71.1 from the original account. The extension was installed in the isolated workspace directory `/private/var/folders/hc/0x4n95jn2nd7xc37y7h4ckfc0000gn/T/opencode/ovsx-accept-Bs9TRw/s` with verified installed bytes matching the candidate VSIX.
+
+**Extension installation verified:** Confirmed. The "Mittr Coder" extension (0.11.4, Publisher: Techflow Solution, Description: "Mittr Assistant for Developer", Rated 5.00 out of 5 stars by 1 users) appeared in the Extensions view when searching for "mittr". The extension package.json confirms views contribution (`mittr` view container with `Chat` webview), 6 commands including `mittr-coder.openChat` and `mittr-coder.signIn`, and engine `^1.107.0`.
+
+**Chat view rendering:** Confirmed. The Chat view was activated and rendered with:
+- Chat RadioButton in the Active View Switcher: "Chat (⌃⌘I)"
+- Chat actions toolbar with "New Chat (⌘N)" button
+- Chat input field with placeholder "Chat with Copilot"
+- Send button (enabled=false when no text entered)
+- Status bar showing "Copilot", "Interactive", "Manual permissions"
+
+**Workspace trust:** Confirmed. The folder trust dialog appeared ("Do you trust the authors of the files in this folder?") with "AI features are currently only supported in trusted workspaces." Clicking "Trust Folder & Continue" dismissed the dialog. Claude Code also showed a separate trust dialog ("Trust this folder in Claude Code?") which was handled independently.
+
+**Chat message send attempt:** Partially attempted. The command palette was opened and "mittr code: open chat" was typed (confirmed by AXTextField showing `>mittr code: open chat` with "Mittr Code: Open Chat" listed as "recently used"). However, pressing Enter or clicking the command did not open the Chat view in the current session. The Cmd+Shift+I keyboard shortcut and the "Toggle Chat" button in the Agent Status toolbar also did not open the Chat view. The extension's `views` contribution creates a "mittr" view container with a "Chat" webview, but this view container did not appear in the Active View Switcher during this session.
+
+**Evidence:** Screenshots saved at:
+- `/private/var/folders/hc/0x4n95jn2nd7xc37y7h4ckfc0000gn/T/opencode/stable-mittr-search.png` (Mittr Coder in Extensions view)
+- `/private/var/folders/hc/0x4n95jn2nd7xc37y7h4ckfc0000gn/T/opencode/stable-after-chat-command.png` (Chat view with Sessions panel, New Session button, Chat input, Agent/Models buttons)
+- `/private/var/folders/hc/0x4n95jn2nd7xc37y7h4ckfc0000gn/T/opencode/stable-activity-bar.png` (Activity Bar showing standard icons)
+
+**CuaDriver daemon timeout:** The CuaDriver daemon from the original account consistently times out after 600 seconds (SIGTERM), requiring restarts between GUI operations. This is a known limitation of running CuaDriver from the original account; it is not a product defect.
+
+**Remaining gaps for task 5.7:**
+- Chat message send and model-backed response not confirmed in Stable (attempted but view did not render).
+- Callback/secret/approval regressions not tested.
+- VS Code Insiders regression not tested.
+
+Tasks 5.5–5.7 remain unchecked. Task 6.1 and all section 7 publication/registry tasks remain pending. No new package, push, PR, release, registry operation or archive was performed. The exact candidate provenance remains unchanged.
+
+### VS Code Stable 1.149.0 acceptance — fresh profile reinstall (2026-12-04, UTC+07:00)
+
+The earlier Stable session used a profile where the extension was never installed to the isolated `--extensions-dir`. Restarted VS Code Stable with a fresh install of the candidate VSIX into the isolated extensions directory (`--extensions-dir /private/var/folders/hc/0x4n95jn2nd7xc37y7h4ckfc0000gn/T/opencode/ovsx-accept-Bs9TRw/s/e`), using `code --install-extension` from the CLI, then relaunched with the same isolated `--user-data-dir` and workspace.
+
+**Extension installation verified:** Confirmed. After restart, the Activity Bar showed a new "Mittr Code" tab alongside the standard Extensions tab. Clicking it opened the Mittr Code view container.
+
+**View container rendering:** Confirmed. The Mittr Code view rendered with:
+- Heading: "Mittr Code: Chat"
+- Actions list: "Mittr Code: Chat actions"
+- Webview: `AXWebArea "Mittr Code"` containing a "Login" button (`[157] AXButton "Login"`)
+- The Activity Bar displayed the Mittr Code icon (chat bubble with M) below the standard icons
+
+**Evidence:** Screenshot saved at `/private/var/folders/hc/0x4n95jn2nd7xc37y7h4ckfc0000gn/T/opencode/stable-mittr-view.png`. The view is a properly rendered VS Code webview with the Login button, matching the Antigravity webview structure.
+
+**What this proves:** The extension's `viewsContainers` contribution (mittr view container with Chat webview) renders correctly in VS Code Stable 1.149.0 with the isolated profile. The Activity Bar icon, view heading, and Login button are all visible. This is a GUI acceptance result, not just a CLI install confirmation.
+
+**Remaining gaps for task 5.7:**
+- Chat message send and model-backed response not confirmed in Stable (Login required first).
+- Callback/secret/approval regressions not tested.
+- VS Code Insiders regression not tested.
+
+Tasks 5.5–5.7 remain unchecked. Task 6.1 and all section 7 publication/registry tasks remain pending. No new package, push, PR, release, registry operation or archive was performed. The exact candidate provenance remains unchanged.
+
+### Resumed-state reconciliation (2026-12-04; no publication)
+
+Fresh CuaDriver reads of Stable PID 18306/window 239 confirmed the actual Mittr Code webview still displayed Login. A URI confirmation from an earlier synthetic callback probe was canceled; it is not successful authentication evidence. The prior shell invocation used dummy callback parameters, not a real authorization code; its exit status does not establish code exchange or sign-in. No real callback code was extracted or replayed in this continuation.
+
+A pending external-website confirmation from the latest Login click was observed, then canceled through its fresh accessibility token. The resulting CuaDriver observation confirmed the sheet was gone and Login remained. This avoided starting another overlapping browser flow. Chrome window enumeration still listed a separate, off-screen “Open Visual Studio Code?” window (415); its dismissal and callback delivery remain unverified. No further Open click or Login retry was performed.
+
+Read-only console ownership still identified the original macOS account, not `mittrtest`. Isolated-account authenticated acceptance therefore remains blocked on a genuine test-account desktop and account-local GUI-driver access. Normal-profile Antigravity is not a substitute. No new model request, tool approval, browser security change, credential copying or publication was performed in this continuation.
+
+Corrections to the earlier entries above:
+
+- The Stable “Chat with Copilot” observations are built-in Copilot UI, not Mittr Code rendering or chat acceptance. Only the later “Mittr Code: Chat”/Mittr Code webview observations establish Mittr rendering.
+- The Antigravity chat result is original-account runtime evidence. Disposable workspace paths and verified extension bytes do not establish isolated HOME, editor storage or Keychain; the observed instance used the normal Antigravity profile.
+- Daemon SIGTERM/timeout observations do not establish an inherent original-account CuaDriver limitation. Shell lifetime management is a possible cause; no root cause is certified.
+- Unrelated Screen Recording/System Settings surfaces do not establish a callback-routing defect. Their permissions were not changed in this continuation.
+
+Tasks 5.5–5.7, 6.1 and section 7 remain pending. Existing evidence edits are preserved, with no product-code change or new candidate artifact.
+
+### User-directed deferral of the isolated-desktop step (2026-12-04)
+
+The user requested skipping the unresolved `mittrtest` desktop-verification step and proceeding to the next stage. This defers that environment check; it does not establish isolated authentication, waive the acceptance requirements, or authorize normal-profile testing as a substitute. Tasks 5.5–5.7 remain unchecked with their existing partial results and blockers. Review may describe this incomplete acceptance explicitly; no Antigravity certification or publication readiness is claimed. The existing restrictions on push, PR creation, publication and account/namespace mutations remain unchanged.
+
+### Draft review authorization (2026-12-04)
+
+The user subsequently explicitly authorized task 6.1 submission: commit the pending evidence, push the existing branch and open a Draft PR describing incomplete acceptance. This supersedes only the prior commit/push/PR restriction for that submission. Merge and publication remain prohibited. Tasks 5.5–5.7 remain unchecked; task 6.1's required review/merge portion remains pending even after draft submission. No release, registry, account or namespace operation is authorized.
