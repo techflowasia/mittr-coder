@@ -1,0 +1,172 @@
+# Open VSX acceptance summary
+
+## Current reviewed status — 2026-12-05
+
+This section supersedes the **historical 2026-12-04 snapshot below**, without deleting its observations or failed collection attempts. The coordinating agent reviewed an actual sanitized return package; it did not execute a new GUI/runtime test. Review ran as main-account user `prawee.won`, UID 501, HOME `/Users/prawee.won`. All 17 evidence files matched `SHA256SUMS.json` and were readable in `/Users/Shared/mittr-acceptance-a8c64e7-return-20261205T025724Z/`. The manifest excludes the later continuation prompt. Checksums establish package integrity, not independent cryptographic provenance of the test claims.
+
+The account-local report records macOS 27.2.1 arm64, verified agent/console `mittrtest` (UID 502), account-local CuaDriver observation, and no normal-account profile/credential import. This resolves the historical evidence-return/control blocker for the reported runs; this coordinating session has not gained cross-account GUI control. Source provenance remains the original clean-packaging record, not a rebuild by the test agent.
+
+### 5.5 / Antigravity runtime — PASS, scoped
+
+Reviewed against task 5.5: pinned IDE 2.9.0 / API 1.107.0 / `021820754b38bd33967f549fa46e3962c493e320`; fresh account-local default profile absent before launch; normal installation without force; actual Mittr chat in PID 77621/window 2682; complete model response `4`; exact one-time owner-approved workspace action; independent disk-effect comparison; scoped extension-host/Output inspection. Task 5.5 is now checked. This does not certify initial sign-in configuration, registry installation or another artifact.
+
+The unchanged candidate is `techflowasia.mittr-coder` / `0.11.4`, source `a8c64e7c3c08a2634cc98cfff6e3853d04f808fa`, SHA-256 `3fbf4b0d2b66d35fee94aaf22699a8ef41b60398ed6eb5a26e3047c6e49cac78`. In each original editor installation, eight of nine packaged files were byte-identical; `package.json` retained all original fields and differed only by editor-added metadata. Antigravity disk content matched `MITTR_ACCEPTANCE_ANTIGRAVITY_20261205` plus newline (SHA-256 `9bc15abfc9815779a2ad935996665947e737502f1e9d0013af928de924ca88b2`). The test-agent report records file absence, waiting proposal and owner approval before Approve; the final AX excerpt alone cannot establish approval ordering.
+
+Antigravity activation: `02:12:34.956Z`; scoped checkpoint: `02:29:27Z`. A pre-activation `IdeMigration` canceled-notification error at `02:12:30.832Z` and installer analytics warning remain recorded. No Mittr host-API errors were observed in the named extension-host/Output interval; this is not a claim that every host surface is error-free. Final assistant prose says “Awaiting your approval” despite tool Done; the reported approval sequence and exact disk effect, not that prose, support the action result. A stale accessibility waiting indicator is also retained as a limitation.
+
+Sources in the return package: `acceptance-summary.md`, `artifact-build-effect.json`, `antigravity-ui-sanitized.txt`, `antigravity-catalog.txt`, `scoped-log-observations-final.json`. UI evidence is timestamped AX text, not screenshots or a full execution trace.
+
+### 5.6 / Antigravity initial sign-in — BLOCKED; functional callback PASS
+
+Normal initial flow started `02:25:59.062Z`; Mittr Output records signed in on prod at `02:26:49.276Z` for `antigravity-ide://techflowasia.mittr-coder/auth/callback`. The initiating window subsequently showed signed-in presence, nine catalog entries and authenticated model/tool operation. Owner handled credentials/MFA privately. This supports successful functional exchange, not merely an external-app dialog.
+
+Missing: independent dated confirmation of the **effective deployed production allowlist**, with sanitized configuration/deployment reference. Successful callbacks do not prove exact entries rather than wildcard/other policy. No configuration inspection or mutation was performed. Keep 5.6 unchecked; scoped secret-inspection limits below also remain explicit.
+
+### 5.7 / Stable — BLOCKED; functional regression PASS
+
+Actual 1.149.0 / `fd90a6deb021003d28f232fd2199a70348aa3d28`; fresh account-local default profile; PID 80383/window 2747. Normal `vscode://techflowasia.mittr-coder/auth/callback` flow started `02:15:23.409Z`, signed in `02:18:37.482Z`. Actual Mittr UI, nine-entry catalog, complete response `4`, separately approved workspace-only action and exact disk effect succeeded. Marker `MITTR_ACCEPTANCE_STABLE_20261205` plus newline has SHA-256 `eaf75133231796ef6300c41e367501b2dd941da726cf66f460cd9c439623e6a4`. Named extension-host/Output surfaces had zero error lines through `02:29:27Z`; installer DEP0169 warning remains historical. Evidence: `stable-ui-sanitized.txt`, `stable-catalog.txt` and the shared artifact/log records. Independent exact deployed allowlist confirmation remains missing; do not repeat the successful functional run to address that access blocker.
+
+### 5.7 / Insiders — BLOCKED; fresh-origin functional regression PASS
+
+Preserve three different builds: handoff `aaed1d59c26b612ed7495a34b0e154da910b0bcc`; original test and fresh preflight `06da2aa90a61e6ecc0dcdefb5d17d56093c2b2e2`; latest successful fresh-origin run `0c612946931942497360d5b93f469aad99dcc113`, all 1.150.0-insider. Actual-build verification does not imply owner acceptance of the changed target.
+
+Original PID 80568/window 2757 signed in at `02:21:05.064Z`, with independent catalog/model/action success. Its profile already existed and freshness remains unproven. Original action marker `MITTR_ACCEPTANCE_INSIDERS_20261205` plus newline matched SHA-256 `d5aad4443710548ba1f35e7620d611a27dd902accaa2db1162c0637ad7cd9af7`.
+
+The subsequently authorized fresh root was absent before creation; no profile import/sync was performed. Nine packaged-file comparisons passed before the build transition. The first fresh flow **did not exchange in its initiating instance**: original-instance Output recorded callback ignored at `02:40:47.706Z` because no sign-in was started there. Later starts did not establish success in that attempt. CuaDriver and both editor processes stopped before an authorized close was delivered; installed build changed by `02:46:38Z`. Cause is not established; no agent-requested update or crash diagnosis is inferred.
+
+The same fresh-origin profile reopened on `0c612946931942497360d5b93f469aad99dcc113`, PID 4392/window 3177. A new normal `vscode-insiders://techflowasia.mittr-coder/auth/callback` flow started `02:47:15.484Z` and signed in `02:48:25.277Z`. Signed-in state, nine-entry catalog, response `4`, waiting proposal/file absence and separately owner-approved creation of `acceptance.txt` with `MITTR_ACCEPTANCE_INSIDERS_FRESH_20261205` plus newline were reported and supported by saved AX/disk checks. Latest checkpoint `02:50:47.126421Z`. This resolves fresh-origin provenance for this run only, not retrospectively for the original profile. Contradictory post-action approval prose remains preserved; do not replay the action.
+
+Evidence: `insiders-evidence-review.md`, `insiders-ui-sanitized.txt`, `insiders-catalog.txt`, `insiders-fresh-preflight.json`, `insiders-fresh-progress.json`, `insiders-fresh-results.json`, `insiders-fresh-proposal.txt`, `insiders-fresh-ui.txt`, `insiders-fresh-catalog.txt`. Fresh extension-host/Output reported zero error lines; main/renderer/agenthost surfaces retained DEP0169 and MCP policy-context-unavailable errors. No policy bypass or globally error-free claim. Outstanding: independent effective allowlist confirmation, owner disposition of build differences, and the stated inspection limitations. Combined task 5.7 remains unchecked.
+
+### Inspection limits, delivery and next evidence
+
+Named original extension-host/Output log runs (`20261205T090934`, `20261205T091317`, `20261205T091325`) were inspected through `02:29:27Z`; fresh Insiders runs (`20261205T093813`, `20261205T094648`) through its latest checkpoint. Reported bearer/JWT/callback-query/token-assignment pattern counts were zero in those named logs and saved sanitized Mittr AX excerpts. This does **not** establish absence from hidden state: no complete Developer Tools console, hidden DOM/storage, network payload or full browser-console inspection was performed. A normal host callback confirmation displayed authorization query data; it was excluded from exported evidence. No SecretStorage, Keychain, cookies or profile databases were read/exported. Security acceptance remains scoped, not an exhaustive audit.
+
+Owner-approved sanitized Shared export was received and read back by the main-account reviewer. Statements in the source reports that files remain Home-only/no export occurred are historical pre-export statements, superseded by `RETURN-TO-MAIN.md` and this receipt. No private Home/socket permission broadening or runtime retry occurred in this review. Historical missing screenshots below remain missing; new evidence is text-only, not reconstructed images.
+
+Backend owner still needs to provide UTC, effective prod configuration/deployment reference and per-URI status for all three exact callbacks. Existing requests: [first request](https://github.com/techflowasia/mittr-coder/pull/130#issuecomment-7398025803), [follow-up](https://github.com/techflowasia/mittr-coder/pull/130#issuecomment-7414153715). The test account's GitHub query was unauthenticated (exit 4); this review does not claim a newer backend response check. No configuration change is authorized. Owner build disposition is a separate Insiders gate.
+
+Whole-task BLOCKED does not erase observed failed/incomplete subchecks or functional PASS results. Combined acceptance and publication readiness remain incomplete. No commit, push, PR, archive, publication, rebuild, version bump, tag/release, registry operation or backend mutation is authorized by this update. Windows acceptance is not substituted for these macOS results. Task 6.1 is outside this evidence reconciliation and remains unchanged.
+
+## Historical snapshot — 2026-12-04 (superseded where noted above)
+
+Report date: 2026-12-04. Sanitized summary of existing observations, not a new GUI test run or a report retrieved from the separate test-account agent. Source: [detailed verification record](publish-extension-open-vsx.md) and user-reported setup results in this session.
+
+## Artifact and scope
+
+- Candidate: `techflowasia.mittr-coder`, embedded version `0.11.4` (not the published artifact with that version).
+- Source commit: `a8c64e7c3c08a2634cc98cfff6e3853d04f808fa`.
+- VSIX SHA-256: `3fbf4b0d2b66d35fee94aaf22699a8ef41b60398ed6eb5a26e3047c6e49cac78`; staged bytes rehashed successfully after merge.
+- Platform: macOS arm64. PR #130 merged; merge does not establish acceptance.
+- Task status remains BLOCKED until every required check has matching evidence. Historical partial observations below are not acceptance PASS labels. BLOCKED does not establish a product failure; no confirmed product defect is classified as FAIL in this report.
+
+## Task 5.5 — Antigravity IDE: BLOCKED
+
+Target: IDE 2.9.0 / VS Code API 1.107.0 / build `021820754b38bd33967f549fa46e3962c493e320`.
+
+Evidence:
+- Historical partial observation: recorded non-forced candidate installation and installed runtime/webview byte comparisons.
+- Historical original-account runtime observation: actual Mittr Code chat rendered and a model-backed message returned `2 + 2 = 4`. Supporting capture: `antigravity-response.png`, referenced in the detailed record.
+- These observations do not establish complete isolated-profile acceptance: the later authenticated instance used the normal Antigravity profile.
+
+Blockers: agent access to the isolated test desktop remains unverified; no completed approval-gated harmless tool action or complete scoped host-error inspection in that isolated instance. Required isolated runtime acceptance must still be completed.
+
+## Task 5.6 — Antigravity initial sign-in: BLOCKED
+
+Evidence:
+- Historical limited observation: sanitized diagnostics recorded the actual `antigravity-ide://techflowasia.mittr-coder/auth/callback` redirect and a successful sign-in report. Signed-in account and Provider/Model controls were visible in the original-account instance.
+- Independent deployed allowlist confirmation was requested from DevOps in [PR #130](https://github.com/techflowasia/mittr-coder/pull/130#issuecomment-7398025803). The request itself is not confirmation. Issue comments were rechecked through GitHub on 2026-12-04; no backend response was present in the returned comments. This does not exclude a response through another channel.
+
+Blockers: complete test-account/isolated initial browser round trip and initiating-window code exchange, independently confirmed exact allowlist, complete account/catalog inspection and scoped runtime evidence that tokens are absent from webviews/logs. Automated SecretStorage tests cannot substitute for these runtime checks.
+
+## Task 5.7 — VS Code stable: BLOCKED
+
+Target: 1.149.0 / build `fd90a6deb021003d28f232fd2199a70348aa3d28`.
+
+Evidence:
+- Historical partial observations: candidate installation/byte comparison, trusted disposable workspace and actual `Mittr Code: Chat` webview with Login. Supporting capture: `stable-mittr-view.png`.
+- Historical redirect construction observation only: sanitized diagnostics recorded `vscode://techflowasia.mittr-coder/auth/callback`.
+- Earlier browser authentication reached external-app confirmation, but an earlier callback opened a non-test editor process; successful exchange in the initiating candidate window was not established. Latest recorded candidate view still showed Login.
+- Copilot UI and synthetic dummy callback probes are excluded from Mittr authenticated acceptance.
+
+Blockers: isolated account-local callback routing/agent access, successful initiating-window authentication, model-backed message, approval/tool regression and scoped secret/error checks. Independent allowlist confirmation also remains unverified in this report.
+
+## Task 5.7 — VS Code Insiders: BLOCKED
+
+Target: 1.150.0-insider / build `aaed1d59c26b612ed7495a34b0e154da910b0bcc`.
+
+Evidence:
+- Historical partial observations: recorded candidate installation/byte comparison, trusted disposable workspace, activation and actual Mittr chat rendering with Login.
+- Historical redirect construction observation only: sanitized diagnostics recorded `vscode-insiders://techflowasia.mittr-coder/auth/callback`.
+- Browser reached external-app confirmation; successful code exchange was not established. The initiating window disappeared during an earlier attempt; the reopened disposable workspace showed Login. No crash cause is inferred.
+
+Blockers: complete isolated authenticated callback/chat, approval/tool and scoped secret/error regressions, account-local agent access and independent callback allowlist confirmation.
+
+## Shared environment and automated evidence
+
+- User-reported setup, not independently observed by this agent: user reported the preflight PASS in `mittrtest` and a running CuaDriver daemon with an account-local socket. One transcribed username omitted a character; no raw report was received. Do not equate this with test completion.
+- BLOCKED (agent connection): this session's observed process remained in the original account. Access to the test-account socket was denied; permissions were not broadened. No report from the separate test-account agent has been received here.
+- Previous automated results, not rerun for this summary: compile, workspace type checks, strict OpenSpec 30/30 and lint exit 0 with three existing warnings. Distribution 6, protocol 137, core 520, host 831, UI 318, extension 67, server 51 and CLI 205 passed. Host 21 and CLI 3 opt-in tests remained pending. Extension output included unsigned-in diagnostics, picker timeout and a Node deprecation warning; this is not an error-free authenticated GUI result.
+- No original-account authenticated profiles, credentials or MCP configuration were copied to the test account. No authentication bypass, real callback-code replay or backend configuration change was performed for this preparation.
+
+## Missing-evidence register (rechecked 2026-12-04)
+
+Collection performed in this update: GitHub issue comments for PR #130, shared staging file inventory, and local process identity. The shared staging directory contained only the candidate, README and preflight script, not a test report. Local identity still returned the original username, original HOME and original console owner. No new GUI/model/tool tests were executed. Test-account private files were not accessed and permissions were not changed. The items below describe evidence still to collect, not checks performed in this update.
+
+### Shared blocker E1 — account-local test control: BLOCKED
+
+Needed: sanitized output from the test-account agent showing its own user/HOME/console, account-local CuaDriver endpoint and an observed test-desktop window; preflight output including Home probe; confirmation that editor/browser profiles are fresh without inspecting or exporting secrets. Record timestamp and host context to rule out a different host/session. User-reported setup alone does not prove this agent connection. Owner: test-desktop operator/account-local agent. This blocks isolated runtime collection for every editor.
+
+### Shared blocker E2 — backend allowlist: BLOCKED
+
+Needed: backend owner's dated confirmation of effective prod allowlist status for each exact URI, with sanitized deployment/config reference:
+
+- `antigravity-ide://techflowasia.mittr-coder/auth/callback`
+- `vscode://techflowasia.mittr-coder/auth/callback`
+- `vscode-insiders://techflowasia.mittr-coder/auth/callback`
+
+Owner: backend administrator via the linked DevOps request. Do not export the complete environment variable or make configuration changes. An observed browser redirect does not replace this confirmation.
+
+### Task 5.5 / Antigravity — evidence outstanding: BLOCKED
+
+- In the fresh account-local profile, record pinned IDE/API/build, candidate hash, normal installation outcome and hashes of installed runtime/webview files tied to that same running instance.
+- Capture actual Mittr activation/chat and a complete model-backed request/response in that instance with timestamp, not the normal-profile result.
+- Capture the exact harmless workspace-only proposal, explicit user approval, execution result and verified resulting file/content. Do not enable broad auto-approval.
+- Inspect the relevant extension-host/Output interval for the run and record scoped host API errors or their absence. Accessibility-tree absence of errors alone is insufficient.
+
+### Task 5.6 / Antigravity — evidence outstanding: BLOCKED
+
+- Resolve E1/E2, then capture a new normal initial sign-in in the fresh profile, sanitized redirect diagnostics, initiating-window receipt and successful exchange result. Exclude codes and callback query strings; do not replay callbacks.
+- Record account presence without unnecessary identifiers and actual catalog/model availability; picker controls alone are not complete catalog proof.
+- Record which webview message/console and extension log surfaces/time interval were inspected for token exposure, the sanitized outcome and inspection limitations. Do not dump SecretStorage or copy tokens into a scanner/report. Scope conclusions to inspected surfaces.
+
+### Task 5.7 / Stable — evidence outstanding: BLOCKED
+
+- Resolve E1/E2 and verify actual installed build/bytes in the fresh profile; record actual Mittr activation/chat.
+- Capture a normal `vscode` round trip and successful exchange in the initiating candidate window, then account/catalog and a complete model response. Record receiving-instance identity without callback query data.
+- Record approval proposal, explicit approval and harmless workspace-only result; verify no execution before approval.
+- Record scoped runtime webview/log secret and host-error inspections, including surfaces/time interval and limitations.
+
+### Task 5.7 / Insiders — evidence outstanding: BLOCKED
+
+- Independently repeat the Stable evidence set for the actual Insiders build and fresh profile, using the observed `vscode-insiders` callback. Do not reuse Stable results as Insiders proof.
+- Establish successful initiating-window return/exchange, account/catalog/model response, approval-gated action and scoped runtime secret/error checks. The earlier disappearing window/external-app dialog does not establish success or a diagnosed crash.
+
+Acceptance records must tie each result to task, editor build, artifact source/hash, timestamp, sanitized evidence location and limitations. Keep all task labels BLOCKED until the respective complete requirement is demonstrated; label a product check FAIL only if actual observed evidence establishes failure.
+
+## Decision
+
+### Latest collection attempt — 2026-12-04T14:09:27Z
+
+Rechecked accessible sources without operating normal-profile editors or broadening account permissions:
+
+- Shared candidate staging still contains only the VSIX, README and preflight script; no new acceptance report is available there.
+- PR #130 issue-comment query returned no comments from authors other than the requesting account. No independent backend confirmation was obtained from that channel. This does not establish the absence of replies elsewhere.
+- Agent username, HOME and console owner still identify the original account, not the isolated test account. Account-local GUI execution remains unavailable to this session.
+- Checked the three previously referenced temporary screenshot paths (`antigravity-response.png`, `stable-mittr-view.png`, `insiders-chat.png`); all were missing at their recorded locations. Their historical observations remain documented in the detailed verification record, but these screenshots cannot currently be supplied as inspectable evidence. Do not present their filenames as available attachments or regenerate them from an unrelated profile. Fresh captures must accompany the corresponding isolated runs when access is established.
+
+No new authenticated GUI run, model response, approved tool action, runtime secret inspection or allowlist confirmation was collected. Tasks 5.5–5.7 remain BLOCKED, not FAIL or PASS. The missing-evidence register above is unchanged; completion requires the account-local operator's sanitized results and backend owner's response, not another original-profile retry.
+
+Tasks 5.5, 5.6 and 5.7 remain unchecked. Complete the isolated account-local runtime checks and obtain the backend confirmation before claiming Antigravity support or publication readiness. Bind any future results to the exact tested bytes/builds; a rebuilt release artifact requires its own matching evidence.
+
+No publication, registry upload, version bump, tag or release is authorized or performed by this report. No tokens, authorization codes, callback query strings, cookies or credentials are included.
