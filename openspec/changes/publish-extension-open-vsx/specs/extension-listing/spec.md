@@ -149,3 +149,47 @@ The extension SHALL support the latest officially listed Antigravity IDE release
 #### Scenario: Target compatibility checks fail
 - **WHEN** API compatibility or a required acceptance check fails for the pinned target
 - **THEN** Antigravity support remains incomplete until corrected and retested; reporting the build as unsupported or selecting an older build does not satisfy this requirement
+
+### Requirement: Callback behavior and deployed allowlist evidence are separate
+Authentication acceptance SHALL record functional callback behavior separately from independent confirmation of effective production redirect policy. Successful sign-in SHALL NOT substitute for configuration verification. Configuration confirmation SHALL be read-only; missing or disallowed entries SHALL NOT authorize changes.
+
+#### Scenario: Functional callback is demonstrated
+- **WHEN** a test account completes a normal browser flow initiated by the candidate editor
+- **THEN** sanitized scheme-only initiation/success diagnostics, UTC times, initiating/receiving process-window identity, signed-in presence and subsequent authenticated catalog/model operation establish the functional result without recording or replaying authorization codes or callback queries
+
+#### Scenario: Effective production policy is confirmed
+- **WHEN** the backend owner or authorized verifier provides production configuration evidence
+- **THEN** it identifies each exact observed callback URI as allowlisted, not allowlisted or unknown, states exact-entry or other matching policy, UTC verification time, verifier role, sanitized effective deployment/configuration reference, active instance/revision coverage, verification method and limitations, and confirms no changes were performed
+- **AND** current-state evidence is not represented as historical test-time confirmation without supporting revision/time evidence; source defaults or a request for confirmation alone are insufficient
+
+#### Scenario: Login succeeds but configuration evidence is missing
+- **WHEN** functional exchange succeeds but independent effective production confirmation is absent or incomplete
+- **THEN** functional callback may be PASS while configuration remains NOT DIRECTLY VERIFIED and the affected overall acceptance remains BLOCKED; successful model/tool actions are not repeated solely to resolve configuration-access blockers
+
+### Requirement: Acceptance evidence is reproducible and scoped
+Each acceptance run SHALL identify task/check, UTC interval and timezone conversion, platform, actual editor/API/build, candidate source commit/identity/version/SHA-256, profile origin, workspace and initiating instance. Records SHALL identify evidence files, collection method, expected/actual outcome, limitations and responsible owner for missing evidence. Sanitized structured results and UI text are permitted but SHALL NOT be described as screenshots or full traces.
+
+#### Scenario: Installation and approved action are verified
+- **WHEN** an isolated candidate runtime is accepted
+- **THEN** evidence records normal non-forced installation, installed runtime/webview comparisons and any editor-added manifest metadata, actual Mittr activation/chat and complete model response, and an exact harmless workspace-only proposal with file absence or unchanged state before approval, explicit one-time user approval, subsequent execution and independently verified disk effect
+- **AND** final assistant prose or tool Done alone does not establish approval ordering; failed, interrupted and superseded attempts remain separately recorded
+
+#### Scenario: Host errors are inspected
+- **WHEN** the model and approved action runtime is evaluated
+- **THEN** the record names extension-host and Mittr Output surfaces from activation through the completed action/checkpoint, records inspected line/interval coverage and observed errors, and distinguishes pre-activation or unrelated host warnings from demonstrated Mittr host-API errors without silently discarding either
+- **AND** task runtime PASS requires no observed Mittr host-API errors in that interval; unclassified errors relevant to the tested path leave the affected check unresolved rather than being assumed unrelated
+
+#### Scenario: Secret boundaries are evaluated
+- **WHEN** authentication and secret-handling acceptance is reviewed
+- **THEN** evidence combines relevant automated callback/SecretStorage/webview-message boundary tests with scoped runtime inspection of named extension-host/Output logs and visible Mittr webview content, recording method, interval and findings without exporting private stores or raw credentials
+- **AND** the reviewer explicitly dispositions coverage of webview message payloads and console state through safe existing instrumentation or inspection; unavailable required surfaces remain a named blocker, not silently replaced by sanitized UI excerpts
+- **AND** zero bearer/JWT/callback-query/token-assignment pattern matches alone do not prove absence of secrets; hidden DOM/storage, browser/network and uninspected consoles are stated as limitations, not an exhaustive security-audit PASS, and observed exposure fails the affected check
+
+#### Scenario: Stable or Insiders build differs from the test plan
+- **WHEN** the actual build differs from the recorded regression target or changes during a run
+- **THEN** the test owner records acceptance or rejection of the replacement build and rationale; results apply only to the actual build and replacement acceptance requires its own activation, callback, catalog/model, approval and scoped error/secret checks on the exact candidate
+- **AND** earlier routing failures and unknown-cause process stops remain historical evidence; a later fresh profile does not prove the earlier profile was fresh
+
+#### Scenario: A task contains mixed outcomes
+- **WHEN** required checks have different results
+- **THEN** each check retains PASS, observed FAIL or BLOCKED with evidence; an incomplete overall task remains BLOCKED without concealing failed subchecks, and a checkbox is completed only when every required check is accepted
