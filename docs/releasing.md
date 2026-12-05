@@ -6,6 +6,16 @@ Implementation, packaging, tests and a merged implementation PR do **not** autho
 
 ## Prepare and review a release (only after release authorization)
 
+### Recorded owner exception — acceptance evidence follow-up (2026-12-05)
+
+The project owner explicitly directed skipping the wait for backend/tester evidence requests BE-01–03 and TEST-01–08 to assess and prepare build/release work. See the [durable owner waiver](verification/publish-extension-open-vsx.md#owner-waiver-for-acceptance-evidence-follow-up-2026-12-05) and [acceptance summary](verification/acceptance-summary.md#owner-waiver--2026-12-05). This is a bounded decision to proceed with preparation despite missing evidence, **not acceptance PASS or publication permission**. Tasks 5.6/5.7 remain unchecked/BLOCKED for acceptance; the external evidence wait is deferred for preparation only.
+
+Unverified items include effective production redirect policy for all three callback URIs, required webview-message/console and automated-boundary evidence mapping, Insiders replacement-build disposition/completeness and relevant host-error classification, and approval-evidence audit gaps. Successful functional sign-in does not prove exact allowlist policy or secret safety. Saved errors, routing failures and unknown-cause build transitions remain part of the record. Do not advertise complete Antigravity certification or comprehensive security verification.
+
+For any later release PR/notes, disclose the missing checks, their risks and the waiver reference, distinguishing tested candidate results from the selected release artifact. Before a public operation, explicitly review residual risk and obtain permission for its version/channel; this preparation-only waiver does not override the publication gates below. Version `0.11.5` is a recommendation, not an approved selection in this record. No bump, release branch, tag, upload or production mutation is authorized by documenting this exception.
+
+Unchanged gates: normal release branch/PR/review controls; fresh compile/tests/types/lint; packaging from the exact merged source; version/content/license inspection and SHA-256 for both assets; exact-artifact acceptance; registry authority/private credentials and remote verification. Existing v0.11.4 assets must not be replaced. A new build cannot inherit the earlier candidate's acceptance or this waiver as a blanket exemption from testing.
+
 1. Check `git status --short --branch`; stop on unrelated changes. Fetch, fast-forward `develop`, and create `release/vX.Y.Z` from it. Do not prepare releases directly on `develop`.
 2. Bump `apps/extension/package.json` and `packages/cli/package.json` to the same plain SemVer. Leave private package versions unchanged. Add a dated `X.Y.Z` section to `apps/extension/CHANGELOG.md`, moving applicable Unreleased entries; update both README release examples.
 3. Install with the committed pnpm version and `pnpm install --frozen-lockfile`. Run `pnpm run compile`, `pnpm test`, `openspec validate --strict --all`, `pnpm run check-types`, `pnpm run lint` and `git diff --check`. Headless Linux extension tests need Xvfb. These checks need no registry credentials.

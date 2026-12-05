@@ -2,6 +2,14 @@
 
 ## Current reviewed status — 2026-12-05
 
+### Owner waiver — 2026-12-05
+
+After receiving the BE-01–03 / TEST-01–08 evidence-request lists, the user identified themselves as project owner and explicitly directed skipping those two follow-up tracks to check readiness for build/release. The owner then requested a written waiver and release-risk documentation, explicitly without starting publication. This records the owner's instruction in this conversation, not a backend-verifier response, tester approval or independently signed attestation.
+
+**Scope:** defer waiting for the requested external evidence while preparing/assessing build and release. **Acceptance status:** 5.6/5.7 remain unchecked/BLOCKED, not waived-to-PASS; existing functional PASS findings remain scoped to the recorded candidate/builds. Missing configuration/security/build/error/approval evidence is still unverified, not deemed safe or complete. Insiders replacement-build acceptance is not inferred from this general deferral.
+
+Risks and exact boundaries are in the [durable waiver](publish-extension-open-vsx.md#owner-waiver-for-acceptance-evidence-follow-up-2026-12-05) and [release procedure](../releasing.md#recorded-owner-exception--acceptance-evidence-follow-up-2026-12-05). This decision does not authorize version selection/bump, commit/push/PR, tag/release, Marketplace/Open VSX publication, production mutation or skipping exact-release-artifact checks. Before a public operation, remaining evidence and risk must be explicitly reviewed and the selected version/channel separately authorized. Later evidence may resolve individual gaps; retain this historical decision and never rewrite it as a passing test.
+
 ### Backend follow-up — 2026-12-05T05:16:45Z
 
 Main-account authenticated GitHub read of all PR #130 issue comments found only the requesting account's comments, with no independent backend-owner confirmation in that channel. This does not exclude responses elsewhere. Posted and read back a [new follow-up to @techflowasia/devops](https://github.com/techflowasia/mittr-coder/pull/130#issuecomment-7432505464), asking the team to identify/forward to the responsible backend owner. Posting/read-back confirms delivery to the PR thread only, not owner receipt, acknowledgement or verification. The follow-up links committed evidence at `046b416` and supplies the three successful functional sign-in timestamps without callback queries or credentials.
