@@ -8,6 +8,21 @@ Extension and CLI manifests now both select 0.11.5. Both README download example
 
 ## Latest exact-VSIX runtime reconciliation — 2026-12-05T10:15:39Z
 
+### Maintainer review request — required-check disposition pending
+
+This documentation-only review submission carries the two-file acceptance evidence originally recorded in `cef7dd0b5d1b6696cc61932cbaa9aa9fe7525e08` onto a branch from updated `develop`. It does not rebuild artifacts, change their source or request release authorization. Artifact source/tag target remains **`4eda3157c67562f0d897078514548850bf16e923`**; evidence-only commits are not substitutes. Review against the [maintainer checklist](v0.11.5-maintainer-release-checklist.md), preserving all disclosures and failed-attempt history below.
+
+**Remote CI: NOT RUN.** The inspected original acceptance commit had zero check runs, workflow runs and commit statuses. An aggregate `pending` over an empty status list was not a running job or PASS. No passing remote result is supplied by this submission; inspect the actual review head for any later runs. Local documentation checks are separate evidence, not remote CI or full-suite/build reruns.
+
+**Maintainer response requested before any release-approval proposal:**
+
+- Identify the reviewed full head SHA and applicable required review/check rules, with an authorized reference or explicit uncertainty. Branch-protection and effective-rules APIs returned plan-related 403; this does not prove there are no requirements.
+- Record whether the supplied local verification and exact-VSIX acceptance evidence is sufficient for this documentation review under repository policy. If remote checks/reviews are mandatory, keep the gate pending until fulfilled; do not bypass controls or relabel NOT RUN as PASS.
+- Record review/disposition of the earlier PR #130/task 6.1 and PR #131 review-evidence gaps. Their merges and the checklist PR #132 merge do not establish submitted review approval for this evidence.
+- Explicitly acknowledge residual limitations, actual tested-build scope, Node 22/other-platform CLI gaps and CLI private/UNLICENSED metadata before proposing a separate version/channel-specific release authorization.
+
+**Disposition: PENDING — no maintainer response or required-rule compliance asserted.** Approval/merge of this evidence PR alone does not authorize tags, GitHub Release, registry publication, account/namespace operations or backend changes. Public operations remain separately gated by `docs/releasing.md`.
+
 **Required local functional acceptance: PASS independently in Antigravity, Stable and Insiders on the unchanged v0.11.5 VSIX.** This reconciles returned runtime evidence, not a new test by this owner-account session. Run `20261205T090235Z`, final runtime verification `2026-12-05T10:15:39.137328Z` (local UTC+07:00). Identity `techflowasia.mittr-coder` / `0.11.5`, 220980 bytes, SHA-256 `a70fd5c1625303a9c8c0184e201b773ebd2080e79c7a21f237b06fe10e42057c`; runtime reports record per-install and final rehash matches. Reported source `4eda3157c67562f0d897078514548850bf16e923` is supported separately by the earlier clean merged-source packaging record below; the runtime operator did not independently repeat those source/provenance checks. No v0.11.4-candidate PASS is transferred.
 
 ### Receipt, account and instance binding
