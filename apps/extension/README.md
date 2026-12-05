@@ -136,23 +136,25 @@ code --install-extension techflowasia.mittr-coder
 
 Editors that do not use that Marketplace, and users needing a specific version, can install from a release `.vsix` file.
 
-Install from a local file: download `mittr-coder-0.11.4.vsix` from the [v0.11.4 release](https://github.com/techflowasia/mittr-coder/releases/tag/v0.11.4), then run from the download folder:
+Release preparation targets **v0.11.5** with engine `^1.107.0`. It is **not yet published**; the examples below are for use only after the release and assets are verified. The public-source table above remains historical v0.11.4 guidance. See [release risks and owner waiver](../../docs/releasing.md#recorded-owner-exception--acceptance-evidence-follow-up-2026-12-05). Tasks 5.6/5.7 remain incomplete; the earlier candidate does not certify the new artifact.
+
+After publication verification, download `mittr-coder-0.11.5.vsix` from the [v0.11.5 release](https://github.com/techflowasia/mittr-coder/releases/tag/v0.11.5), then run from the download folder:
 
 ```sh
-code --install-extension ./mittr-coder-0.11.4.vsix
+code --install-extension ./mittr-coder-0.11.5.vsix
 ```
 
 Alternatively, download the file directly from the GitHub release URL and install it:
 
 ```sh
-curl -fL -o mittr-coder-0.11.4.vsix https://github.com/techflowasia/mittr-coder/releases/download/v0.11.4/mittr-coder-0.11.4.vsix
-code --install-extension ./mittr-coder-0.11.4.vsix
+curl -fL -o mittr-coder-0.11.5.vsix https://github.com/techflowasia/mittr-coder/releases/download/v0.11.5/mittr-coder-0.11.5.vsix
+code --install-extension ./mittr-coder-0.11.5.vsix
 ```
 
 For VS Code Insiders, download the same VSIX using either method above, then install it with:
 
 ```sh
-code-insiders --install-extension ./mittr-coder-0.11.4.vsix
+code-insiders --install-extension ./mittr-coder-0.11.5.vsix
 ```
 
 You can also install a downloaded file in an editor that meets that package's engine requirement via Extensions → `...` → **Install from VSIX...**. The locally inspected Antigravity API 1.107.0 does not meet the published release's `^1.146.0` requirement, but passed isolated installation and recovery lifecycle checks with the exact shared-baseline candidate linked above. This does not establish the base of every Antigravity 2.9.0 build or alter the historical public-source table. Reload the window (**Developer: Reload Window**) after installation. VS Code installs extensions for the current user/profile, not per project; there is no npm-style global VSIX installation. For remote development, install the extension in the appropriate remote environment. Mittr sign-in separately requires the exact editor callback URI to be allowlisted on the backend (see [Sign in with Mittr](#sign-in-with-mittr)).

@@ -16,6 +16,8 @@ For any later release PR/notes, disclose the missing checks, their risks and the
 
 Unchanged gates: normal release branch/PR/review controls; fresh compile/tests/types/lint; packaging from the exact merged source; version/content/license inspection and SHA-256 for both assets; exact-artifact acceptance; registry authority/private credentials and remote verification. Existing v0.11.4 assets must not be replaced. A new build cannot inherit the earlier candidate's acceptance or this waiver as a blanket exemption from testing.
 
+Subsequent owner authorization selected **v0.11.5** and explicitly permitted committing/pushing the waiver, preparing the release branch, local checks/packages and a release PR. See [v0.11.5 preparation evidence](verification/release-v0.11.5.md). This supersedes the earlier recommendation-only status for preparation, not its acceptance limitations. Merge, tags, GitHub Release and registry publication remain unauthorized.
+
 1. Check `git status --short --branch`; stop on unrelated changes. Fetch, fast-forward `develop`, and create `release/vX.Y.Z` from it. Do not prepare releases directly on `develop`.
 2. Bump `apps/extension/package.json` and `packages/cli/package.json` to the same plain SemVer. Leave private package versions unchanged. Add a dated `X.Y.Z` section to `apps/extension/CHANGELOG.md`, moving applicable Unreleased entries; update both README release examples.
 3. Install with the committed pnpm version and `pnpm install --frozen-lockfile`. Run `pnpm run compile`, `pnpm test`, `openspec validate --strict --all`, `pnpm run check-types`, `pnpm run lint` and `git diff --check`. Headless Linux extension tests need Xvfb. These checks need no registry credentials.
