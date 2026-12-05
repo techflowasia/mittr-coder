@@ -2,6 +2,20 @@
 
 ## Current reviewed status — 2026-12-05
 
+### Backend follow-up — 2026-12-05T05:16:45Z
+
+Main-account authenticated GitHub read of all PR #130 issue comments found only the requesting account's comments, with no independent backend-owner confirmation in that channel. This does not exclude responses elsewhere. Posted and read back a [new follow-up to @techflowasia/devops](https://github.com/techflowasia/mittr-coder/pull/130#issuecomment-7432505464), asking the team to identify/forward to the responsible backend owner. Posting/read-back confirms delivery to the PR thread only, not owner receipt, acknowledgement or verification. The follow-up links committed evidence at `046b416` and supplies the three successful functional sign-in timestamps without callback queries or credentials.
+
+Effective production configuration status remains **NOT DIRECTLY VERIFIED / BLOCKED** for each exact URI:
+
+- `antigravity-ide://techflowasia.mittr-coder/auth/callback`: unknown pending owner confirmation.
+- `vscode://techflowasia.mittr-coder/auth/callback`: unknown pending owner confirmation.
+- `vscode-insiders://techflowasia.mittr-coder/auth/callback`: unknown pending owner confirmation.
+
+Requested response: per-URI allowlisted/not allowlisted/unknown; exact-entry versus other match policy; UTC verification time; verifier role/team; sanitized effective deployment/configuration reference and active instance/revision coverage; method/limitations; and `Changes performed: none`. Current-state confirmation must not be represented as historical confirmation without evidence. No full environment variable, environment file, tokens, authorization codes, query-bearing callbacks, cookies or credentials should be posted. Missing entries require separate change authorization; this request is read-only, with no restart/deploy/configuration mutation.
+
+5.6 and 5.7 remain unchecked/BLOCKED; functional callback PASS and 5.5 scoped PASS are unchanged. Insiders build disposition and scoped inspection limitations remain separate gates. No runtime checks were repeated. No automatic watcher or scheduled follow-up is running; this entry records the completed contact attempt, not a promised future response. The owner subsequently authorized committing and pushing this documentation-only follow-up; that permission does not authorize build, release or publication.
+
 This section supersedes the **historical 2026-12-04 snapshot below**, without deleting its observations or failed collection attempts. The coordinating agent reviewed an actual sanitized return package; it did not execute a new GUI/runtime test. Review ran as main-account user `prawee.won`, UID 501, HOME `/Users/prawee.won`. All 17 evidence files matched `SHA256SUMS.json` and were readable in `/Users/Shared/mittr-acceptance-a8c64e7-return-20261205T025724Z/`. The manifest excludes the later continuation prompt. Checksums establish package integrity, not independent cryptographic provenance of the test claims.
 
 The account-local report records macOS 27.2.1 arm64, verified agent/console `mittrtest` (UID 502), account-local CuaDriver observation, and no normal-account profile/credential import. This resolves the historical evidence-return/control blocker for the reported runs; this coordinating session has not gained cross-account GUI control. Source provenance remains the original clean-packaging record, not a rebuild by the test agent.
