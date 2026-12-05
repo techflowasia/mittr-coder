@@ -164,7 +164,7 @@ Authentication acceptance SHALL record functional callback behavior separately f
 
 #### Scenario: Login succeeds but configuration evidence is missing
 - **WHEN** functional exchange succeeds but independent effective production confirmation is absent or incomplete
-- **THEN** functional callback may be PASS while configuration remains NOT DIRECTLY VERIFIED and the affected overall acceptance remains BLOCKED; successful model/tool actions are not repeated solely to resolve configuration-access blockers
+- **THEN** tasks 5.6/5.7 may receive functional PASS on their recorded artifact/build while configuration remains NOT DIRECTLY VERIFIED as an owner-accepted limitation; successful model/tool actions are not repeated solely to resolve configuration-access gaps
 
 ### Requirement: Acceptance evidence is reproducible and scoped
 Each acceptance run SHALL identify task/check, UTC interval and timezone conversion, platform, actual editor/API/build, candidate source commit/identity/version/SHA-256, profile origin, workspace and initiating instance. Records SHALL identify evidence files, collection method, expected/actual outcome, limitations and responsible owner for missing evidence. Sanitized structured results and UI text are permitted but SHALL NOT be described as screenshots or full traces.
@@ -177,19 +177,24 @@ Each acceptance run SHALL identify task/check, UTC interval and timezone convers
 #### Scenario: Host errors are inspected
 - **WHEN** the model and approved action runtime is evaluated
 - **THEN** the record names extension-host and Mittr Output surfaces from activation through the completed action/checkpoint, records inspected line/interval coverage and observed errors, and distinguishes pre-activation or unrelated host warnings from demonstrated Mittr host-API errors without silently discarding either
-- **AND** task runtime PASS requires no observed Mittr host-API errors in that interval; unclassified errors relevant to the tested path leave the affected check unresolved rather than being assumed unrelated
+- **AND** task 5.5 retains its no-observed-Mittr-host-API-error criterion; for 5.6/5.7, supplementary error-classification gaps are disclosed limitations rather than automatic blockers when required functional paths demonstrably succeed, without asserting that unclassified errors are unrelated; a demonstrated functional failure remains FAIL
 
 #### Scenario: Secret boundaries are evaluated
 - **WHEN** authentication and secret-handling acceptance is reviewed
 - **THEN** evidence combines relevant automated callback/SecretStorage/webview-message boundary tests with scoped runtime inspection of named extension-host/Output logs and visible Mittr webview content, recording method, interval and findings without exporting private stores or raw credentials
-- **AND** the reviewer explicitly dispositions coverage of webview message payloads and console state through safe existing instrumentation or inspection; unavailable required surfaces remain a named blocker, not silently replaced by sanitized UI excerpts
+- **AND** for tasks 5.6/5.7, missing additional automated-boundary mapping, webview-message/console inspection and supplementary approval-evidence audit are owner-accepted limitations, not prerequisites for functional PASS; actual explicit approval before execution and verified effect remain required, and observed secret exposure or approval bypass fails the affected check
 - **AND** zero bearer/JWT/callback-query/token-assignment pattern matches alone do not prove absence of secrets; hidden DOM/storage, browser/network and uninspected consoles are stated as limitations, not an exhaustive security-audit PASS, and observed exposure fails the affected check
 
 #### Scenario: Stable or Insiders build differs from the test plan
 - **WHEN** the actual build differs from the recorded regression target or changes during a run
-- **THEN** the test owner records acceptance or rejection of the replacement build and rationale; results apply only to the actual build and replacement acceptance requires its own activation, callback, catalog/model, approval and scoped error/secret checks on the exact candidate
+- **THEN** results apply only to the recorded actual build and exact candidate; functional acceptance for 5.7 requires that build's installation/activation/chat, callback, catalog/model and explicitly approved harmless action evidence; separate formal replacement-target approval and supplementary byte-binding/error/security audits are disclosed owner-accepted limitations, not functional gates
 - **AND** earlier routing failures and unknown-cause process stops remain historical evidence; a later fresh profile does not prove the earlier profile was fresh
 
 #### Scenario: A task contains mixed outcomes
 - **WHEN** required checks have different results
 - **THEN** each check retains PASS, observed FAIL or BLOCKED with evidence; an incomplete overall task remains BLOCKED without concealing failed subchecks, and a checkbox is completed only when every required check is accepted
+
+#### Scenario: Owner revises tasks 5.6 and 5.7 to functional acceptance
+- **WHEN** acceptance is evaluated under the owner's 2026-12-05 revision
+- **THEN** 5.6 requires a normal initial Antigravity browser sign-in and successful exchange back in the initiating editor, signed-in state, catalog and model operation; 5.7 requires separate isolated Stable/Insiders installation, activation/chat, scheme-specific sign-in/exchange, catalog/model operation and an explicitly approved harmless action with verified effect
+- **AND** the independent policy/security/build-disposition gates previously introduced at commit `3b3a9d4` are superseded for these tasks, not represented as verified; actual failures and historical evidence are retained, and no result transfers to a different source/version/hash or authorizes publication

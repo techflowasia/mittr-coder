@@ -8,6 +8,8 @@ Extension and CLI manifests now both select 0.11.5. Both README download example
 
 ## Local checks and preliminary packages
 
+The [v0.11.5 exact-artifact functional acceptance plan](v0.11.5-functional-acceptance-plan.md) defines source/hash binding, isolated per-editor checks and result rules before execution. It is planning only; no new runtime acceptance is claimed by adding the plan.
+
 Environment: macOS arm64, Node 24.21.0, pnpm 12.21.0. These are pre-merge preparation checks on the release working tree, not verified merged-source release artifacts.
 
 - `pnpm install --frozen-lockfile`: passed; no lockfile update.
@@ -50,6 +52,10 @@ The owner requested documenting a local-verification route before requesting PR 
 Node 22 smoke and Linux/other-platform validation remain unperformed here, not implicitly covered by macOS/Node 24. Exact merged-source checks/packages and authenticated exact-artifact acceptance remain separate release gates. This review route does not resolve tasks 5.6/5.7 or authorize publication.
 
 ## Unfinished gates and risks
+
+**Reconciliation outcome — 2026-12-05:** tasks 5.6/5.7 are now checked as functional PASS for the earlier candidate only, after [mapping the saved report to each required check](acceptance-summary.md#completed-functional-reconciliation--2026-12-05). Earlier unchecked/BLOCKED and awaiting-reconciliation text below is historical. This does not supply missing policy/security evidence or certify the 0.11.5 packages; their exact-artifact functional acceptance remains pending. Publication is still unauthorized.
+
+**Superseding owner revision — 2026-12-05:** [functional acceptance](publish-extension-open-vsx.md#current-owner-decision--functional-acceptance-2026-12-05) now governs 5.6/5.7. Independent policy/security mapping, formal Insiders target disposition and supplementary audits are accepted unverified limitations rather than functional blockers. Task checkboxes await evidence reconciliation; the BLOCKED/preparation-only wording below is historical. Required functional paths, explicit approval and verified effects remain mandatory; failures/exposure/bypass are not waived. These v0.11.5 packages still lack their own exact-artifact acceptance. Local review, merge authorization and publication gates remain unchanged.
 
 Tasks **5.6/5.7 remain unchecked/BLOCKED**. Backend effective allowlist confirmation, required security evidence reconciliation, Insiders replacement-build/error disposition and approval-evidence audit are not supplied by this build. Earlier candidate sign-in/model/tool successes apply only to that candidate, not automatically to these 0.11.5 files. No full Antigravity or comprehensive security certification is claimed.
 

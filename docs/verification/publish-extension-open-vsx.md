@@ -2,7 +2,18 @@
 
 ## Latest evidence review — 2026-12-05
 
-**5.5 scoped PASS; 5.6 and 5.7 BLOCKED.** The account-local Mac return report has now been received and reviewed. The dated entries below are historical checkpoints, not current unresolved runtime requirements where superseded. See the appended receipt/reconciliation and [current acceptance summary](acceptance-summary.md#current-reviewed-status--2026-12-05). Functional callbacks passed; independent effective production allowlist confirmation remains absent. Publication remains unauthorized.
+**Current reconciled result:** 5.5 scoped PASS is unchanged; 5.6 and combined 5.7 are checked / functional PASS for candidate `a8c64e7` / embedded 0.11.4 / SHA-256 `3fbf4b0d2b66d35fee94aaf22699a8ef41b60398ed6eb5a26e3047c6e49cac78` only. Stable and fresh-origin Insiders passed separately under the revised criteria; see the [evidence mapping](acceptance-summary.md#completed-functional-reconciliation--2026-12-05). The prior BLOCKED and pending-reconciliation findings below remain historical. Accepted limitations are still unverified, not resolved. v0.11.5 exact-artifact acceptance remains pending and publication remains unauthorized.
+
+### Current owner decision — functional acceptance (2026-12-05)
+
+After the preparation-only waiver and PR #131 review, the owner explicitly requested “ระบบทำงานได้ก็พอ” for 5.6/5.7 and authorized aligning proposal/spec/design/tasks and waiver. This is a criteria change, not receipt of the missing backend/tester evidence. Prior criteria are preserved at commit `7532c95` and in the historical protocol in the planning artifacts.
+
+- **Required functional evidence:** 5.6 normal initial Antigravity browser sign-in, callback/exchange back in the initiating editor, signed-in state and working catalog/model. 5.7 separate isolated Stable/Insiders normal installation, activation/chat, scheme-specific sign-in/exchange, catalog/model and exact harmless action executed only after explicit approval with independently verified disk effect. Bind results to actual artifact/source/version/hash, build and run. Done/final prose alone cannot establish approval ordering.
+- **Accepted limitations:** effective production policy remains independently unverified (including exact/wildcard matching and revision coverage); expanded automated-boundary mapping and message/console/hidden-state inspection are incomplete; formal Insiders target sign-off, supplementary byte-binding/error classification and approval-evidence audit remain incomplete. These missing additions no longer block functional acceptance. This accepts uncertainty about policy breadth, uninspected secret surfaces, build reproducibility and diagnostic interpretation; it does not assert those concerns are defects or resolved.
+- **Not waived:** actual functional failure, observed secret exposure, execution without explicit approval or missing basic functional proof. Record errors and wrong-instance/interrupted attempts without asserting unclassified diagnostics are unrelated. Keep historical successes and failures separate. Task 5.5, ordinary security/approval behavior, immutable artifact/hash checks and registry verification are unchanged; no production change is authorized.
+- **Status and release boundary:** changing criteria does not itself tick tasks. Reconcile existing evidence separately; old 0.11.4-candidate results cannot certify a different v0.11.5 source/version/hash. Exact-release-artifact functional checks and normal PR/review/authorization gates still apply. This decision does not authorize merge, tags, GitHub Release or registry publication.
+
+The preparation-only deferral below is historical and superseded only as to the 5.6/5.7 completion criteria. Its missing evidence remains missing; no independent backend response or tester/security sign-off is claimed.
 
 ### Owner waiver for acceptance evidence follow-up (2026-12-05)
 

@@ -2,7 +2,29 @@
 
 ## Current reviewed status — 2026-12-05
 
+### Completed functional reconciliation — 2026-12-05
+
+**5.6 PASS; 5.7 Stable PASS; 5.7 fresh-origin Insiders PASS; combined 5.7 PASS under the revised functional criteria.** Tasks 5.6/5.7 are now checked for the previously tested candidate only: source `a8c64e7c3c08a2634cc98cfff6e3853d04f808fa`, `techflowasia.mittr-coder` / embedded 0.11.4, SHA-256 `3fbf4b0d2b66d35fee94aaf22699a8ef41b60398ed6eb5a26e3047c6e49cac78`. This is not the published same-version artifact or v0.11.5. Platform: macOS 27.2.1 arm64. No runtime action was repeated.
+
+Re-read the owner-approved Shared return package `mittr-acceptance-a8c64e7-return-20261205T025724Z`: `acceptance-summary.md` (installation/identity, Antigravity initial flow, Stable approval sequence and fresh Insiders follow-up) and `insiders-fresh-results.json` (actual build/window, explicit approval, exact disk match, activation and callback diagnostics). The original report's BLOCKED labels correctly describe its earlier criteria and are not rewritten.
+
+- **5.6 Antigravity:** IDE 2.9.0 / API 1.107.0 / `021820754b38bd33967f549fa46e3962c493e320`, PID 77621/window 2682. Normal initial flow `02:25:59.062Z` → signed in `02:26:49.276Z`, same initiating window, signed-in state, nine-entry catalog and complete model response `4`. Meets all revised 5.6 functional checks.
+- **5.7 Stable:** 1.149.0 / `fd90a6deb021003d28f232fd2199a70348aa3d28`, fresh account-local profile, normal candidate installation, activation `02:14:11.053Z`, PID 80383/window 2747. Normal callback `02:15:23.409Z` → `02:18:37.482Z`, actual Mittr chat/catalog/response `4`; exact one-time owner approval before Approve and independently verified `MITTR_ACCEPTANCE_STABLE_20261205\n` effect. Meets revised Stable checks.
+- **5.7 Insiders:** 1.150.0-insider / `0c612946931942497360d5b93f469aad99dcc113`, fresh-origin isolated profile reopened after build transition, PID 4392/window 3177. Normal non-forced candidate installation in the fresh root is recorded before transition; activation on the actual successful build at `02:46:51.637Z`, callback `02:47:15.484Z` → `02:48:25.277Z`, actual Mittr catalog/response `4`. Saved proposal/file absence, explicit one-time approval before Approve and independently verified `MITTR_ACCEPTANCE_INSIDERS_FRESH_20261205\n` effect support action success, checkpoint `02:50:47.126421Z`. Supplementary post-transition byte re-audit is an accepted limitation, not evidence newly obtained. Meets revised Insiders checks without using the original non-fresh profile as isolation proof.
+
+The failed/wrong-instance callback at `02:40:47.706Z` remains a failed/incomplete earlier attempt, not a passing flow. Unknown-cause process stop/build transition, contradictory final approval prose and host DEP0169/MCP diagnostics are retained. Reported approval chronology and disk evidence, not final prose alone, support approval. No observed secret exposure or approval bypass is established by the reviewed evidence; uninspected surfaces are not certified safe. Independent production-policy, expanded security inspection, formal target disposition and supplementary audit gaps remain accepted unverified limitations under the owner revision.
+
+**Release status:** v0.11.5 exact-artifact acceptance remains pending; tasks 7.1–7.11 and review/merge gates are unchanged. Functional candidate PASS does not authorize publication. The criteria-revision/pending-reconciliation wording and prior BLOCKED sections below are historical checkpoints superseded by this reconciliation, not current unresolved task status.
+
+### Current criteria revision — functional acceptance (2026-12-05)
+
+The owner subsequently directed that 5.6/5.7 use demonstrated working behavior rather than the independent policy/expanded inspection gates. 5.6 requires normal initial Antigravity sign-in/exchange in the initiating editor, signed-in state and catalog/model operation. 5.7 requires separate isolated Stable/Insiders installation, activation/chat, scheme-specific sign-in/exchange, catalog/model and an explicitly approved harmless action with verified disk effect. Actual artifact/build/run identity remains required. Observed functional failure, secret exposure or approval bypass is not accepted.
+
+Independent production-policy confirmation, additional automated-boundary/message-console coverage, formal replacement-build disposition and supplementary byte-binding/error/approval-evidence audits are now **accepted unverified limitations, not functional BLOCKED gates**. The dated BLOCKED findings and preparation-only waiver below describe the former criteria and are retained as history; they do not impose those superseded gates. The checkboxes remain unchecked pending explicit evidence reconciliation under the revised criteria, not a new test failure. This edit does not automatically certify the prior candidate or v0.11.5 and does not authorize publication. See the [current owner decision](publish-extension-open-vsx.md#current-owner-decision--functional-acceptance-2026-12-05).
+
 ### Owner waiver — 2026-12-05
+
+Historical preparation-only decision; superseded for 5.6/5.7 criteria by the current revision above. Retained under its original heading for stable links.
 
 After receiving the BE-01–03 / TEST-01–08 evidence-request lists, the user identified themselves as project owner and explicitly directed skipping those two follow-up tracks to check readiness for build/release. The owner then requested a written waiver and release-risk documentation, explicitly without starting publication. This records the owner's instruction in this conversation, not a backend-verifier response, tester approval or independently signed attestation.
 

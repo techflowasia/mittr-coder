@@ -16,8 +16,8 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/).
 
 ### Acceptance limitations
 
-- Project owner deferred waiting for backend/tester evidence to permit release preparation, not publication or acceptance PASS. Tasks 5.6/5.7 remain BLOCKED: effective production callback policy, required security evidence, Insiders replacement-build/error disposition and approval-evidence audit are incomplete. See `docs/verification/publish-extension-open-vsx.md` for the owner waiver and detailed risks.
-- Successful runtime/sign-in observations apply to the recorded 0.11.4 candidate, not automatically to a newly packaged 0.11.5 artifact. Exact merged-source packaging and release-artifact acceptance remain required before publication; no complete Antigravity or exhaustive security certification is claimed.
+- Project owner revised tasks 5.6/5.7 to functional acceptance: normal sign-in/catalog/model operation and separate Stable/Insiders installation, activation/chat and explicitly approved harmless action. Independent production policy confirmation, expanded security evidence, formal replacement-build disposition and supplementary audits remain accepted unverified limitations, not completion gates. Task checkboxes await evidence reconciliation; the criteria change is not a test PASS or publication permission. See `docs/verification/publish-extension-open-vsx.md` for the current decision, historical waiver and detailed risks.
+- Reconciliation under the revised criteria completed tasks 5.6/5.7 as functional PASS for the recorded 0.11.4 candidate only; the preceding awaiting-reconciliation statement describes the criteria-change checkpoint. Successful runtime/sign-in observations do not transfer automatically to a newly packaged 0.11.5 artifact. Exact merged-source packaging and release-artifact acceptance remain required before publication; no complete Antigravity or exhaustive security certification is claimed.
 
 ## [0.11.4] - 2026-12-01
 
