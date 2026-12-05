@@ -8,7 +8,7 @@ The extension is already bundled and packaged with `vsce --no-dependencies`. Its
 
 `docs/verification/approval-recovery.md` records scoped lifecycle observations for a shared candidate, not completion of this change's broader API audit, initial sign-in, exact-artifact acceptance or registry installation. Reuse evidence only for the exact artifact and check it establishes; do not transfer its results to a rebuilt candidate or released v0.11.4.
 
-`docs/releasing.md` currently describes both tag-triggered release publication and explicit maintainer upload. The actual `.github/workflows/release.yml` still publishes on tag pushes. Leaving that trigger active would race the local procedure and contradict the proposal's explicit publication boundary.
+Before implementation, `docs/releasing.md` described both tag-triggered release publication and explicit maintainer upload, and `.github/workflows/release.yml` published on tag pushes. Implementation removed the automatic trigger and retained manual dispatch as a legacy reference outside the supported local procedure; dispatch remains a separately authorized public operation.
 
 ## Goals / Non-Goals
 
@@ -32,7 +32,7 @@ Alternative: let Open VSX tooling rebuild from the checkout. Rejected because pa
 
 ### 2. Use the Open VSX CLI only as release tooling
 
-Add an exact-version `ovsx` development dependency in `apps/extension` during implementation and update the lockfile. Select and validate the pinned version with its actual help output before documenting it. Do not add it to runtime dependencies or bundle it in the extension. Use the positional VSIX argument, not `--packagePath`, which the CLI documents as a source-packaging path:
+Use exact development dependency `ovsx` 1.4.0 in `apps/extension`, with the lockfile updated. Its inspected help/implementation accepts a prepackaged VSIX both positionally and through `--packagePath`; the supported procedure deliberately selects the unambiguous positional VSIX form. Do not add it to runtime dependencies or bundle it in the extension:
 
 ```sh
 pnpm --filter mittr-coder exec ovsx publish /absolute/path/to/mittr-coder-X.Y.Z.vsix --registryUrl https://open-vsx.org
@@ -87,6 +87,28 @@ Use isolated profiles and test workspaces, never the user's regular editor state
 Run regression checks on supported VS Code and VS Code Insiders builds for activation/chat and scheme-specific callback handling. Retain authorization and secret-storage boundaries. Record versions and results for each editor separately. After an authorized Open VSX publication, repeat registry installation and activation/chat checks in a clean Antigravity profile whose configured registry is Open VSX. Local VSIX installation cannot substitute for this registry evidence.
 
 Alternative: only document Antigravity's callback URI. Rejected because it does not demonstrate installation or runtime support. Alternative: hard-code a lower engine version or special-case the editor name. Rejected because neither proves API compatibility. Use editor capability/API compatibility, not product-name detection, for any necessary adaptation.
+
+### 8. Functional acceptance revision — 2026-12-05 (current)
+
+The owner explicitly replaced the additional evidence gates for 5.6/5.7 with functional acceptance. Task 5.6 requires normal initial Antigravity browser sign-in/exchange in the initiating editor, signed-in presence and catalog/model use. Task 5.7 requires separate isolated Stable/Insiders installation, activation/chat, normal scheme-specific sign-in/exchange, catalog/model use and an explicitly approved harmless action with verified disk effect. Record actual artifact source/identity/version/hash, editor/API/build, profile/workspace, times, evidence references and limitations. Missing required functional proof remains unresolved; observed functional failure, secret exposure or approval bypass is not waived.
+
+Independent effective-policy confirmation, extra automated security-boundary mapping/message-console inspection, formal replacement-build disposition and supplementary byte-binding/error/approval-evidence audits are accepted limitations rather than completion gates for these two tasks. Functional success does not prove exact allowlist entries, safe uninspected surfaces or error non-relevance. Explicit approval before execution remains required; Done/final prose alone is insufficient. Actual replacement-build functional evidence is still required, but separate target sign-off is not. Preserve wrong-instance attempts, build transitions and unknown causes. Task 5.5 and publication identity/hash/registry checks are unchanged. New v0.11.5 artifacts require their own functional acceptance; no publication is authorized.
+
+This section supersedes the independent allowlist/expanded inspection gate in section 7 for 5.6/5.7. The previous protocol below is historical, not an additional current gate. Changing criteria does not itself complete a checkbox; reconcile evidence against the new criteria separately.
+
+### 8a. Historical repeatable acceptance protocol (superseded for 5.6/5.7)
+
+Functional authentication and deployed policy are two evidence tracks, not interchangeable success signals. For every observed exact URI (`antigravity-ide`, `vscode`, `vscode-insiders` callbacks under `techflowasia.mittr-coder/auth/callback`), functional proof requires normal browser initiation, sanitized Output start/success UTC timestamps, initiating/receiving process-window identity, signed-in presence and authenticated catalog/model operation. Never extract/replay real codes. Configuration proof requires an independent backend owner/authorized verifier's effective-prod reference, UTC, role, per-URI allowlisted/not allowlisted/unknown and exact/other policy, active revision coverage and limitations, with no mutation. Current-state confirmation cannot certify historical deployment state without revision/time evidence. Requests/source defaults are not confirmation; functional PASS plus missing configuration remains overall BLOCKED.
+
+Before execution, record the exact artifact tuple, editor/API/build/platform, profile origin, workspace, required surfaces and expected checks. Use the existing successful candidate runs where they establish those checks; do not repeat model/tool/sign-in effects solely because backend access is unavailable. Each approved action needs saved exact proposal, pre-action file absence/unchanged state, explicit one-time approval, execution and independently checked bytes. Final prose/Done is insufficient to establish ordering. Record installation byte comparisons and editor-added manifest metadata separately.
+
+Inspect extension-host and Mittr Output from activation through model/action completion, naming log runs, UTC interval/timezone conversion, line coverage and errors. Preserve pre-activation/other host warnings and explain classification; unresolved relevant errors block the check rather than being assumed unrelated. Runtime PASS means no observed Mittr host-API errors in that defined interval, not all-host error freedom.
+
+Secret acceptance combines automated boundary coverage (callback, SecretStorage and webview messages) with named runtime log/visible-webview inspection. Record safe collection method, inspected intervals and bearer/JWT/callback-query/token-assignment findings without dumping stores, raw log directories or credential-bearing captures. The acceptance reviewer must explicitly disposition webview-message/console coverage using safe existing instrumentation/inspection; required unavailable surfaces remain blockers. Sanitized excerpts and zero pattern matches cannot establish hidden-state safety. State browser/network/hidden DOM/storage and uninspected-console limits without claiming an exhaustive audit; preserve any observed exposure as failed evidence. This protocol does not authorize new instrumentation code or weakening secret boundaries.
+
+Antigravity remains pinned as before. Record Stable/Insiders regression targets before runs. If a build changes, preserve partial/wrong-instance outcomes and unknown causes, obtain the test owner's explicit replacement-build disposition/rationale, and bind the replacement's full regression set to its actual build. Fresh-origin proof does not transfer retrospectively. These clarifications do not complete outstanding 5.6/5.7 gates or retrospectively approve Insiders build changes.
+
+Store task/check outcome, expected/actual, evidence filenames/method, UTC, artifact/editor tuple, limitations and blocker owner in the durable verification record. Keep per-check PASS/FAIL/BLOCKED distinct from incomplete overall BLOCKED and never erase failed subchecks. Task 6.1 must distinguish PR submission/merge from review evidence: PR #130 merged by explicit maintainer direction at `581493b7ff74597717a32d2249fc4d5d0fbea27c`, but no submitted review was present in the inspected record. Do not imply review approval or complete that checkbox merely from merge.
 
 ## Risks / Trade-offs
 

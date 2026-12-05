@@ -6,6 +6,19 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [0.11.5] - 2026-12-05
+
+### Changed
+
+- Use the audited VS Code API 1.107.0 baseline and an Activity Bar chat contribution, preserving saved layouts. Keep approval and secret-storage boundaries unchanged.
+- Prepare explicit local release and Open VSX procedures with pinned development-only tooling, exact-artifact verification and no automatic tag-triggered publication. Open VSX availability remains pending verification.
+- Isolate automated editor test profiles, extension directories and writable workspaces.
+
+### Acceptance limitations
+
+- Project owner revised tasks 5.6/5.7 to functional acceptance: normal sign-in/catalog/model operation and separate Stable/Insiders installation, activation/chat and explicitly approved harmless action. Independent production policy confirmation, expanded security evidence, formal replacement-build disposition and supplementary audits remain accepted unverified limitations, not completion gates. Task checkboxes await evidence reconciliation; the criteria change is not a test PASS or publication permission. See `docs/verification/publish-extension-open-vsx.md` for the current decision, historical waiver and detailed risks.
+- Reconciliation under the revised criteria completed tasks 5.6/5.7 as functional PASS for the recorded 0.11.4 candidate only; the preceding awaiting-reconciliation statement describes the criteria-change checkpoint. Successful runtime/sign-in observations do not transfer automatically to a newly packaged 0.11.5 artifact. Exact merged-source packaging and release-artifact acceptance remain required before publication; no complete Antigravity or exhaustive security certification is claimed.
+
 ## [0.11.4] - 2026-12-01
 
 ### Changed
