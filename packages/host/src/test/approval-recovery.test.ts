@@ -2,10 +2,10 @@ import * as assert from 'assert';
 import * as fs from 'fs/promises';
 import * as os from 'os';
 import * as path from 'path';
-import { createEditTools, prepareCall, ToolRegistry } from '@mittr/core';
+import { createEditTools, EDIT_FILE_MAX_BYTES, prepareCall, ToolRegistry, WRITE_FILE_MAX_CHARS } from '@mittr/core';
 import { FakeFileSystem, FakeProvider } from '@mittr/core/testing';
 import { ChatController } from '../controller';
-import { captureRecovery, parseRecovery, reviewRecovery, type RecoveryEntry, type RecoveryRecord, type ApprovalRecoveryStore } from '../approval-recovery';
+import { captureRecovery, parseRecovery, RECOVERY_MAX_CHARS, reviewRecovery, type RecoveryEntry, type RecoveryRecord, type ApprovalRecoveryStore } from '../approval-recovery';
 import { NodeApprovalRecoveryStore } from '../node/node-approval-recovery';
 import { ConversationStore } from '../history-store';
 import { KeyStore } from '../keys';
@@ -254,6 +254,38 @@ suite('recovery journal validation and atomic claims', () => {
 		const deps = { store: new Store(), files, workspace: () => '/wrong' };
 		await assert.rejects(reviewRecovery(deps, record, new AbortController().signal));
 		assert.strictEqual(await captureRecovery(deps, record.call, { id: 'r', callId: 'c', kind: 'create_file', risk: 'write', summary: 'create', subAgent: true, change: 'create' }), undefined);
+	});
+	for (const [label, before, after] of [
+		['large search at the core file limit', 'x'.repeat(EDIT_FILE_MAX_BYTES), 'short'],
+		['large replacement beyond the core file read limit', 'old', 'y'.repeat(EDIT_FILE_MAX_BYTES + 1)],
+	] as const) {
+		test(`recovery preserves ${label} and requires approval before writing`, async () => {
+			const files = new FakeFileSystem({ files: { 'large.txt': before } });
+			const deps = { store: new Store(), files, workspace: () => '/test' };
+			const call = { id: 'large-edit', name: 'edit_file', input: { path: 'large.txt', search: before, replace: after } };
+			const signal = new AbortController().signal;
+			const prepared = prepareCall(new ToolRegistry(createEditTools(files)), call);
+			const review = await prepared.review!({ signal });
+			assert.ok(review.ok);
+			const saved = await captureRecovery(deps, call, { ...review.approval, id: 'approval', callId: call.id, risk: 'write' });
+			assert.ok(saved);
+			const parsed = parseRecovery(JSON.parse(JSON.stringify(saved)));
+			assert.ok(parsed);
+			assert.deepStrictEqual(parsed.call.input, call.input);
+			const restored = await reviewRecovery(deps, parsed, signal);
+			assert.strictEqual((await files.read('large.txt', { maxBytes: EDIT_FILE_MAX_BYTES + 2 })).text, before);
+			assert.strictEqual((await restored.prepared.run({ signal, approved: false })).ok, false);
+			assert.strictEqual((await files.read('large.txt', { maxBytes: EDIT_FILE_MAX_BYTES + 2 })).text, before);
+			assert.ok((await restored.prepared.run({ signal, approved: true })).ok);
+			assert.strictEqual((await files.read('large.txt', { maxBytes: EDIT_FILE_MAX_BYTES + 2 })).text, after);
+		});
+	}
+	test('large edits remain bounded by the journal and file creation keeps the core content limit', () => {
+		const write = (size: number) => ({ ...record, call: { ...record.call, input: { path: 'a.txt', content: 'x'.repeat(size) } } });
+		assert.ok(parseRecovery(write(WRITE_FILE_MAX_CHARS)));
+		assert.strictEqual(parseRecovery(write(WRITE_FILE_MAX_CHARS + 1)), undefined);
+		const edit = { ...record, before: 'old', call: { id: 'edit', name: 'edit_file', input: { path: 'a.txt', search: 'old', replace: 'x'.repeat(RECOVERY_MAX_CHARS) } } };
+		assert.strictEqual(parseRecovery(edit), undefined);
 	});
 	test('edit recovery retains the entire baseline and safely runs only the reviewed edit', async () => {
 		const files = new FakeFileSystem({ files: { 'a.txt': 'old\ncontext' } });
