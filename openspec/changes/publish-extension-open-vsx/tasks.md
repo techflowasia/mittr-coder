@@ -55,9 +55,11 @@ Historical acceptance protocol (introduced at `3b3a9d4`; superseded for 5.6/5.7 
 
 ## 6. Review and merge without authorizing publication
 
-- [ ] 6.1 Submit the implementation through the repository PR process with the signed-in GitHub account assigned, describing local results, remaining blockers, and separately gated publication work; merge only through the required review process.
+- [x] 6.1 Submit the implementation through the repository PR process with the signed-in GitHub account assigned, describing local results, remaining blockers, and separately gated publication work; merge only through the required review process.
 
-  Status reconciliation: PR #130 was submitted/assigned and merged by explicit maintainer direction on 2026-12-04 at `581493b7ff74597717a32d2249fc4d5d0fbea27c`. The inspected PR record has no submitted reviews. Keep review evidence/disposition unresolved rather than equating merge with review approval; no new merge or publication is authorized here.
+  Status reconciliation: PR #130 was submitted/assigned and merged by explicit maintainer direction on 2026-12-04 at `581493b7ff74597717a32d2249fc4d5d0fbea27c`. The inspected PR record has no submitted reviews. Merge is not equated with review approval.
+
+  Review disposition — 2026-12-08: The project owner (GitHub account `prawee`) decided this disposition personally. GitHub, re-queried on this date, records for PR #130 no submitted reviews, no review decision and no status checks. The same holds for follow-up PRs #131 (merge `4eda3157c67562f0d897078514548850bf16e923`) and #132 (merge `ee6c18d23f5bb87d8f5ce876dfc0826466fb134d`). Each was opened and merged by the same account, so no independent review took place. The owner accepts this as a recorded limitation, not as review approval. This disposition completes task 6.1 only. As of 2026-12-08 it did not complete any of tasks 7.1–7.11 (later progress on them is recorded under section 7) and it does not authorize a version bump, tag, GitHub Release, Marketplace/Open VSX upload, account/namespace operation or backend change. Local validation is recorded in `docs/verification/publish-extension-open-vsx.md`.
 - [x] 6.2 Confirm that implementation/merge does not implicitly authorize a version bump, tag, GitHub Release, Marketplace/Open VSX upload, or account/namespace mutation. Leave the following publication tasks pending until their explicit permissions and prerequisites exist.
 
 ## 7. Separately authorized publication and registry acceptance
