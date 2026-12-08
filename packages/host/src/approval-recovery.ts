@@ -1,4 +1,4 @@
-import { createEditTools, isSecretFileName, prepareCall, ToolRegistry, type FileSystemPort, type PreparedCall } from '@mittr/core';
+import { createEditTools, EDIT_FILE_MAX_BYTES, isSecretFileName, prepareCall, ToolRegistry, WRITE_FILE_MAX_CHARS, type FileSystemPort, type PreparedCall } from '@mittr/core';
 import type { ApprovalRequest, ToolCall } from '@mittr/protocol';
 
 export const RECOVERY_MAX_CHARS = 2_500_000;
@@ -28,14 +28,16 @@ export function parseRecovery(raw: unknown): RecoveryRecord | undefined {
 	if (!raw || typeof raw !== 'object' || JSON.stringify(raw).length > RECOVERY_MAX_CHARS) { return undefined; }
 	const r = raw as Partial<RecoveryRecord>;
 	if (r.version !== 1 || typeof r.workspace !== 'string' || !r.workspace || r.workspace.length > 10_000 ||
-		!(r.before === null || (typeof r.before === 'string' && r.before.length <= 1_000_000)) || typeof r.diff !== 'string' ||
+		!(r.before === null || (typeof r.before === 'string' && r.before.length <= EDIT_FILE_MAX_BYTES)) || typeof r.diff !== 'string' ||
 		!r.call || typeof r.call.id !== 'string' || !r.call.id || r.call.id.length > 500 ||
 		!['edit_file', 'write_file'].includes(r.call.name)) { return undefined; }
 	const input = r.call.input as Record<string, unknown> | undefined;
 	if (!input || typeof input !== 'object' || typeof input.path !== 'string' || isSecretFileName(input.path)) { return undefined; }
 	if (!input.path || input.path.startsWith('/') || input.path.includes('\\') || input.path.includes('\0') || input.path.split('/').some((p) => p === '..' || p === '.') || /^[A-Za-z]:/.test(input.path)) { return undefined; }
 	const keys = r.call.name === 'write_file' ? ['path', 'content'] : ['path', 'search', 'replace'];
-	if (Object.keys(input).some((key) => !keys.includes(key)) || keys.some((key) => typeof input[key] !== 'string' || (input[key] as string).length > 100_000)) { return undefined; }
+	if (Object.keys(input).some((key) => !keys.includes(key)) || keys.some((key) => typeof input[key] !== 'string')) { return undefined; }
+	// Core caps create content, but not edit search/replace; the journal's total limit bounds those.
+	if (r.call.name === 'write_file' && (input.content as string).length > WRITE_FILE_MAX_CHARS) { return undefined; }
 	if ((r.call.name === 'write_file') !== (r.before === null)) { return undefined; }
 	return { version: 1, workspace: r.workspace, call: { id: r.call.id, name: r.call.name, input: Object.fromEntries(keys.map((key) => [key, input[key]])) }, before: r.before, diff: r.diff };
 }
@@ -48,7 +50,7 @@ export async function captureRecovery(deps: ApprovalRecoveryDeps, call: ToolCall
 	if (typeof path !== 'string' || isSecretFileName(path)) { return undefined; }
 	let before: string | null = null;
 	if (call.name === 'edit_file') {
-		const content = await deps.files.read(path, { maxBytes: 1_000_000 });
+		const content = await deps.files.read(path, { maxBytes: EDIT_FILE_MAX_BYTES });
 		if (content.binary || content.truncated) { throw new Error('Cannot preserve this file proposal.'); }
 		before = content.text;
 	}
@@ -62,7 +64,7 @@ export async function reviewRecovery(deps: ApprovalRecoveryDeps, record: Recover
 	if (deps.workspace() !== record.workspace) { throw new Error('The recovery workspace changed.'); }
 	const path = (record.call.input as { path: string }).path;
 	if (record.before !== null) {
-		const current = await deps.files.read(path, { maxBytes: 1_000_000 });
+		const current = await deps.files.read(path, { maxBytes: EDIT_FILE_MAX_BYTES });
 		if (current.binary || current.truncated || current.text !== record.before) { throw new Error('The file changed while approval was interrupted.'); }
 	}
 	const prepared = prepareCall(new ToolRegistry(createEditTools(deps.files)), record.call);
@@ -70,7 +72,7 @@ export async function reviewRecovery(deps: ApprovalRecoveryDeps, record: Recover
 	const review = await prepared.review({ signal });
 	if (!review.ok || JSON.stringify(review.approval.diff) !== record.diff) { throw new Error('The recovered proposal is stale or no longer valid.'); }
 	if (record.before !== null) {
-		const current = await deps.files.read(path, { maxBytes: 1_000_000 });
+		const current = await deps.files.read(path, { maxBytes: EDIT_FILE_MAX_BYTES });
 		if (current.binary || current.truncated || current.text !== record.before) { throw new Error('The file changed during recovery review.'); }
 	}
 	return { prepared, request: { ...review.approval, id: '', callId: record.call.id, risk: 'write' } };

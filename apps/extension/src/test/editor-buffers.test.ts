@@ -5,6 +5,27 @@ import * as path from 'path';
 import * as vscode from 'vscode';
 import { EditorBuffers } from '../vscode-adapters';
 
+/**
+ * Runs one undo in the editor showing `document`. `undo` acts on whatever widget has focus, and VS Code's own
+ * chat view may take the focus while the test runs (it then undoes in the chat input and leaves the document
+ * alone). So focus is re-established, and a run that left the text unchanged is repeated. A run that changed the
+ * text is never repeated, so a second undo step would still be caught by the caller's assertion.
+ */
+async function undoInEditor(document: vscode.TextDocument): Promise<void> {
+	for (let attempt = 0; attempt < 10; attempt++) {
+		await vscode.window.showTextDocument(document, { preserveFocus: false });
+		await vscode.commands.executeCommand('workbench.action.focusActiveEditorGroup');
+		if (vscode.window.activeTextEditor?.document === document) {
+			const before = document.getText();
+			await vscode.commands.executeCommand('undo');
+			if (document.getText() !== before) {
+				return;
+			}
+		}
+		await new Promise((resolve) => setTimeout(resolve, 50));
+	}
+}
+
 suite('EditorBuffers (open documents)', function () {
 	this.timeout(15_000);
 	let dir: string;
@@ -60,8 +81,7 @@ suite('EditorBuffers (open documents)', function () {
 			assert.strictEqual(document.getText(), 'UNSAVED changed');
 			assert.ok(document.isDirty, 'still unsaved');
 			assert.strictEqual(fs.readFileSync(path.join(dir, 'b.ts'), 'utf8'), 'saved', 'the disk was not touched');
-			await vscode.window.showTextDocument(document);
-			await vscode.commands.executeCommand('undo');
+			await undoInEditor(document);
 			assert.strictEqual(document.getText(), 'UNSAVED saved', 'one undo restores the text before the change');
 		});
 
