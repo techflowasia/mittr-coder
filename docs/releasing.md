@@ -1,5 +1,7 @@
 # Releasing Mittr Coder
 
+**Latest release: v0.11.6** (GitHub Release and Open VSX, 2026-12-10). Its evidence is in [publish-extension-open-vsx.md](verification/publish-extension-open-vsx.md); the 0.11.4 and 0.11.5 sections below are historical records of earlier decisions. The procedure sections apply to any future release.
+
 ## Authorization boundary
 
 Implementation, packaging, tests and a merged implementation PR do **not** authorize a version bump, tag, GitHub Release, Marketplace/Open VSX upload or account/namespace mutation. Obtain explicit maintainer permission for each selected release/publication and any account operations. Never publish as a side effect of a build or test. The supported procedure below is local and does not depend on GitHub Actions. `.github/workflows/release.yml` is a legacy manual-dispatch-only reference outside this procedure; do not dispatch it as a validation check.

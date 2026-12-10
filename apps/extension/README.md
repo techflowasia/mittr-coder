@@ -92,7 +92,7 @@ The **History** button next to New chat lists the saved conversations of this wo
 
 ## Requirements
 
-- This branch's unreleased shared-baseline candidate: VS Code API 1.107.0 or newer. The published v0.11.4 release requires 1.146.0 or newer; it is not the recovery candidate.
+- VS Code API 1.107.0 or newer (v0.11.6 declares `engines.vscode: ^1.107.0`). The earlier v0.11.4 release required 1.146.0 or newer.
 - An API key for Anthropic, or an OpenAI-compatible server (a local one needs no key), or a Mittr account.
 - macOS or Linux to run commands (the rest works anywhere VS Code does).
 
@@ -100,11 +100,11 @@ The **History** button next to New chat lists the saved conversations of this wo
 
 ### Editor versions and VS Code base compatibility
 
-This branch's unreleased v0.11.4 recovery candidate declares `engines.vscode: ^1.107.0`, pins `@types/vscode` to `1.107.0`, and contributes its view through the Activity Bar. Saved editor layouts remain authoritative. The published v0.11.4 release declares `engines.vscode: ^1.146.0`; the release downloads below do not contain this branch's recovery changes. No release or registry artifact was replaced. See [exact-candidate lifecycle evidence](../../docs/verification/approval-recovery.md) for the one VSIX tested in isolated editors, including Antigravity API 1.107.0. These observations are not blanket IDE certification.
+The v0.11.6 release declares `engines.vscode: ^1.107.0`, pins `@types/vscode` to `1.107.0`, and contributes its view through the Activity Bar. Saved editor layouts remain authoritative. See the [v0.11.6 acceptance record](../../docs/verification/publish-extension-open-vsx.md#v0116-exact-artifact-acceptance--2026-12-10-task-75-no-publication) for the exact VSIX tested in isolated editors; the earlier [candidate lifecycle evidence](../../docs/verification/approval-recovery.md) covers the 0.11.4 recovery candidate, including Antigravity API 1.107.0. These observations are not blanket IDE certification.
 
-An editor's product version can differ from its underlying VS Code API base; the base determines whether it meets a package's requirement. The historical public-source table below describes the published release, not eligibility of the new candidate.
+An editor's product version can differ from its underlying VS Code API base; the base determines whether it meets a package's requirement. The public-source table below is a dated snapshot evaluated against the earlier v0.11.4 release; it has not been re-evaluated for v0.11.6.
 
-The following records the latest product versions listed by official public sources checked on 2026-12-03. Eligibility is evaluated against the published v0.11.4 release's `^1.146.0`, not the unreleased candidate. A VS Code base is included only when those sources directly establish it for that latest version; installed-app manifests and base statements for older releases are not substitutes. VS Code Insiders is a preview channel, not a stable release. Microsoft update queries target macOS Apple Silicon; availability can vary by platform and rollout. Antigravity/Devin release lists cover desktop platforms; local acceptance targets macOS Apple Silicon only. This is not a runtime support certification.
+The following records the latest product versions listed by official public sources checked on 2026-12-03. Eligibility is evaluated against the earlier v0.11.4 release's `^1.146.0`, not v0.11.6's `^1.107.0`. A VS Code base is included only when those sources directly establish it for that latest version; installed-app manifests and base statements for older releases are not substitutes. VS Code Insiders is a preview channel, not a stable release. Microsoft update queries target macOS Apple Silicon; availability can vary by platform and rollout. Antigravity/Devin release lists cover desktop platforms; local acceptance targets macOS Apple Silicon only. This is not a runtime support certification.
 
 | Editor / tool | Product version (public release source) | VS Code base | Evidence for this base | Meets v0.11.4's version requirement? |
 |---|---|---|---|---|
@@ -157,7 +157,7 @@ For VS Code Insiders, download the same VSIX using either method above, then ins
 code-insiders --install-extension ./mittr-coder-0.11.6.vsix
 ```
 
-You can also install a downloaded file in an editor that meets that package's engine requirement via Extensions → `...` → **Install from VSIX...**. The locally inspected Antigravity API 1.107.0 does not meet the historical published **v0.11.4** release's `^1.146.0` requirement, but passed isolated installation and recovery lifecycle checks with the exact shared-baseline candidate linked above. The **v0.11.6 release VSIX** declares `^1.107.0` and passed the exact-artifact acceptance above on Antigravity IDE 2.10.0; satisfying the engine range alone is not certification of other builds. This does not establish the base of every Antigravity 2.9.0 build or alter the historical public-source table. Reload the window (**Developer: Reload Window**) after installation. VS Code installs extensions for the current user/profile, not per project; there is no npm-style global VSIX installation. For remote development, install the extension in the appropriate remote environment. Mittr sign-in separately requires the exact editor callback URI to be allowlisted on the backend (see [Sign in with Mittr](#sign-in-with-mittr)).
+You can also install a downloaded file in an editor that meets that package's engine requirement via Extensions → `...` → **Install from VSIX...**. The earlier v0.11.4 release required `^1.146.0`, which the locally inspected Antigravity API 1.107.0 did not meet. The **v0.11.6 release VSIX** declares `^1.107.0` and passed the exact-artifact acceptance above on Antigravity IDE 2.10.0; satisfying the engine range alone is not certification of other builds. This does not establish the base of every Antigravity 2.9.0 build or alter the historical public-source table. Reload the window (**Developer: Reload Window**) after installation. VS Code installs extensions for the current user/profile, not per project; there is no npm-style global VSIX installation. For remote development, install the extension in the appropriate remote environment. Mittr sign-in separately requires the exact editor callback URI to be allowlisted on the backend (see [Sign in with Mittr](#sign-in-with-mittr)).
 
 For other versions, see [Releases](https://github.com/techflowasia/mittr-coder/releases). If a release has no attached file, build it from the tag (see Development).
 

@@ -1,5 +1,7 @@
 # v0.11.5 release preparation — 2026-12-05
 
+> **Superseded (2026-12-10):** this is a historical v0.11.5 record. v0.11.6 was later released, accepted and published to Open VSX; see [publish-extension-open-vsx.md](publish-extension-open-vsx.md#v0116-exact-artifact-acceptance--2026-12-10-task-75-no-publication). Nothing below was changed.
+
 ## Authority and source
 
 The project owner explicitly selected v0.11.5 and authorized committing/pushing the latest waiver and preparing a release PR, **without publication**. Waiver commit `b9eb68b` was pushed on `test/open-vsx-remaining-acceptance`. Branch `release/v0.11.5` was created after fetching, switching to `develop` and pulling with `--ff-only`; base was `581493b7ff74597717a32d2249fc4d5d0fbea27c`. The evidence/spec/waiver branch was then fast-forwarded into the release branch through `b9eb68b` before release edits. No prior work was discarded.
