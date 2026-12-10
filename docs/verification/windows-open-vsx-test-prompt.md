@@ -46,8 +46,8 @@ Request the backend owner's dated confirmation from effective deployed prod conf
 These are previously observed schemes, not substitutes for observing the actual Windows redirect diagnostics. Report any difference; do not guess or alter routing/configuration. Confirmation must state per-URI `allowlisted`, `not allowlisted` or `unknown`, UTC time, verifier role and sanitized deployment reference. Do not request the entire allowlist variable or environment files.
 
 Existing requests:
-- https://github.com/techflowasia/mittr-coder/pull/130#issuecomment-7398025803
-- https://github.com/techflowasia/mittr-coder/pull/130#issuecomment-7414153715
+- PR #130 thread (comment link omitted)
+- PR #130 thread (comment link omitted)
 
 A posted request, browser Open dialog or previous successful sign-in is not independent confirmation. If unavailable, keep the affected requirement BLOCKED and continue only independent safe checks.
 

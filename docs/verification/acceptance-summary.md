@@ -36,7 +36,7 @@ Risks and exact boundaries are in the [durable waiver](publish-extension-open-vs
 
 ### Backend follow-up — 2026-12-05T05:16:45Z
 
-Main-account authenticated GitHub read of all PR #130 issue comments found only the requesting account's comments, with no independent backend-owner confirmation in that channel. This does not exclude responses elsewhere. Posted and read back a [new follow-up to @techflowasia/devops](https://github.com/techflowasia/mittr-coder/pull/130#issuecomment-7432505464), asking the team to identify/forward to the responsible backend owner. Posting/read-back confirms delivery to the PR thread only, not owner receipt, acknowledgement or verification. The follow-up links committed evidence at `046b416` and supplies the three successful functional sign-in timestamps without callback queries or credentials.
+Main-account authenticated GitHub read of all PR #130 issue comments found only the requesting account's comments, with no independent backend-owner confirmation in that channel. This does not exclude responses elsewhere. Posted and read back a new follow-up to the DevOps team, asking the team to identify/forward to the responsible backend owner. Posting/read-back confirms delivery to the PR thread only, not owner receipt, acknowledgement or verification. The follow-up links committed evidence at `046b416` and supplies the three successful functional sign-in timestamps without callback queries or credentials.
 
 Effective production configuration status remains **NOT DIRECTLY VERIFIED / BLOCKED** for each exact URI:
 
@@ -48,9 +48,9 @@ Requested response: per-URI allowlisted/not allowlisted/unknown; exact-entry ver
 
 5.6 and 5.7 remain unchecked/BLOCKED; functional callback PASS and 5.5 scoped PASS are unchanged. Insiders build disposition and scoped inspection limitations remain separate gates. No runtime checks were repeated. No automatic watcher or scheduled follow-up is running; this entry records the completed contact attempt, not a promised future response. The owner subsequently authorized committing and pushing this documentation-only follow-up; that permission does not authorize build, release or publication.
 
-This section supersedes the **historical 2026-12-04 snapshot below**, without deleting its observations or failed collection attempts. The coordinating agent reviewed an actual sanitized return package; it did not execute a new GUI/runtime test. Review ran as main-account user `prawee.won`, UID 501, HOME `/Users/prawee.won`. All 17 evidence files matched `SHA256SUMS.json` and were readable in `/Users/Shared/mittr-acceptance-a8c64e7-return-20261205T025724Z/`. The manifest excludes the later continuation prompt. Checksums establish package integrity, not independent cryptographic provenance of the test claims.
+This section supersedes the **historical 2026-12-04 snapshot below**, without deleting its observations or failed collection attempts. The coordinating agent reviewed an actual sanitized return package; it did not execute a new GUI/runtime test. Review ran as main-account user `<reviewer-account>`, reviewer UID, HOME `<reviewer-home>`. All 17 evidence files matched `SHA256SUMS.json` and were readable in `<shared-staging-dir>/mittr-acceptance-a8c64e7-return-20261205T025724Z/`. The manifest excludes the later continuation prompt. Checksums establish package integrity, not independent cryptographic provenance of the test claims.
 
-The account-local report records macOS 27.2.1 arm64, verified agent/console `mittrtest` (UID 502), account-local CuaDriver observation, and no normal-account profile/credential import. This resolves the historical evidence-return/control blocker for the reported runs; this coordinating session has not gained cross-account GUI control. Source provenance remains the original clean-packaging record, not a rebuild by the test agent.
+The account-local report records macOS 27.2.1 arm64, verified agent/console `<test-account>` (test-account UID), account-local CuaDriver observation, and no normal-account profile/credential import. This resolves the historical evidence-return/control blocker for the reported runs; this coordinating session has not gained cross-account GUI control. Source provenance remains the original clean-packaging record, not a rebuild by the test agent.
 
 ### 5.5 / Antigravity runtime — PASS, scoped
 
@@ -90,7 +90,7 @@ Named original extension-host/Output log runs (`20261205T090934`, `20261205T0913
 
 Owner-approved sanitized Shared export was received and read back by the main-account reviewer. Statements in the source reports that files remain Home-only/no export occurred are historical pre-export statements, superseded by `RETURN-TO-MAIN.md` and this receipt. No private Home/socket permission broadening or runtime retry occurred in this review. Historical missing screenshots below remain missing; new evidence is text-only, not reconstructed images.
 
-Backend owner still needs to provide UTC, effective prod configuration/deployment reference and per-URI status for all three exact callbacks. Existing requests: [first request](https://github.com/techflowasia/mittr-coder/pull/130#issuecomment-7398025803), [follow-up](https://github.com/techflowasia/mittr-coder/pull/130#issuecomment-7414153715). The test account's GitHub query was unauthenticated (exit 4); this review does not claim a newer backend response check. No configuration change is authorized. Owner build disposition is a separate Insiders gate.
+Backend owner still needs to provide UTC, effective prod configuration/deployment reference and per-URI status for all three exact callbacks. Existing requests: first request, follow-up. The test account's GitHub query was unauthenticated (exit 4); this review does not claim a newer backend response check. No configuration change is authorized. Owner build disposition is a separate Insiders gate.
 
 Whole-task BLOCKED does not erase observed failed/incomplete subchecks or functional PASS results. Combined acceptance and publication readiness remain incomplete. No commit, push, PR, archive, publication, rebuild, version bump, tag/release, registry operation or backend mutation is authorized by this update. Windows acceptance is not substituted for these macOS results. Task 6.1 is outside this evidence reconciliation and remains unchanged.
 
@@ -121,7 +121,7 @@ Blockers: agent access to the isolated test desktop remains unverified; no compl
 
 Evidence:
 - Historical limited observation: sanitized diagnostics recorded the actual `antigravity-ide://techflowasia.mittr-coder/auth/callback` redirect and a successful sign-in report. Signed-in account and Provider/Model controls were visible in the original-account instance.
-- Independent deployed allowlist confirmation was requested from DevOps in [PR #130](https://github.com/techflowasia/mittr-coder/pull/130#issuecomment-7398025803). The request itself is not confirmation. Issue comments were rechecked through GitHub on 2026-12-04; no backend response was present in the returned comments. This does not exclude a response through another channel.
+- Independent deployed allowlist confirmation was requested from DevOps in PR #130. The request itself is not confirmation. Issue comments were rechecked through GitHub on 2026-12-04; no backend response was present in the returned comments. This does not exclude a response through another channel.
 
 Blockers: complete test-account/isolated initial browser round trip and initiating-window code exchange, independently confirmed exact allowlist, complete account/catalog inspection and scoped runtime evidence that tokens are absent from webviews/logs. Automated SecretStorage tests cannot substitute for these runtime checks.
 
@@ -150,7 +150,7 @@ Blockers: complete isolated authenticated callback/chat, approval/tool and scope
 
 ## Shared environment and automated evidence
 
-- User-reported setup, not independently observed by this agent: user reported the preflight PASS in `mittrtest` and a running CuaDriver daemon with an account-local socket. One transcribed username omitted a character; no raw report was received. Do not equate this with test completion.
+- User-reported setup, not independently observed by this agent: user reported the preflight PASS in `<test-account>` and a running CuaDriver daemon with an account-local socket. One transcribed username omitted a character; no raw report was received. Do not equate this with test completion.
 - BLOCKED (agent connection): this session's observed process remained in the original account. Access to the test-account socket was denied; permissions were not broadened. No report from the separate test-account agent has been received here.
 - Previous automated results, not rerun for this summary: compile, workspace type checks, strict OpenSpec 30/30 and lint exit 0 with three existing warnings. Distribution 6, protocol 137, core 520, host 831, UI 318, extension 67, server 51 and CLI 205 passed. Host 21 and CLI 3 opt-in tests remained pending. Extension output included unsigned-in diagnostics, picker timeout and a Node deprecation warning; this is not an error-free authenticated GUI result.
 - No original-account authenticated profiles, credentials or MCP configuration were copied to the test account. No authentication bypass, real callback-code replay or backend configuration change was performed for this preparation.
