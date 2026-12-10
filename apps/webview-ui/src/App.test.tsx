@@ -26,6 +26,40 @@ describe('App', () => {
 		expect(screen.getByRole('button', { name: 'Stop' })).toBeInTheDocument();
 	});
 
+	it('a chat reveal does not sign in, send, stop, restart or duplicate running work', () => {
+		const host = fakeHost({ draft: 'unsent draft' });
+		render(<App host={host} />);
+		act(() => fromHost({ type: 'focus_chat' }));
+		act(() =>
+			fromHost({
+				type: 'snapshot',
+				state: panelState({
+					running: true,
+					transcript: [
+						{ kind: 'message', message: { id: 'a1', role: 'assistant', content: 'Still running' } },
+						{ kind: 'tool', id: 'c1', name: 'run_command', summary: 'Running command', state: 'running' },
+					],
+				}),
+			})
+		);
+		act(() => fromHost({ type: 'focus_chat' }));
+		act(() => fromHost({ type: 'focus_chat' }));
+		expect(screen.getAllByText('Still running')).toHaveLength(1);
+		expect(screen.getAllByRole('group', { name: 'Tool: Running command' })).toHaveLength(1);
+		expect(screen.getByRole('button', { name: 'Stop' })).toBeInTheDocument();
+		expect(screen.getByLabelText('Message')).toHaveValue('unsent draft');
+		expect(host.posted).toEqual([{ type: 'ready' }]);
+	});
+
+	it('a chat reveal on the sign-in gate posts nothing', () => {
+		const host = fakeHost();
+		render(<App host={host} />);
+		act(() => fromHost({ type: 'snapshot', state: panelState({ provider: 'mittr', providers: [{ provider: 'mittr', keyPresent: false, signedIn: false }] }) }));
+		act(() => fromHost({ type: 'focus_chat' }));
+		expect(screen.getByRole('button', { name: 'Login' })).toBeInTheDocument();
+		expect(host.posted).toEqual([{ type: 'ready' }]);
+	});
+
 	it('shows an error from the provider and lets the user send again', async () => {
 		const host = fakeHost();
 		render(<App host={host} />);
@@ -299,6 +333,27 @@ describe('App', () => {
 			expect(screen.getByRole('button', { name: 'Reject' })).toHaveFocus();
 			await userEvent.click(screen.getByRole('button', { name: 'Approve' }));
 			expect(host.posted).toEqual([{ type: 'ready' }, { type: 'approval_response', id: 'r1', decision: 'approve' }]);
+		});
+
+		it('repeated Open Chat restores Reject focus without answering or replacing a pending request', async () => {
+			const host = fakeHost();
+			render(<App host={host} />);
+			act(() => fromHost({ type: 'snapshot', state: waitingState(approval) }));
+			const reject = screen.getByRole('button', { name: 'Reject' });
+			for (let i = 0; i < 2; i++) {
+				screen.getByRole('button', { name: 'New chat' }).focus();
+				act(() => fromHost({ type: 'focus_chat' }));
+				expect(reject).toHaveFocus();
+				expect(screen.getByLabelText('Message')).toBeDisabled();
+				expect(screen.getAllByRole('group', { name: 'Approval needed' })).toHaveLength(1);
+				expect(host.posted).toEqual([{ type: 'ready' }]);
+			}
+			await userEvent.keyboard('{Enter}');
+			expect(host.posted.at(-1)).toEqual({ type: 'approval_response', id: 'r1', decision: 'reject' });
+			act(() => fromHost({ type: 'focus_chat' }));
+			expect(reject).toBeDisabled();
+			expect(screen.getByRole('button', { name: 'Approve' })).toBeDisabled();
+			expect(host.posted).toEqual([{ type: 'ready' }, { type: 'approval_response', id: 'r1', decision: 'reject' }]);
 		});
 
 		it('rejecting posts a reject', async () => {

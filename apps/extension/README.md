@@ -7,7 +7,7 @@ Mittr Assistant for Developer — a VS Code extension. A chat opened from the Mi
 ## Quick start
 
 1. Run **Mittr Code: Sign In** and sign in with your Mittr account.
-2. Click the **Mittr Code** Activity Bar icon (or run **Mittr Code: Open Chat**), choose a model and ask a question. Existing editor layout choices may place the view elsewhere.
+2. The chat opens by itself each time the editor starts or reloads. If you closed it, click the **Mittr Code** Activity Bar icon or run **Mittr Code: Open Chat**, choose a model and ask a question. Existing editor layout choices may place the view elsewhere, and the chat opens where the editor keeps it.
 
 Mittr is the default VS Code provider when none is explicitly configured; existing explicit provider settings are preserved. To keep using Anthropic, set `mittrCoder.provider` to `anthropic` in VS Code settings, run **Mittr Code: Set API Key**, and select your model. For Mittr details see [Sign in with Mittr](#sign-in-with-mittr).
 

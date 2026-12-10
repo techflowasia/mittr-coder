@@ -46,6 +46,47 @@ describe('pending document focus after host recovery', () => {
 	});
 });
 
+describe('PendingCard: focus request after the editor reveals the chat', () => {
+	function renderWith(focusRequest: number, pending: PendingRequest = approval) {
+		const onApprove = vi.fn();
+		const onReject = vi.fn();
+		const onAnswer = vi.fn();
+		const view = render(<PendingCard pending={pending} onApprove={onApprove} onReject={onReject} onAnswer={onAnswer} focusRequest={focusRequest} />);
+		const again = (n: number) => view.rerender(<PendingCard pending={pending} onApprove={onApprove} onReject={onReject} onAnswer={onAnswer} focusRequest={n} />);
+		return { onApprove, onReject, onAnswer, again };
+	}
+
+	it('puts Reject back in focus each time the request grows, without answering', () => {
+		const { onApprove, onReject, again } = renderWith(0);
+		const reject = screen.getByRole('button', { name: 'Reject' });
+		for (const n of [1, 2]) {
+			screen.getByRole('button', { name: 'Approve' }).focus();
+			again(n);
+			expect(reject).toHaveFocus();
+		}
+		expect(onApprove).not.toHaveBeenCalled();
+		expect(onReject).not.toHaveBeenCalled();
+	});
+
+	it('does not move focus when the request has not changed', () => {
+		const { again } = renderWith(3);
+		const approve = screen.getByRole('button', { name: 'Approve' });
+		approve.focus();
+		again(3);
+		expect(approve).toHaveFocus();
+	});
+
+	it('leaves a question card alone', () => {
+		const { again } = renderWith(0, question);
+		const field = document.createElement('button');
+		document.body.append(field);
+		field.focus();
+		again(1);
+		expect(field).toHaveFocus();
+		field.remove();
+	});
+});
+
 describe('PendingCard: approval of an MCP call', () => {
 	const mcpRequest: Extract<PendingRequest, { kind: 'approval' }> = {
 		kind: 'approval',

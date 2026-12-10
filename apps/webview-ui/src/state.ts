@@ -24,7 +24,8 @@ export function reduce(state: ViewState, message: HostToWebview): ViewState {
 			return message.state;
 		case 'mention_results':
 		case 'skill_results':
-			// The answers belong to the message box, not to the conversation state.
+		case 'focus_chat':
+			// The answers belong to the message box, and focus_chat only moves focus: neither changes the conversation state.
 			return state;
 		case 'event': {
 			if (!state) {

@@ -3,6 +3,12 @@ import { panelState } from './fixtures';
 import { reduce } from './state';
 
 describe('reduce', () => {
+	it('focus_chat leaves the conversation state exactly as it was', () => {
+		const state = panelState({ running: true, transcript: [{ kind: 'message', message: { id: 'u1', role: 'user', content: 'Hi' } }] });
+		expect(reduce(state, { type: 'focus_chat' })).toBe(state);
+		expect(reduce(undefined, { type: 'focus_chat' })).toBeUndefined();
+	});
+
 	it('ignores events before the first snapshot', () => {
 		expect(reduce(undefined, { type: 'event', event: { type: 'done', reason: 'completed' } })).toBeUndefined();
 	});
