@@ -6,7 +6,7 @@ Keeps a workspace's conversations across closing the editor window and reloading
 ## Requirements
 
 ### Requirement: Conversations are saved automatically
-The system SHALL save the conversation of the chat tab to the editor's storage for the current workspace, after each reply (including a reply that was stopped or failed), when the user presses New chat, and when the tab is closed. Nothing SHALL be saved to the workspace folder itself. A conversation with no messages SHALL NOT be saved.
+The system SHALL save the conversation of the chat to the editor's storage for the current workspace, after each reply (including a reply that was stopped or failed), when the user presses New chat, and when the chat session ends (for example, the editor window is closed). Nothing SHALL be saved to the workspace folder itself. A conversation with no messages SHALL NOT be saved.
 
 #### Scenario: Saved after a reply
 - **GIVEN** history is on
@@ -19,7 +19,7 @@ The system SHALL save the conversation of the chat tab to the editor's storage f
 
 #### Scenario: Saved when the tab closes
 - **GIVEN** a conversation with two turns
-- **WHEN** the user closes the tab
+- **WHEN** the editor window is closed
 - **THEN** the conversation is saved
 
 #### Scenario: Empty conversation
@@ -139,7 +139,7 @@ The system SHALL treat a saved file as untrusted: it SHALL check its shape, type
 - **THEN** it is rebuilt from the saved files
 
 ### Requirement: Delete
-The system SHALL let the user delete one saved conversation or all of them, removing the files from disk. Deleting the conversation that is open SHALL leave the tab as it is, and a later save SHALL save it again as a new entry only if the user keeps talking.
+The system SHALL let the user delete one saved conversation or all of them, removing the files from disk. Deleting the conversation that is open SHALL leave the chat as it is, and a later save SHALL save it again as a new entry only if the user keeps talking.
 
 #### Scenario: Delete one
 - **WHEN** the user deletes a conversation from the list
@@ -150,9 +150,9 @@ The system SHALL let the user delete one saved conversation or all of them, remo
 - **THEN** every saved conversation of this workspace is removed
 
 #### Scenario: Delete the open one
-- **GIVEN** the conversation in the tab is saved
+- **GIVEN** the conversation in the chat is saved
 - **WHEN** the user deletes it from the list
-- **THEN** the tab still shows it, and it is saved again only after the next reply
+- **THEN** the chat still shows it, and it is saved again only after the next reply
 
 ### Requirement: Titles
 The system SHALL title a conversation with its first user message, cut to 60 characters on one line, and SHALL list conversations with the most recently updated first.

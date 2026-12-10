@@ -50,7 +50,7 @@ The system SHALL limit a question to 500 characters, the suggestions to 5 entrie
 - **THEN** the call returns a failed result saying a question is required, and the user is not asked
 
 ### Requirement: Stop ends a waiting question
-The system SHALL end a question that is waiting for an answer when the user stops the turn, starts a new chat, or closes the tab, in the same way as any other pending request.
+The system SHALL end a question that is waiting for an answer when the user stops the turn, starts a new chat, or the chat session ends (for example, the editor window is closed), in the same way as any other pending request.
 
 #### Scenario: Stop while a question waits
 - **GIVEN** a question is waiting for an answer

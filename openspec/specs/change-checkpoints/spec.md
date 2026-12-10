@@ -105,7 +105,7 @@ The system SHALL tell the assistant, with the user's next message, which files w
 - **THEN** the note is not repeated
 
 ### Requirement: Checkpoints are kept in memory and bounded
-The system SHALL keep checkpoints in memory only, for at most the last 10 replies with changes and within a size limit, dropping the oldest first. File text SHALL NOT be written to saved conversations or logs or sent to the chat UI. Checkpoints SHALL be dropped on New chat, on opening a saved conversation, and when the tab closes. The system SHALL say when a reply's changes are too large to undo.
+The system SHALL keep checkpoints in memory only, for at most the last 10 replies with changes and within a size limit, dropping the oldest first. File text SHALL NOT be written to saved conversations or logs or sent to the chat UI. Checkpoints SHALL be dropped on New chat, on opening a saved conversation, and when the chat session ends (for example, the editor window is closed). The system SHALL say when a reply's changes are too large to undo.
 
 #### Scenario: New chat
 - **GIVEN** a reply changed files

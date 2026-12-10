@@ -137,12 +137,12 @@ The system SHALL leave out of the picker files whose names look like secrets, fi
 - **WHEN** the user types a few letters
 - **THEN** the picker shows the best of what it scanned and says that the list may be incomplete
 
-### Requirement: Mentions survive hiding the tab
-The system SHALL keep the mention chips when the tab is hidden and shown again, and SHALL clear them with New chat.
+### Requirement: Mentions survive hiding the chat view
+The system SHALL keep the mention chips when the chat view is hidden and shown again, and SHALL clear them with New chat.
 
 #### Scenario: Switch tabs
 - **GIVEN** a mention chip
-- **WHEN** the user hides the tab and shows it again
+- **WHEN** the user hides the chat view and shows it again
 - **THEN** the chip is still there
 
 #### Scenario: New chat
