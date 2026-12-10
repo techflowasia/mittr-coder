@@ -1,8 +1,8 @@
 # Open VSX preparation and compatibility evidence
 
-## v0.11.7 exact-artifact acceptance — 2026-12-11 (IN PROGRESS; local build; no tag, release or publication)
+## v0.11.7 exact-artifact acceptance — 2026-12-11 (local build; three editors run; no tag, release or publication)
 
-Local functional acceptance of a **locally built** `mittr-coder-0.11.7.vsix`. No v0.11.7 GitHub Release exists yet, so there is no released file to test. The method follows [v0.11.6-acceptance-checklist.md](v0.11.6-acceptance-checklist.md). Nothing was tagged, released, uploaded or published by this work. This section is updated as each editor is run; editors not listed in the table below have **not** been run.
+Local functional acceptance of a **locally built** `mittr-coder-0.11.7.vsix`. No v0.11.7 GitHub Release exists yet, so there is no released file to test. The method follows [v0.11.6-acceptance-checklist.md](v0.11.6-acceptance-checklist.md). Nothing was tagged, released, uploaded or published by this work. Only the editors in the table below were run.
 
 **Artifact under test.** Built from `develop` at `af2d49e` (the merge of PR #160) with `pnpm run build:libs`, `pnpm run build:ui` and `vsce package --no-dependencies`: `mittr-coder-0.11.7.vsix`, 222418 bytes, SHA-256 `c068064403867978a34c3fc5bf80f539689c7e2944f7d7c3b6bb4bae926f6b80`, identity `techflowasia.mittr-coder` 0.11.7, engine `^1.107.0`. An earlier build from the release branch had SHA-256 `cbad8cf8855093be85b4e4c42b4cb582933a2651c26198f3b5f2ea775d6a6513`; every file inside the two packages is identical (`diff -r` of the unpacked contents) and only the zip metadata differs. The file was rehashed before each install. **A VSIX built later for the release can have a different file hash, so this result applies to the contents and not to a hash, and the released file needs its own check against it.** The CLI tarball `mittr-0.11.7.tgz` (SHA-256 `64ecf40b81ce1a8cc2c415c5933b2984184de9d8c0b789b872e6334eaea18fa3`) was built but not exercised by this acceptance.
 
@@ -13,6 +13,10 @@ Local functional acceptance of a **locally built** `mittr-coder-0.11.7.vsix`. No
 | Editor | Build actually run | Attempt | Status |
 |---|---|---|---|
 | VS Code Stable | 1.149.0 / `fd90a6deb021003d28f232fd2199a70348aa3d28` | R3 (R1 and R2 kept below) | PARTIAL: install, sign-in, model reply and the approval-gated write pass; the model catalog and the three 0.11.7 behaviours were not checked |
+| VS Code Insiders | 1.151.0-insider / `8210c003220377e2407ebfb7c1f0850f692cc8d0` (read from the installed `product.json` after the run; see the note below) | attempt 2 (attempt 1 kept below) | PASS on disk and logs; the three 0.11.7 behaviours and the card contents are the maintainer's reports; the model count is only "more than 1" |
+| Antigravity IDE | 2.10.0 / API 1.107.0 / `e712547946e22d9e25f4b8d2c262da5f6862ac8b` (read from the installed `product.json`) | one run | PASS on disk and logs for the approval gate and sign-in; the maintainer's answers on chat auto-open, icon, window return and model count were not recorded (see below) |
+
+**Insiders build note.** The 0.11.6 record lists Insiders `99e24a41…`. The installed application now reports commit `8210c003…` with the same version string `1.151.0-insider`; the application files were modified after that record. The commit above is what the installed product file says now, read after the run, not captured at launch. The editor's agent-host log reports version `1.151.0-insider`.
 
 **VS Code Stable, passing and checked items (all times UTC, 2026-12-10/11 as logged).**
 
@@ -39,12 +43,53 @@ Local functional acceptance of a **locally built** `mittr-coder-0.11.7.vsix`. No
 - *R1.* The maintainer ran the prompt before the assistant was watching the disk. `acceptance.txt` was found already written, last modified at 20:00:24, with 21 bytes and no trailing newline (SHA-256 `41df3bfbf2dc8e66f043aacc4d491e3dd66b22c7a0ab8b69db61ef80f45981eb`, the text `MITTR_V0117_STABLE_R1`). Whether it was absent before the approval or an approval card was shown cannot be established, so R1 is not evidence for or against the approval gate. The prompt was sent twice and did not ask for a trailing newline.
 - *R2.* The watcher saw the file appear at 20:06:01 (21 bytes, the text `MITTR_V0117_STABLE_R2`, SHA-256 `5ba3342c5dae656cd1373c1d1a8baad03ae1a10634d1d535fc759ccf5e5e125b`, no trailing newline although the prompt asked for one) before the maintainer had reported a card, and the `pending-approvals` folder changed in the same second. The conversation has one `write_file` and no "Approved automatically". The maintainer's moment of approving was not recorded, so R2 neither shows nor rules out an approval bypass. **It is recorded as inconclusive, not as a pass and not as a failure.** The approval path itself is identical to 0.11.6 (`git diff v0.11.6..develop` shows no change in `packages/host`, `packages/core` or `packages/server`), and R3, which had a clean sequence, shows the gate working.
 
+**VS Code Insiders 1.151.0-insider, attempt 2 (profile with no restored state; all times UTC, 2026-12-10/11 as logged).**
+
+| Item | Result |
+|---|---|
+| Install (no `--force`), `--list-extensions --show-versions` | `techflowasia.mittr-coder@0.11.7`; VSIX rehashed before install |
+| Activation | `onStartupFinished`, 03:33:33 local |
+| Redirect observed in Mittr's Output | `vscode-insiders://techflowasia.mittr-coder/auth/callback` |
+| Sign-in start → "signed in on prod" | 20:33:40 → 20:33:53 |
+| Model reply to `What is 2+2? Reply with the number only. Do not use tools.` | `4` (one prompt; the model used was not recorded) |
+| R3 request | `write_file`, path `acceptance.txt`, content `MITTR_V0117_INSIDERS_R2`, `before: null`, diff of one added line; workspace empty |
+| R3 sequence (watcher, 50 ms) | 20:34:15.751 pending record present, file absent; stayed so about 113 s; 20:36:08.781 record claimed, file absent; 20:36:08.834 file present, 53 ms later; no pending record left |
+| `acceptance.txt` after one maintainer approval | 23 bytes, no trailing newline, SHA-256 `d96878c3cad91b24d022567b5cd86fc23030a4267aa6558358396e56c557b968` |
+| Conversation record | one `write_file`, result ok ("Created acceptance.txt (1 line)."); no "Approved automatically"; no automatic-approval setting in the profile |
+| Token/code patterns in Mittr Output | 0 for all five; no Mittr error in the host logs read |
+| Other Insiders instances during the run | only another macOS user's (`mittrtest`); the maintainer's own was closed first |
+
+*Reported by the maintainer in chat (not observed by the assistant):* the card showed the path `acceptance.txt` and the content `MITTR_V0117_INSIDERS_R2` correctly; **Reject** had a focus ring while the card was waiting, before anything was pressed; Mittr's chat opened by itself; the Activity Bar icon "showed normally" (the maintainer did not say it was the new logo mark, so that is not recorded as confirmed); the Model menu had "more than 1" entry (no count).
+
+*Attempt 1.* A `write_file` request for `MITTR_V0117_INSIDERS_R1` appeared at 20:22:21 and stayed pending for over 9 minutes with no file written. The window was closed at the maintainer's request without a decision. Its storage was cleared on close before it could be copied, so only the watcher log and Output survive. No result is claimed from it. During the pause a copy of Insiders under the maintainer's own account, with Mittr 0.11.6, started; it was closed before attempt 2.
+
+**Antigravity IDE 2.10.0 (API 1.107.0), one run (times UTC, 2026-12-10/11 as logged).**
+
+| Item | Result |
+|---|---|
+| Install (no `--force`), `--list-extensions --show-versions` | `techflowasia.mittr-coder@0.11.7`; VSIX rehashed before install |
+| Windows | one window in the test profile |
+| Activation | `onStartupFinished`, 03:38:39 local |
+| Redirect observed in Mittr's Output | `antigravity-ide://techflowasia.mittr-coder/auth/callback`; the sign-in landed in the test profile, not in the other account's instance |
+| Sign-in start → "signed in on prod" | 20:38:46 → 20:39:03 |
+| Model reply to the `2+2` prompt | `4` (conversation created 20:39:22) |
+| R3 request | `write_file`, path `acceptance.txt`, content `MITTR_V0117_AG_R2`, `before: null`, diff of one added line; workspace empty |
+| R3 sequence (watcher, 50 ms) | 20:39:33.187 pending record present, file absent; 20:40:27.807 file present and no pending record in the same poll, about 54 s later. **The claimed state was not captured** (the record was claimed and the file written within one 50 ms poll). The record was pending and the file absent until the maintainer's approval. |
+| `acceptance.txt` after one maintainer approval | 17 bytes, no trailing newline, SHA-256 `07784868c137ef39fa1cc953e5bdd3c798ff02ed5237debfcbf253b0c0602af7` |
+| Conversation record | one `write_file`, result ok; no "Approved automatically" |
+| Token/code patterns in Mittr Output | 0 for all five; no Mittr error in the host logs read |
+| Other Antigravity instances during the run | only another macOS user's (`mittrtest`) |
+
+*Reported by the maintainer in chat:* **Reject** had a focus ring while the card waited. *Not recorded:* whether the chat opened by itself, whether the Activity Bar icon is the new logo, whether the window stayed the same after login (disk shows one window), the card's on-screen path and content, and the Model menu count. These were asked for and not answered, so they are **not checked** for Antigravity.
+
 **Newline observation.** As in 0.11.6, the file for the R2 request, which asked for a trailing newline, has none, and the stored tool call carries the content without one. This is recorded as an observation, not a defect.
 
 **Accepted limitations that apply.**
 
 - The artifact is a local build; a released VSIX must be compared with it before this can be cited for that file.
-- The assistant did not see the screen, so rendering, icon and focus are unverified for Stable.
+- The assistant did not see the screen. Rendering, icon and focus are unverified for Stable; for Insiders they rest on the maintainer's chat reports; for Antigravity only the Reject focus ring was reported.
+- The Insiders application commit was read after the run and differs from the one in the 0.11.6 record.
+- The Antigravity watcher did not capture the claimed state.
 - Workspace Trust state was not read independently.
 - The production callback-allowlist policy is not independently confirmed; a successful sign-in does not prove it.
 - No expanded automated-boundary mapping and no exhaustive message, console or hidden-state inspection.
