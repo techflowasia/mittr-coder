@@ -6,7 +6,7 @@ The Activity Bar icon (`media/mittr.svg`) is still the old speech bubble with an
 
 ## What Changes
 
-- `media/mittr.svg` becomes the "mj" mark of the Mittr logo, traced from the supplied logo image (`media/icon-source.jpg`) as one filled, single-color shape.
+- `media/mittr.svg` becomes the "mj" mark of the Mittr logo, drawn from the supplied logo image (`media/icon-source.jpg`) as filled, single-color shapes with smooth arcs.
 - The shape uses `fill="currentColor"`, a 24 by 24 `viewBox` and no hard-coded color, so VS Code still draws it in the theme's icon colors.
 - The speed lines, the dots and the "mittr" wordmark are left out: at 24 pixels they blur into noise. The icon keeps the mark itself.
 - The manifest test that checks the Activity Bar icon accepts a `currentColor` fill as well as a stroke, and checks that the icon is no longer the previous speech-bubble drawing.
