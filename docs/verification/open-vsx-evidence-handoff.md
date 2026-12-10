@@ -2,7 +2,7 @@
 
 ## Receipt update — 2026-12-05
 
-The historical collection checklist below is preserved, not a request to repeat completed actions. Main-account review received the owner-approved sanitized package at `/Users/Shared/mittr-acceptance-a8c64e7-return-20261205T025724Z/`; all 17 manifest entries matched SHA-256 and were readable. The later continuation prompt is outside the manifest. Integrity verification does not independently prove runtime claims. See the [current reviewed acceptance summary](acceptance-summary.md#current-reviewed-status--2026-12-05) and detailed record for evidence mapping and limitations.
+The historical collection checklist below is preserved, not a request to repeat completed actions. Main-account review received the owner-approved sanitized package at `<shared-staging-dir>/mittr-acceptance-a8c64e7-return-20261205T025724Z/`; all 17 manifest entries matched SHA-256 and were readable. The later continuation prompt is outside the manifest. Integrity verification does not independently prove runtime claims. See the [current reviewed acceptance summary](acceptance-summary.md#current-reviewed-status--2026-12-05) and detailed record for evidence mapping and limitations.
 
 - 5.5 is now scoped PASS and checked: pinned Antigravity, isolated account-local profile, exact candidate, actual Mittr model response, explicitly approved harmless file action and scoped host-API inspection.
 - Functional initial sign-in/callback, catalog/model and separate approved actions succeeded for Antigravity, Stable and Insiders, including the later fresh-origin Insiders run. No further runtime retry is needed solely for missing configuration evidence.
@@ -18,15 +18,15 @@ Date: 2026-12-04. Purpose: collect missing evidence for tasks 5.5–5.7, not aut
 
 ## Delivery record
 
-- Backend checklist posted to DevOps with a request to forward to the responsible backend owner: https://github.com/techflowasia/mittr-coder/pull/130#issuecomment-7414153715. Delivery to the PR thread is confirmed; owner acknowledgement and evidence are not.
-- Account-local agent instructions staged at `/Users/Shared/mittr-acceptance-a8c64e7/AGENT-HANDOFF.md` without credentials. This session cannot directly message the other macOS account's agent. Staging is not agent receipt/execution; the owner must ask that chat to read the file. No claim of a dispatched worker or automatic cross-account return is made.
+- Backend checklist posted to DevOps with a request to forward to the responsible backend owner: PR #130 thread (comment link omitted). Delivery to the PR thread is confirmed; owner acknowledgement and evidence are not.
+- Account-local agent instructions staged at `<shared-staging-dir>/mittr-acceptance-a8c64e7/AGENT-HANDOFF.md` without credentials. This session cannot directly message the other macOS account's agent. Staging is not agent receipt/execution; the owner must ask that chat to read the file. No claim of a dispatched worker or automatic cross-account return is made.
 
 ## Shared rules and artifact
 
 - Use CuaDriver only for GUI work; no Orca, authentication bypass, forced extension installation, protocol-handler shims or real callback-code replay.
 - Do not copy normal-account profiles, cookies, credentials, Keychain or MCP configuration. Do not broaden socket/Home permissions to bridge accounts.
 - No publication, version bump, tag, release, registry upload or account/namespace mutation. This handoff does not authorize backend configuration changes, restarts or deployments.
-- Candidate: `/Users/Shared/mittr-acceptance-a8c64e7/mittr-coder-0.11.4-open-vsx-a8c64e7.vsix`.
+- Candidate: `<shared-staging-dir>/mittr-acceptance-a8c64e7/mittr-coder-0.11.4-open-vsx-a8c64e7.vsix`.
 - Identity/version: `techflowasia.mittr-coder` / `0.11.4`; this is not the published artifact with the same version.
 - Source: `a8c64e7c3c08a2634cc98cfff6e3853d04f808fa`.
 - SHA-256: `3fbf4b0d2b66d35fee94aaf22699a8ef41b60398ed6eb5a26e3047c6e49cac78`.
@@ -34,7 +34,7 @@ Date: 2026-12-04. Purpose: collect missing evidence for tasks 5.5–5.7, not aut
 
 ## Handoff A — backend administrator
 
-Existing request: https://github.com/techflowasia/mittr-coder/pull/130#issuecomment-7398025803. Reply there, or provide a sanitized confirmation that can be linked in the acceptance record. If not the responsible owner, identify/forward to the owner; do not guess deployed state.
+Existing request: PR #130 thread (comment link omitted). Reply there, or provide a sanitized confirmation that can be linked in the acceptance record. If not the responsible owner, identify/forward to the owner; do not guess deployed state.
 
 Requested read-only checks for prod (`https://api.mittr.asia`):
 
@@ -62,12 +62,12 @@ Changes performed: none
 
 Do not include the entire `DESKTOP_REDIRECT_URIS` variable, environment files, secrets, tokens, cookies, authorization codes or query-bearing callback URLs. A browser redirect or successful historical login does not replace independent deployed confirmation.
 
-## Handoff B — agent operating inside mittrtest
+## Handoff B — agent operating inside <test-account>
 
 ### B1. Verify the actual control context
 
-- [ ] Read `/Users/Shared/mittr-acceptance-a8c64e7/README.md`.
-- [ ] Confirm the agent's own username, HOME and active console are `mittrtest`, `/Users/mittrtest` and `mittrtest`; record timestamp and a non-sensitive host identifier.
+- [ ] Read `<shared-staging-dir>/mittr-acceptance-a8c64e7/README.md`.
+- [ ] Confirm the agent's own username, HOME and active console are `<test-account>`, `<test-account-home>` and `<test-account>`; record timestamp and a non-sensitive host identifier.
 - [ ] Record preflight output, including candidate checksum and Home create/read/delete checks. If already run and evidence exists, inspect it before repeating.
 - [ ] Confirm the selected CuaDriver endpoint belongs to this account and observe a test-desktop window through that daemon. A running daemon alone is insufficient.
 - [ ] Verify account-local Accessibility/Screen Recording permissions; owner handles missing OS approvals. Do not change security settings or use sudo to bridge accounts.
