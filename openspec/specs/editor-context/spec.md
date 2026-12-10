@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines how the chat tab attaches the user's current editor state, the active file and the selected text, to a message so they can ask about the code they are looking at.
+Defines how the chat attaches the user's current editor state, the active file and the selected text, to a message so they can ask about the code they are looking at.
 
 ## Requirements
 
