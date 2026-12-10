@@ -1,6 +1,28 @@
 # Open VSX preparation and compatibility evidence
 
-## v0.11.7 exact-artifact acceptance — 2026-12-11 (local build; three editors run; no tag, release or publication)
+## v0.11.7 release and Open VSX publication — 2026-12-10/11 (maintainer-authorized)
+
+The maintainer asked for the release package to be compared with the tested VSIX, then for the tag, GitHub Release and Open VSX publication. All times UTC.
+
+**Source and build.** PR #160 merged as `af2d49e4c7f9e4d2a42e91e55b2f4f32a228bb2b` (contained in `origin/develop`); PR #161 (evidence only) merged later as `721b494` and does not change the artifact. Built from a clean detached worktree of `af2d49e` (clean status), macOS arm64, Node v24.21.0, pnpm 12.21.0, `pnpm install --frozen-lockfile`, `pnpm run compile`, `build:libs`, `build:ui`, `pnpm --filter @mittr/cli run package`, `vsce package --no-dependencies`. Remote CI was not run. Node 22 was not installed, so the CLI smoke ran on Node 24 only.
+
+| Asset | Bytes | SHA-256 |
+|---|---:|---|
+| `mittr-coder-0.11.7.vsix` (release) | 222418 | `ef978ff0016f42219c2b363a45a56720fa80f128268b0250a7b10c2f3eed666c` |
+| `mittr-coder-0.11.7.vsix` (tested build) | 222418 | `c068064403867978a34c3fc5bf80f539689c7e2944f7d7c3b6bb4bae926f6b80` |
+| `mittr-0.11.7.tgz` (CLI) | 248543 | `64ecf40b81ce1a8cc2c415c5933b2984184de9d8c0b789b872e6334eaea18fa3` |
+
+**Comparison with the tested VSIX.** The two VSIX files have different hashes but the same size, and `diff -r` of their unpacked contents is empty (11 files, identical). Only zip metadata differs. The acceptance result therefore applies to the contents; it is not a test of the released file's hash. The CLI tarball hash equals the one built earlier from the release branch.
+
+**Package inspection.** publisher `techflowasia`, name `mittr-coder`, version 0.11.7, engine `^1.107.0`, MIT, icon `media/icon.png`, repository `https://github.com/techflowasia/mittr-coder.git`, main `./dist/extension.js`; no `node_modules`; no `OVSX_PAT`, `VSCE_PAT` or `open-vsx` reference in `dist/extension.js`. CLI tarball: `mittr` 0.11.7, `private: true`, license `UNLICENSED` (unchanged), no dependencies or scripts; `bin/`, `web/`, `README.md`, `package.json`. CLI smoke passed on Node 24.21.0 and the extracted tarball printed `mittr 0.11.7`.
+
+**Tag and GitHub Release.** Before creating them, remote `refs/tags/v0.11.7` was absent and `gh release view v0.11.7` returned "release not found". Annotated tag `v0.11.7` (`git cat-file -t` = `tag`) peels to `af2d49e4c7f9e4d2a42e91e55b2f4f32a228bb2b`; only that tag was pushed. Release [`v0.11.7`](https://github.com/techflowasia/mittr-coder/releases/tag/v0.11.7), not draft, not prerelease, created with `--verify-tag` and no `--clobber`, with both assets. GitHub digests equal the hashes above; both assets re-downloaded into a second directory were byte-identical (`cmp`) to staging; the public VSIX URL returned HTTP 200. The release notes state the source commit, the hashes, that the tested file differs only in zip metadata, that screen-dependent checks were partly not checked, and that remote CI was not run.
+
+**Open VSX.** Preflight: `GET /api/techflowasia/mittr-coder/0.11.7` returned 404 "Extension not found". The maintainer entered the token on a private card; it was injected into one command's environment only, and the assistant never saw it. An earlier attempt at this step was declined at the card and did nothing. The command was `pnpm --filter mittr-coder exec ovsx publish <staged release VSIX> --registryUrl https://open-vsx.org` (ovsx 1.4.0, no rebuild), exit 0, output "Published techflowasia.mittr-coder v0.11.7". Registry metadata: version 0.11.7, timestamp 2026-12-10T20:51:42Z, `preRelease: false`, `deprecated: false`, namespace `verified: true`, engine `^1.107.0`. The registry file was downloaded and has SHA-256 `ef978ff0…666c`, byte-identical (`cmp`) to the release VSIX. The listing's `latest` is 0.11.7. **Propagation:** the exact-version endpoint kept returning 404 for about one to two minutes after the upload (checked six times at 10 s intervals), while the `latest` endpoint already listed 0.11.7; then it returned 200. The delay was observed, not explained.
+
+**Not done.** Installing 0.11.7 from Open VSX through an editor's Extensions view was not tested. No Marketplace publication. No remote CI. The CLI was not exercised against a real model.
+
+## v0.11.7 exact-artifact acceptance — 2026-12-11 (local build; three editors run)
 
 Local functional acceptance of a **locally built** `mittr-coder-0.11.7.vsix`. No v0.11.7 GitHub Release exists yet, so there is no released file to test. The method follows [v0.11.6-acceptance-checklist.md](v0.11.6-acceptance-checklist.md). Nothing was tagged, released, uploaded or published by this work. Only the editors in the table below were run.
 
