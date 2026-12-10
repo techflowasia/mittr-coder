@@ -25,8 +25,23 @@ Both files are staged outside the repository in `v0.11.6-artifacts/` of the assi
 
 **Local checks on the merge commit's parent branch before merge.** Full `pnpm test` passed with exit 0 (protocol 137, core 520, host 834, server 51, cli 205, extension 67, webview-ui 318, distribution 6), plus compile, types, lint (0 errors, one existing warning), `openspec validate --strict --all` 30/30 and `git diff --check`. These are local results, not GitHub checks; remote CI was not run.
 
+### Tag and GitHub Release — 2026-12-10T00:51Z (maintainer-authorized)
+
+The maintainer authorized creating the tag and the Release. Before creating them, remote `refs/tags/v0.11.6` was absent, `gh release view v0.11.6` returned "release not found", `2cf785b…` was contained in `origin/develop`, and the staged files still matched the hashes above.
+
+| Item | Result |
+|---|---|
+| Tag | annotated (`git cat-file -t` = `tag`; GitHub ref type `tag`), tag object `2c9af44ddd9aba5021d82adf83ff152bf0cbb923`, peels to `2cf785b3405146d42550086ecfb6777684189b7c`, the PR #139 merge commit and the artifact source commit. Only that tag was pushed. |
+| Release | [`v0.11.6`](https://github.com/techflowasia/mittr-coder/releases/tag/v0.11.6), "Mittr Coder v0.11.6", published 2026-12-10T00:51:57Z, not draft, not prerelease. Created with `--verify-tag`, no `--clobber`. |
+| Assets | `mittr-coder-0.11.6.vsix` (221377 bytes) and `mittr-0.11.6.tgz` (248486 bytes), the staged files unchanged |
+| GitHub digests | `sha256:1262206d…b3a7` (VSIX) and `sha256:67839e1e…fc9b` (CLI), equal to the staged hashes |
+| Re-download | both assets downloaded into a second directory; sizes and SHA-256 equal the staging files, byte-identical (`cmp`) |
+| Public access | the VSIX download URL returned HTTP 200 without authentication |
+
+Release notes state the source commit, both hashes, that remote CI was not run, that exact-artifact acceptance has not been run on this VSIX, and that the Release is not a registry publication. Limitation: the release record's `targetCommitish` is the branch name `develop`, not a commit; the tag, not that field, is the commit binding. The tag message states remote CI NOT RUN and acceptance NOT YET RUN.
+
 **Not done / still required.**
-- No annotated tag and no GitHub Release exist for `v0.11.6`; each needs explicit authorization. Release assets must be these staged files unchanged. If they are lost or rebuilt, compare hashes before use.
+- Nothing was published to Open VSX or Marketplace.
 - Exact-artifact acceptance on this VSIX has not been run: Antigravity installation, activation, chat, approved harmless action and initial sign-in, plus VS Code Stable and Insiders regressions (task 7.5 and `docs/releasing.md`). It requires the maintainer's test environment.
 - Open VSX publication, registry verification and clean-profile installation remain for tasks 7.7–7.11, which still refer to 0.11.5 and need to be reconciled with this decision.
 
