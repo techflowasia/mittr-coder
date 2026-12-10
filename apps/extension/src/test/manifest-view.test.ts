@@ -30,7 +30,8 @@ suite('Sidebar view in the manifest', () => {
 	test('the Activity Bar icon is one SVG that takes the theme color and holds no script', () => {
 		const svg = fs.readFileSync(path.join(extension().extensionPath, 'media', 'mittr.svg'), 'utf8');
 		assert.match(svg, /^<svg [^>]*viewBox="0 0 24 24"/);
-		assert.match(svg, /stroke="currentColor"/);
+		assert.match(svg, /(?:fill|stroke)="currentColor"/);
+		assert.ok(!svg.includes('M4 3.5h16'), 'not the previous speech-bubble drawing');
 		assert.ok(!/<script|onload|onclick|href=|<image|<style/i.test(svg), 'no script, handler, link, image or style');
 		const colors = [...svg.matchAll(/\b(?:fill|stroke)="([^"]*)"/g)].map((m) => m[1]);
 		assert.ok(colors.length > 0 && colors.every((c) => c === 'currentColor' || c === 'none'), `only currentColor or none, got ${colors}`);
