@@ -31,6 +31,8 @@ export function App({ host }: { host: HostApi }) {
 	const [state, dispatch] = useReducer(reduce, undefined);
 	const [mentionResults, setMentionResults] = useState<MentionResults | undefined>(undefined);
 	const [skillResults, setSkillResults] = useState<SkillResults | undefined>(undefined);
+	// Grows each time the editor reveals the chat, so a waiting approval can take focus back to Reject.
+	const [focusRequest, setFocusRequest] = useState(0);
 
 	useEffect(() => {
 		const onMessage = (e: MessageEvent) => {
@@ -40,6 +42,9 @@ export function App({ host }: { host: HostApi }) {
 				}
 				if (e.data.type === 'skill_results') {
 					setSkillResults({ id: e.data.id, skills: e.data.skills, ...(typeof e.data.reason === 'string' ? { reason: e.data.reason } : {}) });
+				}
+				if (e.data.type === 'focus_chat') {
+					setFocusRequest((n) => n + 1);
 				}
 				dispatch(e.data);
 			}
@@ -90,6 +95,7 @@ export function App({ host }: { host: HostApi }) {
 				items={state.transcript}
 				running={state.running}
 				pending={state.pending}
+				focusRequest={focusRequest}
 				onApprove={(id) => host.post({ type: 'approval_response', id, decision: 'approve' })}
 				onReject={(id) => host.post({ type: 'approval_response', id, decision: 'reject' })}
 				onAnswer={(id, answer) => host.post(answer === undefined ? { type: 'question_response', id } : { type: 'question_response', id, answer })}

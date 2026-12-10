@@ -15,12 +15,14 @@ export interface MessageListProps {
 	running: boolean;
 	/** The request the assistant is waiting on, shown as a card after everything else. */
 	pending?: PendingRequest;
+	/** Grows each time the editor reveals the chat; passed to the pending card. */
+	focusRequest?: number;
 	onApprove?: (id: string) => void;
 	onReject?: (id: string) => void;
 	onAnswer?: (id: string, answer?: string) => void;
 }
 
-export function MessageList({ items, running, pending, onApprove, onReject, onAnswer }: MessageListProps) {
+export function MessageList({ items, running, pending, focusRequest, onApprove, onReject, onAnswer }: MessageListProps) {
 	const ref = useRef<HTMLDivElement>(null);
 	useEffect(() => {
 		const el = ref.current;
@@ -80,6 +82,7 @@ export function MessageList({ items, running, pending, onApprove, onReject, onAn
 				<PendingCard
 					key={pending.id}
 					pending={pending}
+					focusRequest={focusRequest}
 					onApprove={(id) => onApprove?.(id)}
 					onReject={(id) => onReject?.(id)}
 					onAnswer={(id, answer) => onAnswer?.(id, answer)}

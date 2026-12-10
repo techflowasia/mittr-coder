@@ -16,6 +16,8 @@ export interface PendingCardProps {
 	onReject: (id: string) => void;
 	/** `answer` is undefined when the user declines to answer. */
 	onAnswer: (id: string, answer?: string) => void;
+	/** Grows each time the editor reveals the chat; an approval takes it as a cue to focus Reject again. */
+	focusRequest?: number;
 }
 
 const MARK: Record<DiffLine['kind'], string> = { context: ' ', add: '+', remove: '-', gap: '\u22EF' };
@@ -70,7 +72,7 @@ export function PendingCard(props: PendingCardProps) {
 	return props.pending.kind === 'approval' ? <ApprovalCard {...props} pending={props.pending} /> : <QuestionCard {...props} pending={props.pending} />;
 }
 
-function ApprovalCard({ pending, onApprove, onReject }: PendingCardProps & { pending: Extract<PendingRequest, { kind: 'approval' }> }) {
+function ApprovalCard({ pending, onApprove, onReject, focusRequest }: PendingCardProps & { pending: Extract<PendingRequest, { kind: 'approval' }> }) {
 	const rejectRef = useRef<HTMLButtonElement>(null);
 	const [sent, setSent] = useState(false);
 	useEffect(() => {
@@ -79,7 +81,8 @@ function ApprovalCard({ pending, onApprove, onReject }: PendingCardProps & { pen
 		// The editor may focus the iframe after its initial snapshot has mounted.
 		window.addEventListener('focus', focusReject);
 		return () => window.removeEventListener('focus', focusReject);
-	}, [pending.id]);
+		// focusRequest grows when the editor reveals the chat: run again so Reject takes focus back.
+	}, [pending.id, focusRequest]);
 	const destination = destinationText(pending.destination);
 	const changing = pending.change !== undefined;
 	const command = pending.command;

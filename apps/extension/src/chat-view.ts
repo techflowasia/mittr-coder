@@ -37,6 +37,10 @@ export interface ChatViewState {
 	controllersCreated(): number;
 	/** Whether VS Code has asked for the view's page at least once. */
 	resolved(): boolean;
+	/** The attached page has run its JavaScript and announced `ready`. */
+	ready(): boolean;
+	/** The attached view is shown now. */
+	visible(): boolean;
 }
 
 /**
@@ -53,6 +57,7 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
 	private waitingCount = 0;
 	private created = 0;
 	private wasResolved = false;
+	private pageReady = false;
 	private sessionIdentity: string | null | undefined;
 	private sessionChangeGeneration = 0;
 
@@ -82,11 +87,13 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
 		await this.ensureController().handle({ type: 'sign_in' });
 	}
 
-	/** Only a recovered pending proposal forces a startup reveal; no model turn is resumed. */
+	/**
+	 * Makes the controller and waits for it to finish restoring an interrupted approval, so the first state the page
+	 * receives already holds it. It does not reveal the chat: the reveal on every activation covers that. No model turn
+	 * is resumed and no tool runs.
+	 */
 	async restorePendingApproval(): Promise<void> {
-		if (await this.ensureController().hasRecoveredApproval()) {
-			await this.focus();
-		}
+		await this.ensureController().hasRecoveredApproval();
 	}
 
 	async signOut(): Promise<void> {
@@ -125,12 +132,17 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
 	}
 
 	state(): ChatViewState {
-		return { controllersCreated: () => this.created, resolved: () => this.wasResolved };
+		return { controllersCreated: () => this.created, resolved: () => this.wasResolved, ready: () => this.pageReady, visible: () => this.view?.visible === true };
 	}
 
-	/** Opens the Mittr Code container and puts the focus in the chat. */
+	/** Reveals the existing view where the editor keeps it, and puts the focus in the chat. */
 	async focus(): Promise<void> {
 		await vscode.commands.executeCommand(`${VIEW_ID}.focus`);
+		// A page that loads later focuses its pending card when its first snapshot arrives. A page that is already
+		// loaded (the view is retained while hidden) needs this UI-only cue once the editor has focused it.
+		if (this.pageReady) {
+			this.port.post({ type: 'focus_chat' });
+		}
 	}
 
 	/** Re-reads state (key status, settings) for the chat, if it exists. */
@@ -140,6 +152,7 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
 
 	resolveWebviewView(view: vscode.WebviewView): void {
 		this.wasResolved = true;
+		this.pageReady = false;
 		const webviewRoot = vscode.Uri.joinPath(this.context.extensionUri, 'dist', 'webview');
 		const webview = view.webview;
 		webview.options = { enableScripts: true, localResourceRoots: [webviewRoot] };
@@ -154,7 +167,13 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
 		this.port.attach(target);
 		view.badge = waitingBadge(this.waitingCount);
 		const listeners = [
-			webview.onDidReceiveMessage((raw: unknown) => void controller.handle(raw)),
+			webview.onDidReceiveMessage((raw: unknown) => {
+				// Only the attached view counts: a late message from a replaced page must not mark the new one ready.
+				if (typeof raw === 'object' && raw !== null && (raw as { type?: unknown }).type === 'ready' && this.view === view) {
+					this.pageReady = true;
+				}
+				void controller.handle(raw);
+			}),
 			view.onDidChangeVisibility(() => {
 				if (view.visible) {
 					this.scheduleRefresh();
@@ -164,6 +183,7 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
 				this.port.detach(target);
 				if (this.view === view) {
 					this.view = undefined;
+					this.pageReady = false;
 				}
 				listeners.forEach((l) => l.dispose());
 			}),

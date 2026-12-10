@@ -12,6 +12,28 @@ function setup(props: Partial<Parameters<typeof Composer>[0]> = {}) {
 }
 
 describe('Composer', () => {
+	it('starts ready to type without sending a prompt', () => {
+		const { box, onSend } = setup();
+		expect(box).toHaveFocus();
+		expect(onSend).not.toHaveBeenCalled();
+	});
+
+	it('does not focus the disabled composer while approval is pending', () => {
+		const { box } = setup({ waiting: true });
+		expect(box).not.toHaveFocus();
+	});
+
+	it('does not take focus when the pending request ends', () => {
+		const props = { running: false, initialDraft: '', onDraft: vi.fn(), onSend: vi.fn(), onStop: vi.fn() };
+		const { rerender } = render(<Composer {...props} waiting />);
+		const other = document.createElement('button');
+		document.body.append(other);
+		other.focus();
+		rerender(<Composer {...props} waiting={false} />);
+		expect(other).toHaveFocus();
+		other.remove();
+	});
+
 	it('sends with Enter and clears the box', async () => {
 		const { onSend, box } = setup();
 		await userEvent.type(box, 'Hi{Enter}');

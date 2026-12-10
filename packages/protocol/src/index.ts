@@ -464,6 +464,8 @@ export type WebviewToHost =
 
 /** Host → UI. */
 export type HostToWebview =
+	/** Editor reveal only: restore safe approval focus, without changing conversation state or running actions. */
+	| { type: 'focus_chat' }
 	| { type: 'snapshot'; state: PanelState }
 	| { type: 'event'; event: AgentEvent }
 	| { type: 'state'; state: PanelState }

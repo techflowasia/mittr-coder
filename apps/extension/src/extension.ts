@@ -10,6 +10,7 @@ import {
 import { KeyStore, MITTR_SESSION_SECRET, runClearKeyFlow, runSetKeyFlow } from '@mittr/host';
 import { SIGN_IN_COMMAND, SIGN_OUT_COMMAND, createMittrWiring, parseAuthCallback } from './mittr-auth';
 import { keyPrompt, onSecretChanged, secretsAdapter } from './vscode-adapters';
+import { startChat } from './chat-startup';
 
 export const HELLO_WORLD_COMMAND = 'mittr-coder.hello';
 export { CLEAR_API_KEY_COMMAND, OPEN_CHAT_COMMAND, SET_API_KEY_COMMAND, SIGN_IN_COMMAND, SIGN_OUT_COMMAND };
@@ -64,8 +65,11 @@ export function activate(context: vscode.ExtensionContext): ExtensionApi {
 			chat.refresh();
 		})
 	);
-	void chat.restorePendingApproval().catch(() => {
-		void vscode.window.showWarningMessage('Could not restore interrupted file approvals. No recovered tool was executed.');
+	void startChat({
+		restore: () => chat.restorePendingApproval(),
+		open: () => chat.focus(),
+		warn: (message) => void vscode.window.showWarningMessage(message),
+		log: (message, error) => console.error(message, error),
 	});
 	return { chatView: chat.state() };
 }

@@ -127,6 +127,13 @@ export function Composer({ modePicker, running, waiting = false, initialDraft, o
 	}, [mentionResults, skillResults]);
 
 	useEffect(() => {
+		// Focus only on mount, never after an approval or question changes state: Reject keeps its focus.
+		if (!box.current?.disabled) {
+			box.current?.focus();
+		}
+	}, []);
+
+	useEffect(() => {
 		if (nextCaret.current !== undefined && box.current) {
 			box.current.setSelectionRange(nextCaret.current, nextCaret.current);
 			nextCaret.current = undefined;
