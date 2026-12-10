@@ -52,12 +52,12 @@ The release tag resolves to the recorded source commit. Limitation carried from 
 
 The release VSIX was not rebuilt and its source commit, embedded version and SHA-256 all equal the artifact that passed the 2026-12-05 run `20261205T090235Z` (see the section below). Under task 7.5 the 5.5–5.7 retest is therefore not required for this asset. Nothing was retested on 2026-12-08. If the asset, tag or hash ever differs, the retest requirement applies again. The accepted limitations in the existing record (independent backend policy confirmation, expanded security audits, provider identity, formal Insiders target disposition, Node 22/other-platform CLI smoke, remote CI NOT RUN) are unchanged and are not resolved by this record.
 
-### 7.6 Persisted acceptance record for the exact artifact — PERSISTED; REVIEW PENDING
+### 7.6 Persisted acceptance record for the exact artifact — PERSISTED; MAINTAINER-REVIEWED (not a publication gate)
 
 The passing local acceptance record for this exact artifact (identity, hash, source commit, three actual editor builds, results and limitations) is the "Latest evidence review — 2026-12-05" section below and [release-v0.11.5.md](release-v0.11.5.md). This section adds the release and tag links, the release asset's own hash verification and the candidate relationship:
 - Candidate relationship: `v0.11.5` release VSIX equals the tested merged-source package `a70fd5c1…`; the earlier v0.11.4 candidate (`3fbf4b0d…`, source `a8c64e7c…`) is a separate, superseded artifact and certifies nothing for v0.11.5.
 - This documentation commit does not change the artifact's recorded source commit (`4eda3157…`).
-- Review of this record before publication is still required through the repository PR process and is not claimed here.
+- Review disposition (2026-12-10): the maintainer declared in the session that they reviewed this record. That is a personal declaration, not an independent review: the record was merged in PR #135 by the same account with no submitted GitHub reviews and no CI checks. The Open VSX publication (2026-12-10T00:15Z) happened before this review, so the "review before publication" ordering of task 7.6 was not met; 7.6 is ticked as "persisted and maintainer-reviewed", not as a publication gate.
 
 ### Remaining before any publication
 
