@@ -1,5 +1,35 @@
 # Open VSX preparation and compatibility evidence
 
+## v0.11.6 merged-source packaging — 2026-12-10 (candidate; no tag, release or publication)
+
+v0.11.6 is a new patch release. The VSIX published to Open VSX as 0.11.5 does not match the verified GitHub Release asset (see the registry observation below), and Open VSX does not allow replacing a version, so the corrected documentation ships as a new version. This section records the candidate packages. It is not a GitHub Release, registry publication or acceptance result.
+
+**Source.** Release PR #139 merged into `develop` at `2cf785b3405146d42550086ecfb6777684189b7c`. Packaged from a clean detached worktree of exactly that commit (`git status` empty before and after packaging; worktree removed afterwards). Platform Darwin arm64, Node v24.21.0, pnpm 12.21.0 (the committed `packageManager`), `pnpm install --frozen-lockfile`.
+
+**Commands.** `pnpm run compile`, `pnpm run build:libs`, `pnpm run build:ui`, `pnpm --filter @mittr/cli run package`, `pnpm --filter mittr-coder run package`, then `vsce package --no-dependencies` in `apps/extension`. Nothing was uploaded, tagged or published.
+
+| Asset | Bytes | SHA-256 |
+|---|---:|---|
+| `mittr-coder-0.11.6.vsix` | 221377 | `1262206dce2a1c7441f468606f9106d59ebbdf50cb443a3d48ebdb9c8ea2b3a7` |
+| `mittr-0.11.6.tgz` (CLI) | 248486 | `67839e1e52e57d034cb90f6d5a18f7f6afb64e0d164629744ed7e179776cfc9b` |
+
+Both files are staged outside the repository in `v0.11.6-artifacts/` of the assistant's temporary directory. A temporary path is not a durable backup; the files can be rebuilt from the commit above, but a rebuild is a different candidate unless its hash is identical.
+
+**VSIX inspection.** Identity `techflowasia.mittr-coder`, version `0.11.6`, engine `^1.107.0`, license MIT (`LICENSE.txt`, Techflow), repository `https://github.com/techflowasia/mittr-coder.git`, main `./dist/extension.js`. 11 files: manifest and content types, `LICENSE.txt`, `changelog.md`, `readme.md`, `package.json`, `media/icon.png`, `media/mittr.svg`, `dist/extension.js` (202172 bytes), `dist/webview/index.js` and `index.css`. No `node_modules`. `dist/extension.js` has no `OVSX_PAT`, `VSCE_PAT` or `open-vsx` reference. The embedded `readme.md` and the `0.11.6` changelog section carry the corrected acceptance wording; no "BLOCKED" text appears in the `0.11.6` section. Older sections of the changelog still quote historical wording, which is intentional.
+
+**CLI tarball inspection.** `mittr` `0.11.6`, `private: true`, license `UNLICENSED` (unchanged, the previously acknowledged CLI metadata), no runtime dependencies or install scripts; contents `bin/`, `web/`, `README.md`, `package.json`.
+
+**Comparison with the v0.11.5 release VSIX (`a70fd5c1…`).** Byte-identical: `dist/webview/index.js`, `dist/webview/index.css`, `media/icon.png`, `media/mittr.svg`, `LICENSE.txt`. The embedded `package.json` differs only in `version`. `dist/extension.js` differs, as expected, because of the one shipped source change since the `v0.11.5` tag: `packages/host/src/approval-recovery.ts` (approval recovery now uses core's `EDIT_FILE_MAX_BYTES` and `WRITE_FILE_MAX_CHARS`; PR #134). Other changes since `v0.11.5` are tests and documentation. Therefore the exact-artifact acceptance of 0.11.5 does not transfer.
+
+**CLI smoke.** `pnpm --filter @mittr/cli run smoke` passed on Node 22.23.1 and Node 24.21.0; the staged tarball's `bin/mittr.js --version` printed `mittr 0.11.6` on both. Other platforms and runtimes were not run.
+
+**Local checks on the merge commit's parent branch before merge.** Full `pnpm test` passed with exit 0 (protocol 137, core 520, host 834, server 51, cli 205, extension 67, webview-ui 318, distribution 6), plus compile, types, lint (0 errors, one existing warning), `openspec validate --strict --all` 30/30 and `git diff --check`. These are local results, not GitHub checks; remote CI was not run.
+
+**Not done / still required.**
+- No annotated tag and no GitHub Release exist for `v0.11.6`; each needs explicit authorization. Release assets must be these staged files unchanged. If they are lost or rebuilt, compare hashes before use.
+- Exact-artifact acceptance on this VSIX has not been run: Antigravity installation, activation, chat, approved harmless action and initial sign-in, plus VS Code Stable and Insiders regressions (task 7.5 and `docs/releasing.md`). It requires the maintainer's test environment.
+- Open VSX publication, registry verification and clean-profile installation remain for tasks 7.7–7.11, which still refer to 0.11.5 and need to be reconciled with this decision.
+
 ## GitHub Release v0.11.5 artifact verification — 2026-12-08 (tasks 7.2–7.6; no publication)
 
 Read-only verification of the published GitHub Release and its VSIX, performed on 2026-12-08 from `develop` at `3623eb2`. Nothing was uploaded, tagged, released, repackaged or modified; no Open VSX token or credential was used or requested. This record verifies the release artifact's identity and its link to the earlier acceptance record. It is not Open VSX publication, registry-install proof, or authorization to publish. Tasks 7.1 and 7.7–7.11 remain pending.
