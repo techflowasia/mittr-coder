@@ -1,12 +1,9 @@
 # Desktop sign-in and model API (as used by MittrCraft)
 
-How MittrCraft signs a person in with Microsoft (Entra ID / AD) and calls models
-through Mittr, written so another desktop client — for example a VS Code
-extension — can use the same API.
-
-Sources: `mittr-craft/packages/mittr-server/src/mittr/{broker,sign-in,auth-routes,session,catalog-routes,shim-routes}.js`
-and `apps/api/src/desktop/*`, `apps/api/src/openai/openai.controller.ts`,
-`apps/api/src/auth/auth.guard.ts` in this repository.
+How MittrCraft signs a person in with their Mittr account (Microsoft sign-in)
+and calls models through Mittr, written so another desktop client — for example
+a VS Code extension — can use the same API. It describes the client-facing
+contract only; server deployment and configuration are not covered here.
 
 ## Base URL
 
@@ -17,7 +14,7 @@ and `apps/api/src/desktop/*`, `apps/api/src/openai/openai.controller.ts`,
 | local | `http://localhost:3000` |
 
 Everything below is relative to that origin. Note: the desktop auth routes
-have **no** `/api` prefix (`/api/auth/*` belongs to better-auth).
+have **no** `/api` prefix.
 
 ## 1. Sign-in (OAuth-style authorization code + PKCE)
 
@@ -104,9 +101,8 @@ flight per account**. A network error is not a sign-out; only a `401` is.
 
 ## 2. Calling Mittr
 
-Every call sends `Authorization: Bearer <accessToken>`. The API guard accepts a
-desktop token only on routes marked `@AllowDesktopSession()` — the `/v1/*`
-gateway and the `/desktop/*` routes.
+Every call sends `Authorization: Bearer <accessToken>`. A desktop token is
+accepted only on the `/v1/*` gateway and the `/desktop/*` routes.
 
 ### 2.1 `GET /desktop/catalog` — which models this person may use
 
@@ -169,10 +165,8 @@ Honour `retry-after`, `retry-after-ms`, `x-should-retry` response headers; log
 
 ## 3. Who can use it
 
-- Must be a Mittr account (same Microsoft AD login as the web app) that is active.
-- Models come from the platform keys issued for the desktop
-  (`DesktopAccessService.platformModels`), filtered per person by
-  `provider_model` eligibility. A VS Code client sees exactly what MittrCraft
+- Must be an active Mittr account (the same Microsoft sign-in as the web app).
+- Models are filtered per person. A VS Code client sees exactly what MittrCraft
   sees for the same person, and shares the same weekly quota.
 
 ## 4. Sketch for a VS Code extension
@@ -225,22 +219,13 @@ Pitfalls specific to VS Code:
   Each distinct scheme is a distinct `redirect_uri` that must be allowlisted.
 - Never send the token to a webview; keep calls in the extension host.
 
-## 5. Server change required before a new client works
+## 5. The return address must be registered
 
-`/auth/desktop/start` refuses any `redirect_uri` not in the allowlist
-(`400 desktop_redirect_not_allowed`). The allowlist is the env var
-`DESKTOP_REDIRECT_URIS` (comma-separated, exact match), read in
-`apps/api/src/desktop/desktop.module.ts`.
-
-**Setting it is believed to replace the defaults** (taken from the Mittr team's
-docs, not checked against the server code; confirm with the Mittr team before
-setting it). If it does, the value must keep the existing MittrCraft and editor
-entries (such as VS Code) whenever adding new editor schemes like
-`antigravity://techflowasia.mittr-coder/auth/callback`, or existing clients break:
-
-```
-DESKTOP_REDIRECT_URIS=mittrcraft://auth/callback,mittrcraft-dev://auth/callback,vscode://<publisher>.<extension-name>/auth/callback,antigravity://<publisher>.<extension-name>/auth/callback
-```
-
-Set it per environment (Infisical dev first, prod after the extension is proven
-on dev), then restart the API.
+`/auth/desktop/start` refuses any `redirect_uri` the Mittr team has not
+registered, with `400 desktop_redirect_not_allowed`. The match is exact, so each
+editor scheme is a separate entry. Ask the Mittr team to register the exact
+`redirect_uri` your client sends (the extension logs it to **Output → Mittr
+Code** when sign-in starts) and confirm the deployed result before relying on
+it. How the Mittr team stores and changes that list is theirs to document; see
+[docs/architecture.md](architecture.md#10-request-for-the-mittr-team-sign-in-from-the-editor)
+for what this extension needs.
