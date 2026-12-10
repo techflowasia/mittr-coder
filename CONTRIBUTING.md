@@ -49,6 +49,7 @@ Releases are prepared and published by maintainers by hand. The procedure is in 
 
 - Never commit `.env`, API keys, tokens, or key files. Keys come from the environment or VS Code secret storage.
 - Do not put home-directory paths, account names, or email addresses in docs, tests, or logs.
+- Before opening a pull request you can scan your changes with `gitleaks git -c .gitleaks.toml .` if you have gitleaks installed. It is not part of CI.
 - Test values that look like secrets must be obviously fake. If gitleaks flags a made-up test value, do not weaken the config broadly; ask a maintainer before adding a path to `.gitleaks.toml`.
 - Report vulnerabilities as described in [SECURITY.md](SECURITY.md), not in a public issue.
 

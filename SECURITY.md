@@ -23,4 +23,4 @@ Examples that count: the extension or CLI exposing an API key or sign-in token, 
 
 - API keys come from the environment (CLI) or VS Code secret storage (extension). They are not read from the repository.
 - Never commit `.env` files, tokens, or keys. If you committed one by mistake, revoke it first, then tell a maintainer.
-- Repository history is scanned with [gitleaks](https://github.com/gitleaks/gitleaks); see `.gitleaks.toml`.
+- Maintainers check for committed secrets by running [gitleaks](https://github.com/gitleaks/gitleaks) by hand with the repository's `.gitleaks.toml` (`gitleaks git -c .gitleaks.toml .`). It is not run automatically, and GitHub secret scanning and push protection are not enabled on this repository at the time of writing, so do not assume a leaked secret will be caught for you.
