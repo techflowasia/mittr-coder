@@ -1,0 +1,22 @@
+# Gitleaks configuration. Run: gitleaks git . (history) or gitleaks dir . (files)
+#
+# The default rules stay on. The allowlist below covers only the `generic-api-key`
+# rule, and only in the test files listed, where the values are made-up sentinels
+# that the tests use to prove a secret is never echoed or stored. None is a real
+# credential. A match in any other file, or for any other rule, is still reported.
+title = "Mittr Coder gitleaks config"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Made-up test sentinels (not real credentials)"
+targetRules = ["generic-api-key"]
+paths = [
+  '''apps/webview-ui/src/web/web-host\.test\.ts''',
+  '''packages/server/src/test/rig\.ts''',
+  '''packages/cli/src/test/e2e\.test\.ts''',
+  '''packages/host/src/test/controller-approval\.test\.ts''',
+  # Same test before it moved to packages/host; matters when scanning history.
+  '''apps/extension/src/test/controller-approval\.test\.ts''',
+]

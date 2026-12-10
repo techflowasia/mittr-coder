@@ -84,7 +84,7 @@ pnpm run compile   # build libs and the webview UI, then type check, lint and bu
 pnpm test          # build libs and the web page, then run all tests (the host logic runs under plain mocha; only the VS Code adapters need a VS Code instance)
 ```
 
-Press `F5` (`Fn+F5` on macOS) to launch an Extension Development Host.
+Press `F5` (`Fn+F5` on macOS) to launch an Extension Development Host. See [CONTRIBUTING.md](CONTRIBUTING.md) for branches and checks, and [SECURITY.md](SECURITY.md) to report a vulnerability.
 
 Build the installable package:
 
