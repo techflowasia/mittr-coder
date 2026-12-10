@@ -1,5 +1,96 @@
 # Open VSX preparation and compatibility evidence
 
+## GitHub Release v0.11.5 artifact verification — 2026-12-08 (tasks 7.2–7.6; no publication)
+
+Read-only verification of the published GitHub Release and its VSIX, performed on 2026-12-08 from `develop` at `3623eb2`. Nothing was uploaded, tagged, released, repackaged or modified; no Open VSX token or credential was used or requested. This record verifies the release artifact's identity and its link to the earlier acceptance record. It is not Open VSX publication, registry-install proof, or authorization to publish. Tasks 7.1 and 7.7–7.11 remain pending.
+
+### 7.2 Release, tag and version agreement — PASS
+
+| Check | Result |
+|---|---|
+| Release | [`v0.11.5`](https://github.com/techflowasia/mittr-coder/releases/tag/v0.11.5), "Mittr Coder v0.11.5", published 2026-12-05T11:16:17Z, not draft, not prerelease |
+| Release PR | #131 merged 2026-12-05T07:58:30Z at `4eda3157c67562f0d897078514548850bf16e923`, assigned to the signed-in account |
+| Tag | annotated (`git cat-file -t` = `tag`), tagger date 2026-12-05T18:15:58+07:00, dereferences to `4eda3157c67562f0d897078514548850bf16e923` |
+| Tag vs. merge commit | identical to the PR #131 merge commit |
+| `origin/develop` containment | `git merge-base --is-ancestor v0.11.5 origin/develop` succeeded |
+| Extension version at tag | `apps/extension/package.json`: `mittr-coder` `0.11.5`, MIT |
+| CLI version at tag | `packages/cli/package.json`: `@mittr/cli` `0.11.5`, `private: true`, no license field (matches the previously acknowledged `private`/`UNLICENSED` CLI metadata) |
+| Release notes | state source/tag target `4eda3157…` and the exact release assets; extension changelog has a `[0.11.5] - 2026-12-05` entry |
+| Assets | two: `mittr-coder-0.11.5.vsix` (220980 bytes) and `mittr-0.11.5.tgz` (248457 bytes) |
+
+Limitation: the release record's `targetCommitish` is the branch name `develop`, not a commit; the tag, not that field, is the commit binding. The tag message states remote CI was NOT RUN and required-check disposition is unverified; this record does not change that.
+
+### 7.3 Release VSIX download, inspection and hash — PASS
+
+Both assets were downloaded with `gh release download` into an isolated temporary directory outside the repository and compared with the GitHub-reported digests and the earlier staging record.
+
+| Asset | Bytes | SHA-256 | Matches |
+|---|---|---|---|
+| `mittr-coder-0.11.5.vsix` | 220980 | `a70fd5c1625303a9c8c0184e201b773ebd2080e79c7a21f237b06fe10e42057c` | release digest and the tested artifact record |
+| `mittr-0.11.5.tgz` (CLI) | 248457 | `edcb1e4925ea3a0bf1b2c95289e7b7567a44378f02a77a492e118e91713ecc88` | release digest and the staged CLI record |
+
+VSIX inspection (unzipped copy, original untouched):
+- **Identity:** `extension.vsixmanifest` `Identity` is Id `mittr-coder`, Publisher `techflowasia`, Version `0.11.5`; engine property `^1.107.0`; embedded `package.json` agrees (`techflowasia.mittr-coder`, `0.11.5`, `engines.vscode ^1.107.0`, main `./dist/extension.js`).
+- **License:** `extension/LICENSE.txt` is the MIT license, copyright Techflow; manifest license `MIT`.
+- **Contents:** 11 files — manifest/content types, `LICENSE.txt`, `changelog.md`, `readme.md`, `package.json`, `media/icon.png`, `media/mittr.svg`, `dist/extension.js` (202040 bytes), `dist/webview/index.js` and `index.css`. No `node_modules`, no source maps.
+- **Runtime isolation of release tooling:** `ovsx` appears only as `devDependencies.ovsx` `1.4.0` in the embedded manifest; it is not in `dependencies` and the bundled `dist/extension.js` contains no `open-vsx` or `OVSX_PAT` reference. The `@mittr/*` workspace dependencies listed in the manifest are bundled, not shipped as `node_modules`.
+- **CLI tarball:** `package.json` is `mittr` `0.11.5`, `private: true`, `UNLICENSED`; contents are `bin/mittr.js`, `web/*`, `README.md`.
+
+A stray local file, `apps/extension/mittr-coder-0.11.5.vsix` (220774 bytes, SHA-256 `f892d5bb60e577da1e3347ef76952a918dda5c10a12c434d12ef8b29fa90e2dd`), does not match the release asset. It is gitignored, has unestablished provenance, and must not be used for publication. Only the downloaded release asset above may be staged for 7.7.
+
+### 7.4 Artifact record match — PASS
+
+| Field | Recorded tested artifact | Release asset |
+|---|---|---|
+| Source commit | `4eda3157c67562f0d897078514548850bf16e923` | tag `v0.11.5` dereferences to the same commit |
+| Embedded version | `0.11.5` | `0.11.5` |
+| SHA-256 | `a70fd5c1…e42057c` | `a70fd5c1625303a9c8c0184e201b773ebd2080e79c7a21f237b06fe10e42057c` |
+
+The release tag resolves to the recorded source commit. Limitation carried from the earlier record: the runtime operator did not independently repeat source-packaging checks; the source commit is supported by the clean merged-source packaging record in [release-v0.11.5.md](release-v0.11.5.md#final-merged-source-packaging--2026-12-05t080811z), not re-derived here. I did not rebuild the artifact, so this verifies the match of identity and bytes, not reproducibility of the build.
+
+### 7.5 Exact-artifact retest requirement — NOT TRIGGERED
+
+The release VSIX was not rebuilt and its source commit, embedded version and SHA-256 all equal the artifact that passed the 2026-12-05 run `20261205T090235Z` (see the section below). Under task 7.5 the 5.5–5.7 retest is therefore not required for this asset. Nothing was retested on 2026-12-08. If the asset, tag or hash ever differs, the retest requirement applies again. The accepted limitations in the existing record (independent backend policy confirmation, expanded security audits, provider identity, formal Insiders target disposition, Node 22/other-platform CLI smoke, remote CI NOT RUN) are unchanged and are not resolved by this record.
+
+### 7.6 Persisted acceptance record for the exact artifact — PERSISTED; REVIEW PENDING
+
+The passing local acceptance record for this exact artifact (identity, hash, source commit, three actual editor builds, results and limitations) is the "Latest evidence review — 2026-12-05" section below and [release-v0.11.5.md](release-v0.11.5.md). This section adds the release and tag links, the release asset's own hash verification and the candidate relationship:
+- Candidate relationship: `v0.11.5` release VSIX equals the tested merged-source package `a70fd5c1…`; the earlier v0.11.4 candidate (`3fbf4b0d…`, source `a8c64e7c…`) is a separate, superseded artifact and certifies nothing for v0.11.5.
+- This documentation commit does not change the artifact's recorded source commit (`4eda3157…`).
+- Review of this record before publication is still required through the repository PR process and is not claimed here.
+
+### Remaining before any publication
+
+7.1 (explicit permission, Open VSX account authority, namespace ownership, token via private input only), 7.7 (exact-version preflight and publication), 7.8, 7.9, 7.10 and 7.11. At verification time the public registry API returned the `techflowasia` namespace with `verified: false` and no extensions, and the extension endpoint returned 404, so the version is not published. A network response is not proof of absence; the exact-version preflight in task 7.7 must be repeated immediately before any upload.
+
+## Open VSX registry observation — 2026-12-10 (tasks 7.1, 7.7–7.11)
+
+Read-only observation of the public registry after the maintainer reported the extension as downloadable. The assistant did not publish, upload, or receive any Open VSX token; the maintainer performed the account, namespace and publication operations personally.
+
+### 7.1 Authority and namespace — SATISFIED (maintainer-performed)
+
+- Open VSX issue EclipseFdn/open-vsx.org#16915 (ownership claim for `techflowasia`) is closed as completed (2026-12-09T20:47Z) after the repository was made public for verification.
+- `GET /api/techflowasia/mittr-coder/0.11.5` reports `verified: true`, `publishedBy` `prawee`. The namespace endpoint `GET /api/techflowasia` still reported `verified: false` with an empty extension list at 2026-12-10, a registry-side display inconsistency that this record does not resolve.
+- No token was exposed in chat or in the repository.
+
+### 7.7 / 7.8 Published file versus the release asset — MISMATCH, BLOCKED
+
+| Source | Bytes | SHA-256 |
+|---|---|---|
+| GitHub Release `v0.11.5` asset (the tested artifact) | 220980 | `a70fd5c1625303a9c8c0184e201b773ebd2080e79c7a21f237b06fe10e42057c` |
+| Open VSX download `techflowasia.mittr-coder-0.11.5.vsix` | 220774 | `f892d5bb60e577da1e3347ef76952a918dda5c10a12c434d12ef8b29fa90e2dd` |
+
+- The Open VSX file's hash equals the gitignored local `apps/extension/mittr-coder-0.11.5.vsix` already recorded above as not matching the release. Its source and the way it was published were not asked of the maintainer in this record.
+- Both files have identical identity (`techflowasia.mittr-coder`, `0.11.5`, engine `^1.107.0`, repository URL) and identical `extension/dist/*` content. They differ only in `extension/changelog.md` and `extension/readme.md`: the Open VSX copy carries the earlier pre-reconciliation text (tasks 5.6/5.7 described as BLOCKED, packaging described as still required, Antigravity `1.107.0` described as below a `^1.146.0` engine).
+- Registry state: versions `0.11.4` (2026-12-01) and `0.11.5` (2026-12-10T00:15:48Z), `latest` is `0.11.5`, 10 downloads, not a pre-release, signature present. The `.sha256` file endpoint returned an empty body.
+- Consequence under the specification: the published artifact does not match the verified release asset, so the release-identity requirement and tasks 7.7 and 7.8 are not met. An existing version must not be overwritten or deleted. Resolution is a maintainer decision: accept this as a recorded deviation (identical runtime code, differing documentation only), or publish a later version from the verified release asset.
+
+### 7.9–7.11 Not done
+
+- No clean Antigravity profile configured for Open VSX has installed this version from the registry, so 7.9 has no evidence and Antigravity registry support is not claimed.
+- Installation guidance is not updated to claim registry availability, because 7.8 is unmet and 7.9 has not run (7.10).
+- This section is the 7.11 observation record; the task stays open until 7.7–7.9 are resolved.
+
 ## Latest evidence review — 2026-12-05
 
 **Latest v0.11.5 exact-VSIX result — 2026-12-05T10:15:39.137328Z: required local functional PASS in all three editors.** Run `20261205T090235Z`, identity `techflowasia.mittr-coder` / `0.11.5`, 220980 bytes, SHA-256 `a70fd5c1625303a9c8c0184e201b773ebd2080e79c7a21f237b06fe10e42057c`. Returned reports record unchanged final hash, normal installation and installed runtime/webview matches, actual Mittr Chat, initiating-instance normal sign-in/exchange, eight visible catalog labels, complete answer `4`, separate owner-operated one-time approval and independently verified exact disk effects in each editor. Actual macOS arm64 builds: Antigravity IDE 2.9.0 / API 1.107.0 / `021820754b38bd33967f549fa46e3962c493e320`; Stable 1.149.0 / `fd90a6deb021003d28f232fd2199a70348aa3d28`; Insiders 1.150.0-insider / `0c612946931942497360d5b93f469aad99dcc113`.
