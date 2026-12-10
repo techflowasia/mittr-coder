@@ -6,6 +6,22 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [0.11.6] - 2026-12-10
+
+### Fixed
+
+- Approval recovery no longer rejects `edit_file` proposals that the editing tools accept. It now uses the editing tools' own size limits instead of duplicated per-field caps; the overall journal bound and the approval requirement are unchanged.
+
+### Changed
+
+- Documentation shipped with the extension (README, changelog) now reflects the current acceptance status. The 0.11.5 build published to Open VSX carried earlier wording that described acceptance as incomplete; the code in 0.11.5 and 0.11.6 differs only by the recovery fix above.
+- The automated editor-undo test no longer depends on which view has focus. Test-only; production code is unaffected.
+
+### Acceptance limitations
+
+- Acceptance results recorded for 0.11.4 and 0.11.5 apply only to those exact artifacts. 0.11.6 is a different artifact and is not certified by them until its own exact-artifact acceptance record exists; see `docs/verification/publish-extension-open-vsx.md`.
+- Independent confirmation of the production callback policy, expanded security evidence and a formal replacement-build disposition remain accepted unverified limitations. No complete Antigravity or exhaustive security certification is claimed.
+
 ## [0.11.5] - 2026-12-05
 
 ### Changed
