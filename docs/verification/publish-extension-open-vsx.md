@@ -146,7 +146,7 @@ The maintainer authorized publication of `techflowasia.mittr-coder` 0.11.6 with 
 
 ### Not done
 
-- **7.10 (installation guidance)** was not performed: the documents that name an installable version were not reviewed or changed.
+- **7.10 (installation guidance)** was not performed in this record. It was done afterwards in a separate documentation PR that updates `README.md` and `apps/extension/README.md`; see that PR for its scope.
 - No formal sign-off on the Antigravity registry-install path beyond this single run on macOS arm64. Windows and Linux are not covered. The accepted limitations in the acceptance section above still apply.
 - Remote CI does not run for this repository.
 

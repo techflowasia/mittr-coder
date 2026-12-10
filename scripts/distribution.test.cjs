@@ -66,7 +66,9 @@ test('both README public compatibility records agree and distinguish evidence', 
   assert.equal(section(docs[0]), section(docs[1]));
   for (const doc of docs) {
     assert.match(doc, /https:\/\/open-vsx\.org\/extension\/techflowasia\/mittr-coder/);
-    assert.match(doc, /pending publication and exact-version verification/);
+    assert.match(doc, /v0\.11\.6 is published and verified/);
+    assert.match(doc, /1262206dce2a1c7441f468606f9106d59ebbdf50cb443a3d48ebdb9c8ea2b3a7/);
+    assert.doesNotMatch(doc, /pending publication and exact-version verification/);
     assert.match(doc, /code --install-extension techflowasia\.mittr-coder/);
     assert.match(doc, /Not confirmed from official public sources for this version/);
     assert.match(doc, /insufficient public evidence, not a demonstrated installation failure/);
