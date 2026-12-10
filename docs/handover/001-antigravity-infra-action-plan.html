@@ -704,7 +704,7 @@
             <div class="kpi-card kpi-nochange">
                 <div class="kpi-label">ระบบที่ไม่ต้องแก้ไข (No Change)</div>
                 <div class="kpi-value" id="kpi-nochange">0</div>
-                <div class="kpi-note">Entra ID, CORS/Proxy, User Entitlement</div>
+                <div class="kpi-note">ผู้ให้บริการ sign-in, นโยบายเครือข่าย, User Entitlement</div>
             </div>
         </section>
 
@@ -738,15 +738,15 @@
             </div>
 
             <div class="warning-banner">
-                <strong>⛔ คำเตือน Breaking Change:</strong> ตัวแปร <code>DESKTOP_REDIRECT_URIS</code> (อ่านที่ <code>apps/api/src/desktop/desktop.module.ts</code>)
+                <strong>⛔ คำเตือน Breaking Change:</strong> ตัวแปร <code>DESKTOP_REDIRECT_URIS</code>
                 <strong>อาจแทนที่ค่า default ทั้งหมดบนเซิร์ฟเวอร์</strong> ห้ามลบค่าของ MittrCraft และ VS Code เดิมเด็ดขาด
-                ให้ตรวจสอบค่าปัจจุบันใน Infisical แล้ว <strong>ต่อท้าย (append) ด้วยเครื่องหมาย <code>,</code> โดยไม่มีช่องว่าง</strong>
+                ให้ตรวจสอบค่าปัจจุบันของ environment นั้นก่อน แล้ว <strong>ต่อท้าย (append) ด้วยเครื่องหมาย <code>,</code> โดยไม่มีช่องว่าง</strong>
                 จากนั้น <strong>Restart Mittr API Server</strong> หลังแก้ไขทุก environment
             </div>
 
             <div class="env-box">
                 <div class="env-box-header">
-                    <span class="env-box-title">ค่ามาตรฐานของ DESKTOP_REDIRECT_URIS (Infisical: dev → ทดสอบผ่าน → prod)</span>
+                    <span class="env-box-title">ค่ามาตรฐานของ DESKTOP_REDIRECT_URIS (dev → ทดสอบผ่าน → prod)</span>
                     <div>
                         <button type="button" class="btn btn-primary" id="btn-copy-env">คัดลอกค่า Env</button>
                         <span class="copy-feedback" id="copy-feedback">คัดลอกแล้ว!</span>
@@ -815,7 +815,7 @@
                         </li>
                         <li>
                             <span class="step-num">2</span>
-                            <div><strong>แก้ Infisical (<code>dev</code>):</strong> เพิ่ม <code>antigravity://techflow.mittr-coder/auth/callback</code> ต่อท้าย <code>DESKTOP_REDIRECT_URIS</code> แล้ว <strong>Restart Mittr API (dev)</strong></div>
+                            <div><strong>แก้ค่าของ environment <code>dev</code>:</strong> เพิ่ม <code>antigravity://techflow.mittr-coder/auth/callback</code> ต่อท้าย <code>DESKTOP_REDIRECT_URIS</code> แล้ว <strong>Restart Mittr API (dev)</strong></div>
                         </li>
                         <li>
                             <span class="step-num">3</span>
@@ -823,15 +823,15 @@
                         </li>
                         <li>
                             <span class="step-num">4</span>
-                            <div><strong>แก้ Infisical (<code>prod</code>):</strong> เมื่อ <code>dev</code> ผ่านแล้ว ให้นำค่าเดียวกันไปตั้งใน <code>prod</code> → <strong>Restart Mittr API (prod)</strong> → ทดสอบซ้ำ</div>
+                            <div><strong>แก้ค่าของ environment <code>prod</code>:</strong> เมื่อ <code>dev</code> ผ่านแล้ว ให้นำค่าเดียวกันไปตั้งใน <code>prod</code> → <strong>Restart Mittr API (prod)</strong> → ทดสอบซ้ำ</div>
                         </li>
                     </ol>
 
                     <div class="nochange-box">
                         <h4>สิ่งที่ยืนยันว่า "ไม่ต้องแก้ไข"</h4>
                         <ul>
-                            <li><strong>Microsoft Entra ID (Azure AD):</strong> Callback ยังคงส่งกลับที่ <code>/auth/desktop/callback</code> ของ Mittr API เหมือนเดิม</li>
-                            <li><strong>CORS / Reverse Proxy / Firewall:</strong> การแลก token และเรียก <code>/v1/*</code> รันจาก Extension Host (Node.js)</li>
+                            <li><strong>การลงทะเบียนแอปกับผู้ให้บริการ Microsoft sign-in:</strong> Callback ยังคงส่งกลับที่ <code>/auth/desktop/callback</code> ของ Mittr API เหมือนเดิม</li>
+                            <li><strong>CORS / นโยบายเครือข่าย:</strong> การแลก token และเรียก <code>/v1/*</code> รันจาก Extension Host (Node.js)</li>
                             <li><strong>User Entitlement &amp; Quota:</strong> ใช้สิทธิ์บัญชี Mittr และโควต้ารายสัปดาห์ชุดเดียวกับ VS Code และ MittrCraft</li>
                         </ul>
                     </div>
@@ -871,8 +871,8 @@
                 env: 'dev',
                 priority: 'Critical',
                 status: 'Action Required',
-                task: 'เพิ่ม antigravity://techflow.mittr-coder/auth/callback ต่อท้าย DESKTOP_REDIRECT_URIS ใน Infisical (dev) โดยคงค่า MittrCraft และ VS Code เดิมไว้ทั้งหมด แล้ว Restart Mittr API (dev)',
-                location: 'Infisical (dev) → DESKTOP_REDIRECT_URIS',
+                task: 'เพิ่ม antigravity://techflow.mittr-coder/auth/callback ต่อท้าย DESKTOP_REDIRECT_URIS ของ environment dev โดยคงค่า MittrCraft และ VS Code เดิมไว้ทั้งหมด แล้ว Restart Mittr API (dev)',
+                location: 'configuration ของ environment dev → DESKTOP_REDIRECT_URIS',
                 verification: 'ลองเปิด GET /auth/desktop/start จาก Antigravity IDE (env=dev) ต้อง redirect ไปหน้า Microsoft AD login ไม่ติด 400 desktop_redirect_not_allowed'
             },
             {
@@ -881,8 +881,8 @@
                 env: 'prod',
                 priority: 'High',
                 status: 'Pending Verify',
-                task: 'หลัง Dev/QA ยืนยันว่า dev ผ่านแล้ว ให้อัปเดต DESKTOP_REDIRECT_URIS ใน Infisical (prod) ด้วยรายการเดียวกัน แล้ว Restart Mittr API (prod)',
-                location: 'Infisical (prod) → DESKTOP_REDIRECT_URIS',
+                task: 'หลัง Dev/QA ยืนยันว่า dev ผ่านแล้ว ให้อัปเดต DESKTOP_REDIRECT_URIS ของ environment prod ด้วยรายการเดียวกัน แล้ว Restart Mittr API (prod)',
+                location: 'configuration ของ environment prod → DESKTOP_REDIRECT_URIS',
                 verification: 'ทดสอบ Mittr Code: Sign In บน Antigravity IDE ด้วย env=prod ต้องล็อกอินและเรียกโมเดลได้จริง พร้อมตรวจว่า VS Code และ MittrCraft ยังเข้าได้ปกติ'
             },
             {
@@ -901,8 +901,8 @@
                 env: 'all',
                 priority: 'Low',
                 status: 'No Change Needed',
-                task: 'Microsoft Entra ID (Azure AD) App Registration — ไม่ต้องเพิ่ม antigravity:// ใน Azure Redirect URIs',
-                location: 'Azure Entra ID / Auth Callback',
+                task: 'การลงทะเบียนแอปกับผู้ให้บริการ Microsoft sign-in — ไม่ต้องเพิ่ม antigravity:// เป็น Redirect URI ฝั่งผู้ให้บริการ',
+                location: 'การลงทะเบียนแอป sign-in / Auth Callback',
                 verification: 'Microsoft AD callback กลับมาที่ /auth/desktop/callback ของ Mittr API เสมอ ก่อนที่ API จะ 302 ไปยัง editor scheme'
             },
             {
@@ -911,8 +911,8 @@
                 env: 'all',
                 priority: 'Low',
                 status: 'No Change Needed',
-                task: 'CORS / Reverse Proxy / Firewall — ไม่ต้องแก้ไข policy เพิ่มเติม',
-                location: 'API Gateway / Nginx / Cloudflare',
+                task: 'CORS / นโยบายเครือข่าย — ไม่ต้องแก้ไข policy เพิ่มเติม',
+                location: 'นโยบายเครือข่ายหน้า API',
                 verification: '/auth/desktop/start เปิดผ่าน browser ปกติ ส่วน /exchange, /refresh และ /v1/* เรียกจาก Extension Host (Node.js)'
             },
             {
@@ -922,7 +922,7 @@
                 priority: 'Low',
                 status: 'No Change Needed',
                 task: 'User Entitlement & Weekly Quota — ไม่ต้องตั้งค่าสิทธิ์หรือโควต้าใหม่สำหรับ Antigravity IDE',
-                location: 'DesktopAccessService / Quota',
+                location: 'สิทธิ์โมเดล / โควต้ารายสัปดาห์',
                 verification: 'ใช้สิทธิ์โมเดลและโควต้ารายสัปดาห์ชุดเดียวกับ MittrCraft และ VS Code ตามบัญชี Mittr ของผู้ใช้'
             },
             {
@@ -932,7 +932,7 @@
                 priority: 'High',
                 status: 'Action Required',
                 task: 'ตรวจสอบโค้ดฝั่ง Mittr API ว่าการตั้งค่า DESKTOP_REDIRECT_URIS แทนที่ค่า default ทั้งหมดหรือไม่ และแจ้งรายการค่าปัจจุบันที่ต้องคงไว้ให้ทีม Infra',
-                location: 'apps/api/src/desktop/desktop.module.ts (Mittr API repo)',
+                location: 'โค้ดฝั่ง Mittr API (ส่วนอ่าน allowlist ของ desktop sign-in)',
                 verification: 'ยืนยันกับทีม Infra ว่าค่าใหม่มี mittrcraft://, mittrcraft-dev://, vscode://, vscode-insiders:// และ antigravity:// ครบถ้วน'
             },
             {
@@ -942,7 +942,7 @@
                 priority: 'Medium',
                 status: 'Pending Verify',
                 task: 'พิจารณาเพิ่ม URI scheme ของ editor อื่นที่ทีมใช้งาน (เช่น cursor://, windsurf://) ในรอบเดียว หรือวางแผนรองรับ loopback redirect (RFC 8252) ในระยะยาว',
-                location: 'apps/api/src/desktop/desktop.module.ts',
+                location: 'โค้ดฝั่ง Mittr API (ส่วนอ่าน allowlist ของ desktop sign-in)',
                 verification: 'ลดภาระการขอเปิด allowlist ทีละ IDE เมื่อมีผู้ใช้งาน editor ตัวใหม่ในองค์กร'
             },
             {
