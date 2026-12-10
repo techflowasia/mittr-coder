@@ -92,7 +92,7 @@ The **History** button next to New chat lists the saved conversations of this wo
 
 ## Requirements
 
-- VS Code API 1.107.0 or newer (v0.11.6 declares `engines.vscode: ^1.107.0`). The earlier v0.11.4 release required 1.146.0 or newer.
+- VS Code API 1.107.0 or newer (v0.11.7 declares `engines.vscode: ^1.107.0`). The earlier v0.11.4 release required 1.146.0 or newer.
 - An API key for Anthropic, or an OpenAI-compatible server (a local one needs no key), or a Mittr account.
 - macOS or Linux to run commands (the rest works anywhere VS Code does).
 
@@ -100,7 +100,7 @@ The **History** button next to New chat lists the saved conversations of this wo
 
 ### Editor versions and VS Code base compatibility
 
-The v0.11.6 release declares `engines.vscode: ^1.107.0`, pins `@types/vscode` to `1.107.0`, and contributes its view through the Activity Bar. Saved editor layouts remain authoritative. See the [v0.11.6 acceptance record](../../docs/verification/publish-extension-open-vsx.md#v0116-exact-artifact-acceptance--2026-12-10-task-75-no-publication) for the exact VSIX tested in isolated editors; the earlier [candidate lifecycle evidence](../../docs/verification/approval-recovery.md) covers the 0.11.4 recovery candidate, including Antigravity API 1.107.0. These observations are not blanket IDE certification.
+The v0.11.7 release declares `engines.vscode: ^1.107.0`, pins `@types/vscode` to `1.107.0`, and contributes its view through the Activity Bar. Saved editor layouts remain authoritative. The latest recorded acceptance is for v0.11.6: see the [v0.11.6 acceptance record](../../docs/verification/publish-extension-open-vsx.md#v0116-exact-artifact-acceptance--2026-12-10-task-75-no-publication) for the exact VSIX tested in isolated editors (v0.11.7 needs its own); the earlier [candidate lifecycle evidence](../../docs/verification/approval-recovery.md) covers the 0.11.4 recovery candidate, including Antigravity API 1.107.0. These observations are not blanket IDE certification.
 
 An editor's product version can differ from its underlying VS Code API base; the base determines whether it meets a package's requirement. The public-source table below is a dated snapshot evaluated against the earlier v0.11.4 release; it has not been re-evaluated for v0.11.6.
 
@@ -136,28 +136,28 @@ code --install-extension techflowasia.mittr-coder
 
 Editors that do not use that Marketplace, and users needing a specific version, can install from a release `.vsix` file.
 
-**v0.11.6** (engine `^1.107.0`) is released on GitHub. The public-source table above remains historical v0.11.4 guidance. See [release risks and accepted limitations](../../docs/releasing.md#recorded-owner-exception--acceptance-evidence-follow-up-2026-12-05). This exact VSIX was accepted locally on macOS Apple Silicon in isolated profiles on Antigravity IDE 2.10.0, VS Code 1.149.0 and VS Code Insiders 1.151.0-insider; these were the builds run, not the earlier pinned Antigravity 2.9.0 or Insiders 1.150.0-insider, and Windows and Linux were not tested. See the [v0.11.6 acceptance record](../../docs/verification/publish-extension-open-vsx.md#v0116-exact-artifact-acceptance--2026-12-10-task-75-no-publication). Earlier acceptance results do not carry over to other versions.
+**v0.11.7** (engine `^1.107.0`) is being prepared and is **not yet tagged or published**; the v0.11.7 links below work only once its GitHub Release exists and its assets are verified, and until then v0.11.6 is the latest published release. The public-source table above remains historical v0.11.4 guidance. See [release risks and accepted limitations](../../docs/releasing.md#recorded-owner-exception--acceptance-evidence-follow-up-2026-12-05). The exact v0.11.6 VSIX was accepted locally on macOS Apple Silicon in isolated profiles on Antigravity IDE 2.10.0, VS Code 1.149.0 and VS Code Insiders 1.151.0-insider; these were the builds run, not the earlier pinned Antigravity 2.9.0 or Insiders 1.150.0-insider, and Windows and Linux were not tested. See the [v0.11.6 acceptance record](../../docs/verification/publish-extension-open-vsx.md#v0116-exact-artifact-acceptance--2026-12-10-task-75-no-publication). Earlier acceptance results do not carry over to other versions, so v0.11.7 needs its own exact-artifact acceptance.
 
-Download `mittr-coder-0.11.6.vsix` from the [v0.11.6 release](https://github.com/techflowasia/mittr-coder/releases/tag/v0.11.6), then run from the download folder:
+Download `mittr-coder-0.11.7.vsix` from the [v0.11.7 release](https://github.com/techflowasia/mittr-coder/releases/tag/v0.11.7), then run from the download folder:
 
 ```sh
-code --install-extension ./mittr-coder-0.11.6.vsix
+code --install-extension ./mittr-coder-0.11.7.vsix
 ```
 
 Alternatively, download the file directly from the GitHub release URL and install it:
 
 ```sh
-curl -fL -o mittr-coder-0.11.6.vsix https://github.com/techflowasia/mittr-coder/releases/download/v0.11.6/mittr-coder-0.11.6.vsix
-code --install-extension ./mittr-coder-0.11.6.vsix
+curl -fL -o mittr-coder-0.11.7.vsix https://github.com/techflowasia/mittr-coder/releases/download/v0.11.7/mittr-coder-0.11.7.vsix
+code --install-extension ./mittr-coder-0.11.7.vsix
 ```
 
 For VS Code Insiders, download the same VSIX using either method above, then install it with:
 
 ```sh
-code-insiders --install-extension ./mittr-coder-0.11.6.vsix
+code-insiders --install-extension ./mittr-coder-0.11.7.vsix
 ```
 
-You can also install a downloaded file in an editor that meets that package's engine requirement via Extensions → `...` → **Install from VSIX...**. The earlier v0.11.4 release required `^1.146.0`, which the locally inspected Antigravity API 1.107.0 did not meet. The **v0.11.6 release VSIX** declares `^1.107.0` and passed the exact-artifact acceptance above on Antigravity IDE 2.10.0; satisfying the engine range alone is not certification of other builds. This does not establish the base of every Antigravity 2.9.0 build or alter the historical public-source table. Reload the window (**Developer: Reload Window**) after installation. VS Code installs extensions for the current user/profile, not per project; there is no npm-style global VSIX installation. For remote development, install the extension in the appropriate remote environment. Mittr sign-in separately requires the exact editor callback URI to be allowlisted on the backend (see [Sign in with Mittr](#sign-in-with-mittr)).
+You can also install a downloaded file in an editor that meets that package's engine requirement via Extensions → `...` → **Install from VSIX...**. The earlier v0.11.4 release required `^1.146.0`, which the locally inspected Antigravity API 1.107.0 did not meet. The **v0.11.6 release VSIX** declares `^1.107.0` and passed the exact-artifact acceptance above on Antigravity IDE 2.10.0 (v0.11.7 declares the same range but has not been through it yet); satisfying the engine range alone is not certification of other builds. This does not establish the base of every Antigravity 2.9.0 build or alter the historical public-source table. Reload the window (**Developer: Reload Window**) after installation. VS Code installs extensions for the current user/profile, not per project; there is no npm-style global VSIX installation. For remote development, install the extension in the appropriate remote environment. Mittr sign-in separately requires the exact editor callback URI to be allowlisted on the backend (see [Sign in with Mittr](#sign-in-with-mittr)).
 
 For other versions, see [Releases](https://github.com/techflowasia/mittr-coder/releases). If a release has no attached file, build it from the tag (see Development).
 

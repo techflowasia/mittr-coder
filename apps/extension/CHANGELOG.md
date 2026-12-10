@@ -6,6 +6,19 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [0.11.7] - 2026-12-11
+
+### Changed
+
+- The chat now opens by itself every time the editor starts, reloads or the extension activates, instead of waiting for a click on the Activity Bar icon. It is revealed where the editor keeps the view: it is not moved and no second chat is created. If the reveal fails it is reported and tried again only on the next activation.
+- When the editor reveals the chat while an approval is waiting, keyboard focus goes back to **Reject**, the safe default. This only moves focus: it does not answer the request, run an action or change the conversation. The message box takes focus only when it first appears enabled, not whenever approval state changes. A new UI-only `focus_chat` message carries this from the extension to the chat page.
+- The Activity Bar icon is now the Mittr logo mark (the "mj" shape, without the wordmark) as one single-color SVG that follows the theme's icon color, instead of the old speech bubble. The Extensions-list icon is unchanged.
+
+### Acceptance limitations
+
+- Acceptance results recorded for 0.11.6 apply only to that exact artifact. 0.11.7 is a different artifact and is not certified by them until its own exact-artifact acceptance record exists; see `docs/verification/publish-extension-open-vsx.md`. The new Activity Bar icon was checked in one editor (VS Code 1.150.0, dark and light themes) and not yet in Antigravity or Insiders.
+- The earlier accepted limitations (independent confirmation of the production callback policy, expanded security evidence and a formal replacement-build disposition) still apply. No complete Antigravity or exhaustive security certification is claimed.
+
 ## [0.11.6] - 2026-12-10
 
 ### Fixed

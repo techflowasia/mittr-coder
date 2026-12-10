@@ -51,25 +51,25 @@ In an editor configured for Visual Studio Code Marketplace, open Extensions, sea
 
 ### Install the release VSIX
 
-**v0.11.6** (engine `^1.107.0`) is released on GitHub. The public-source compatibility table above remains historical v0.11.4 guidance. See [release risks and accepted limitations](docs/releasing.md#recorded-owner-exception--acceptance-evidence-follow-up-2026-12-05). This exact VSIX was accepted locally on macOS Apple Silicon in isolated profiles on Antigravity IDE 2.10.0, VS Code 1.149.0 and VS Code Insiders 1.151.0-insider; these were the builds run, not the earlier pinned Antigravity 2.9.0 or Insiders 1.150.0-insider, and Windows and Linux were not tested. See the [v0.11.6 acceptance record](docs/verification/publish-extension-open-vsx.md#v0116-exact-artifact-acceptance--2026-12-10-task-75-no-publication). Earlier acceptance results do not carry over to other versions.
+Release preparation targets **v0.11.7** (engine `^1.107.0`, unchanged). It is **not yet tagged or published**: the v0.11.7 download links below work only after its GitHub Release exists and its assets are verified; until then use v0.11.6, the latest published release. The public-source compatibility table above remains historical v0.11.4 guidance. See [release risks and accepted limitations](docs/releasing.md#recorded-owner-exception--acceptance-evidence-follow-up-2026-12-05). The acceptance results below were recorded for the exact v0.11.6 VSIX on macOS Apple Silicon in isolated profiles on Antigravity IDE 2.10.0, VS Code 1.149.0 and VS Code Insiders 1.151.0-insider (Windows and Linux were not tested); see the [v0.11.6 acceptance record](docs/verification/publish-extension-open-vsx.md#v0116-exact-artifact-acceptance--2026-12-10-task-75-no-publication). Earlier acceptance results do not carry over to other versions, so v0.11.7 needs its own exact-artifact acceptance.
 
-Install the [v0.11.6 release](https://github.com/techflowasia/mittr-coder/releases/tag/v0.11.6) from a downloaded local VSIX file:
+Install the [v0.11.7 release](https://github.com/techflowasia/mittr-coder/releases/tag/v0.11.7) from a downloaded local VSIX file:
 
 ```sh
-code --install-extension ./mittr-coder-0.11.6.vsix
+code --install-extension ./mittr-coder-0.11.7.vsix
 ```
 
 Or download it from GitHub and install it:
 
 ```sh
-curl -fL -o mittr-coder-0.11.6.vsix https://github.com/techflowasia/mittr-coder/releases/download/v0.11.6/mittr-coder-0.11.6.vsix
-code --install-extension ./mittr-coder-0.11.6.vsix
+curl -fL -o mittr-coder-0.11.7.vsix https://github.com/techflowasia/mittr-coder/releases/download/v0.11.7/mittr-coder-0.11.7.vsix
+code --install-extension ./mittr-coder-0.11.7.vsix
 ```
 
 For VS Code Insiders, download the same VSIX using either method above, then install it with:
 
 ```sh
-code-insiders --install-extension ./mittr-coder-0.11.6.vsix
+code-insiders --install-extension ./mittr-coder-0.11.7.vsix
 ```
 
 For an Antigravity IDE build that meets the downloaded package's engine requirement, install the VSIX via **Extensions** → `...` → **Install from VSIX...**, then reload the window (**Developer: Reload Window**). The earlier v0.11.4 release required `^1.146.0`, which the locally inspected API 1.107.0 did not meet (see the [earlier candidate evidence](docs/verification/approval-recovery.md)). The v0.11.6 release VSIX declares `^1.107.0` and passed the exact-artifact acceptance above on Antigravity IDE 2.10.0. Sign-in separately requires the exact editor callback URI in the Mittr server's `DESKTOP_REDIRECT_URIS`: the inspected build declares `antigravity-ide`, giving `antigravity-ide://techflowasia.mittr-coder/auth/callback`. Confirm the actual URI in **Output → Mittr Code** for your build rather than assuming the older `antigravity` scheme (see [docs/architecture.md](docs/architecture.md#10-request-for-the-mittr-team-sign-in-from-the-editor) and [docs/handover/001-antigravity-infra-action-plan.html](docs/handover/001-antigravity-infra-action-plan.html) for backend context).
@@ -110,7 +110,7 @@ Settings are read from `~/.config/mittr/config.json` (the CLI never writes it, a
 
 The `mittr` CLI requires Node.js 22 or newer on macOS or Linux. On Windows, install and run it inside WSL (see [Windows](#windows)). It is not published to a registry.
 
-1. Download the CLI tarball (`mittr-0.11.6.tgz`) from the [v0.11.6 release](https://github.com/techflowasia/mittr-coder/releases/tag/v0.11.6). Its SHA-256 is `67839e1e52e57d034cb90f6d5a18f7f6afb64e0d164629744ed7e179776cfc9b`; compare it with `shasum -a 256`. The tarball was smoke-tested on Node.js 22 and 24.
+1. After v0.11.7 publication and asset verification, download the CLI tarball (`mittr-0.11.7.tgz`) from the [v0.11.7 release](https://github.com/techflowasia/mittr-coder/releases/tag/v0.11.7). Its SHA-256 is recorded in the release evidence once the tarball is verified; compare it with `shasum -a 256`. Until then, use the verified v0.11.6 release (`mittr-0.11.6.tgz`, SHA-256 `67839e1e52e57d034cb90f6d5a18f7f6afb64e0d164629744ed7e179776cfc9b`).
 2. In a terminal, change to the folder containing the downloaded file and install it:
 
    ```sh
