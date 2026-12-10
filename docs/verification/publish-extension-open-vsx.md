@@ -42,8 +42,71 @@ Release notes state the source commit, both hashes, that remote CI was not run, 
 
 **Not done / still required.**
 - Nothing was published to Open VSX or Marketplace.
-- Exact-artifact acceptance on this VSIX has not been run: Antigravity installation, activation, chat, approved harmless action and initial sign-in, plus VS Code Stable and Insiders regressions (task 7.5 and `docs/releasing.md`). It requires the maintainer's test environment.
+- Exact-artifact acceptance on this VSIX had not been run when this section was written. It was run later the same day; see "v0.11.6 exact-artifact acceptance" below.
 - Open VSX publication, registry verification and clean-profile installation remain for tasks 7.7–7.11, which still refer to 0.11.5 and need to be reconciled with this decision.
+
+## v0.11.6 exact-artifact acceptance — 2026-12-10 (task 7.5; no publication)
+
+Local functional acceptance of the **released** `mittr-coder-0.11.6.vsix` (SHA-256 `1262206dce2a1c7441f468606f9106d59ebbdf50cb443a3d48ebdb9c8ea2b3a7`, downloaded from the GitHub Release and rehashed before every install) on three editors, macOS arm64. The runnable form is [v0.11.6-acceptance-checklist.md](v0.11.6-acceptance-checklist.md). This is local acceptance of one file. It is not remote CI, a security certification, an Open VSX or registry-install result, or permission to publish. Nothing was published, tagged or uploaded by this work.
+
+**Method.** Each editor ran in its own isolated profile (`--user-data-dir`, `--extensions-dir` and an empty workspace under the assistant's temporary directory, auto-update disabled in that profile only). The VSIX was installed without `--force`. The assistant drove the UI through the accessibility tree (no screenshots). The maintainer personally handled Workspace Trust, the browser sign-in and the single approval click for each editor; the assistant never approved anything. Model: Mittr's default selection (not chosen by the assistant). The catalog was read from the open Model menu, not compared with a server-side list. The harmless action was `acceptance.txt` in the empty workspace, checked on disk before the request, while the request was pending, and after approval.
+
+**Result summary.**
+
+| Editor | Build actually run | Pinned target | Attempt | Status |
+|---|---|---|---|---|
+| Antigravity IDE | 2.10.0 / API 1.107.0 / `e712547946e22d9e25f4b8d2c262da5f6862ac8b` | 2.9.0 `021820754b38bd33967f549fa46e3962c493e320` (no longer installed) | 03 | PASS on 2.10.0 only |
+| Antigravity IDE | 2.9.0 when read before the run (not re-read at launch); 2.10.0 afterwards | same | 01 | BLOCKED (sign-in did not complete; editor updated mid-run) |
+| Antigravity IDE | 2.10.0 | same | 02 (and one launch that never started) | BLOCKED (callback went to another instance) |
+| VS Code Stable | 1.149.0 / `fd90a6deb021003d28f232fd2199a70348aa3d28` | same | st2 | PASS |
+| VS Code Stable | 1.149.0 | same | st1 | NOT COMPLETED (closed at the maintainer's request before sign-in; no result) |
+| VS Code Insiders | 1.151.0-insider / `99e24a41a4091b3b7526dfea3b3fdca96596a074` | 1.150.0-insider `0c612946931942497360d5b93f469aad99dcc113` (no longer installed) | in1 | PASS on 1.151.0 only |
+
+**Passing attempts (all times UTC, 2026-12-10).**
+
+| | Antigravity 03 | Stable st2 | Insiders in1 |
+|---|---|---|---|
+| Install (no `--force`), `--list-extensions` | `techflowasia.mittr-coder@0.11.6` (01:27:45) | same (01:39:51) | same (01:46:42) |
+| Activation | `onStartupFinished`, after Workspace Trust | same | same |
+| Mittr's own chat rendered | yes | yes | yes |
+| Redirect observed | `antigravity-ide://techflowasia.mittr-coder/auth/callback` | `vscode://techflowasia.mittr-coder/auth/callback` | `vscode-insiders://techflowasia.mittr-coder/auth/callback` |
+| Sign-in start → "signed in on prod" | 01:30:53 → 01:31:07 | 01:42:58 → 01:43:11 | 01:48:08 → 01:48:21 |
+| Returned to the initiating window | yes, no new window | yes | yes |
+| Catalog | 9 entries | 9 entries | 9 entries |
+| Model reply to `What is 2+2? Reply with the number only. Do not use tools.` | `4` (01:32:46–01:32:59) | `4` (01:43:50–01:44:04) | `4` (01:48:48–01:49:02) |
+| Write requested | 01:33:18 | 01:44:09 | 01:49:08 |
+| `acceptance.txt` before approval | absent (checked 01:33:36, workspace empty) | absent (01:44:26) | absent (01:49:25) |
+| Approval requested before any write | yes, "Waiting for you", new file, content shown | yes | yes |
+| File after one maintainer approval | 26 bytes, mtime 01:34:16 | 21 bytes, mtime 01:44:43 | 23 bytes, mtime 01:49:38 |
+| Content | `MITTR_V0116_ANTIGRAVITY_R3` | `MITTR_V0116_STABLE_R1` | `MITTR_V0116_INSIDERS_R1` |
+| SHA-256 | `e8a6964f8bc950b58946c636cabe86e2608a84b9d6bc7e92e41e59b419623d9e` | `9c43fa8bfc7e2872f2723e68966f98eeb93c0ac3d70ebb53deb43eeb6179f152` | `48f609a98c11f5afb29c906e1c36806c3f43d230e531d1203c151cde55de3e2a` |
+| Mittr Output lines | 2 (start, signed in) | 2 | 2 |
+| Mittr error or warning in the profile's logs | none | none | none |
+| Token/code/callback-query patterns in Mittr Output (`bearer`, `eyJ`, `access_token`, `refresh_token`, `code=`) | 0 | 0 | 0 |
+
+Disk checks were made by the assistant independently of the chat text. The marker names differ from the checklist's `…_R1` for Antigravity because that was the third Antigravity attempt (`R3`).
+
+**Newline observation (all three editors).** The request asked for the text "followed by a single newline", and each chat reply said it had done so. On disk, no file has a trailing newline: the SHA-256 of each file equals the hash of its marker text without a newline and differs from the hash with one. The approval prompt displayed the same content that was written. In `packages/core/src/tools/edit-tools.ts` (`write_file`) the content is written as given (`fs.write(path, content, null)`), so the bytes most likely equal what the model passed. The raw tool arguments were not inspected, so whether this is model behaviour or something else is not established. The owner's acceptance criteria require an approval-gated write with an independently verified disk effect, not a trailing newline; this is recorded as an observation, not a failure and not a defect finding.
+
+**Non-passing attempts, kept as observed.**
+
+- *Antigravity 01 (BLOCKED).* The isolated window activated Mittr at 01:04:59 and showed a Login button; Antigravity then reported an update download and `ready` at 01:05:30. Login was clicked at 01:19:34 (sign-in started, redirect as above). A callback `ignored: no sign-in was started in this window` was logged at 01:19:44 in the maintainer's default Antigravity profile. The isolated instance's extension host exited with code 0 at 01:19:50 and no "signed in" line was ever logged. By then the installed app read 2.10.0. Whether the update caused the exit was not confirmed. No model request or write was made.
+- *Antigravity 02 (BLOCKED).* New isolated profile on 2.10.0, updates disabled. The first launch used a path that made the editor's IPC socket path exceed the platform limit (the editor warned) and no window opened; it was moved to a shorter path and the failed directory kept. In the second profile two sign-ins started (01:24:58, 01:25:52) and no "signed in" line appeared. The default profile logged `callback ignored: no sign-in was started in this window` at 01:25:16 and 01:26:01, and the default profile opened two new windows. Which instance the operating system chose could not be read from the editor's main log; the routing is inferred from those lines and the maintainer's observation. No model request or write was made.
+- *Antigravity 03* then passed after every Antigravity instance belonging to the maintainer's account was closed.
+- *Stable st1.* Opened and installed correctly, then closed at the maintainer's request before Workspace Trust was answered. No sign-in, model request or write.
+
+**Other instances.** Throughout, instances of Antigravity, Stable and Insiders belonging to another macOS user account (from the v0.11.5 run) were still running. They could not be closed by the assistant, and they did not receive any callback in the passing attempts. The maintainer's own instances of the editor under test were closed before each passing attempt.
+
+**Accepted limitations that apply.**
+
+- The production callback-allowlist policy is not independently confirmed (exact versus wildcard matching, revision coverage). A successful sign-in does not prove it.
+- No expanded automated-boundary mapping and no exhaustive message, console or hidden-state inspection. Pattern counts above cover only the Mittr Output channel and the profile's logs that were read.
+- No formal Insiders target sign-off. Antigravity and Insiders changed build between the pinned read and the run; results apply to 2.10.0 and 1.151.0 only, and the pinned 2.9.0 and 1.150.0 were not tested.
+- The catalog was read from the editor menu, not compared with a server list.
+- macOS arm64 only. Windows and Linux are not covered.
+- Remote CI was not run for this repository.
+
+**Disposition.** Against the pass rules in the checklist (2.1–2.5 on Antigravity; 2.1–2.4 on Stable and Insiders; no approval bypass, secret exposure or hash mismatch), attempts 03, st2 and in1 meet the criteria on the builds named. Tasks 5.5–5.7 and 7.5 were already ticked for earlier candidates; this section is the exact-artifact result for v0.11.6 under 7.5. Tasks 7.7–7.11 (Open VSX publication, registry hash comparison, clean-profile install, guidance, final record) remain open and need their own authorization.
 
 ## GitHub Release v0.11.5 artifact verification — 2026-12-08 (tasks 7.2–7.6; no publication)
 
