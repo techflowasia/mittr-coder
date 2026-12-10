@@ -1,7 +1,7 @@
 # chat-history Specification
 
 ## Purpose
-Keeps a workspace's conversations across closing the tab and reloading the window, so that a long task can be continued, while keeping what is written to disk out of the repository, free of keys and of the content of secret-looking files, and bounded in size.
+Keeps a workspace's conversations across closing the editor window and reloading it, so that a long task can be continued, while keeping what is written to disk out of the repository, free of keys and of the content of secret-looking files, and bounded in size.
 
 ## Requirements
 

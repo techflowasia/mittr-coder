@@ -1,7 +1,7 @@
 # web-ui Specification
 
 ## Purpose
-The chat page in a browser: the same conversation as the editor's tab, served by `mittr serve`. It connects with the token from its address, recovers from a lost connection, explains a refused token, offers only what a browser without an editor can do, follows the browser's color scheme, and keeps nothing but the unsent draft.
+The chat page in a browser: the same conversation as the editor's chat, served by `mittr serve`. It connects with the token from its address, recovers from a lost connection, explains a refused token, offers only what a browser without an editor can do, follows the browser's color scheme, and keeps nothing but the unsent draft.
 
 ## Requirements
 
