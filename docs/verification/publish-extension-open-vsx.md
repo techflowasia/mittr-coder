@@ -1,5 +1,56 @@
 # Open VSX preparation and compatibility evidence
 
+## v0.11.7 exact-artifact acceptance — 2026-12-11 (IN PROGRESS; local build; no tag, release or publication)
+
+Local functional acceptance of a **locally built** `mittr-coder-0.11.7.vsix`. No v0.11.7 GitHub Release exists yet, so there is no released file to test. The method follows [v0.11.6-acceptance-checklist.md](v0.11.6-acceptance-checklist.md). Nothing was tagged, released, uploaded or published by this work. This section is updated as each editor is run; editors not listed in the table below have **not** been run.
+
+**Artifact under test.** Built from `develop` at `af2d49e` (the merge of PR #160) with `pnpm run build:libs`, `pnpm run build:ui` and `vsce package --no-dependencies`: `mittr-coder-0.11.7.vsix`, 222418 bytes, SHA-256 `c068064403867978a34c3fc5bf80f539689c7e2944f7d7c3b6bb4bae926f6b80`, identity `techflowasia.mittr-coder` 0.11.7, engine `^1.107.0`. An earlier build from the release branch had SHA-256 `cbad8cf8855093be85b4e4c42b4cb582933a2651c26198f3b5f2ea775d6a6513`; every file inside the two packages is identical (`diff -r` of the unpacked contents) and only the zip metadata differs. The file was rehashed before each install. **A VSIX built later for the release can have a different file hash, so this result applies to the contents and not to a hash, and the released file needs its own check against it.** The CLI tarball `mittr-0.11.7.tgz` (SHA-256 `64ecf40b81ce1a8cc2c415c5933b2984184de9d8c0b789b872e6334eaea18fa3`) was built but not exercised by this acceptance.
+
+**Method.** Each editor runs in its own isolated profile (`--user-data-dir`, `--extensions-dir` and an empty workspace under a temporary directory, with automatic updates disabled in that profile only). The VSIX is installed without `--force`. The maintainer handles Workspace Trust, the browser sign-in and the single approval click; the assistant never approves anything. **The assistant could not see the screen in this run** (the desktop-control permission was not granted), so nothing below that depends on what is drawn was observed by the assistant. Disk and log checks were made by the assistant, independently of the chat text. A watcher polled the workspace and the extension's `pending-approvals` folder every 50 ms and logged when each appeared.
+
+**Result summary.**
+
+| Editor | Build actually run | Attempt | Status |
+|---|---|---|---|
+| VS Code Stable | 1.149.0 / `fd90a6deb021003d28f232fd2199a70348aa3d28` | R3 (R1 and R2 kept below) | PARTIAL: install, sign-in, model reply and the approval-gated write pass; the model catalog and the three 0.11.7 behaviours were not checked |
+
+**VS Code Stable, passing and checked items (all times UTC, 2026-12-10/11 as logged).**
+
+| Item | Result |
+|---|---|
+| Install (no `--force`), `--list-extensions --show-versions` | `techflowasia.mittr-coder@0.11.7` |
+| Activation | `onStartupFinished` at 19:52:55; the window was launched at 19:52:42 |
+| Redirect observed in Mittr's Output | `vscode://techflowasia.mittr-coder/auth/callback` |
+| Sign-in start → "signed in on prod" (same window's Output) | 19:53:47 → 19:54:01 |
+| Model reply to `What is 2+2? Reply with the number only. Do not use tools.` | `4`. The first conversation was created at 19:54:19; the prompt was sent twice (the second without the final period) and both answers were `4`. The model used was not recorded. |
+| `pending-approvals` before the R3 request | empty |
+| R3 request (the `write_file` record that was saved) | path `acceptance.txt`, content `MITTR_V0117_STABLE_R3`, no existing file (`before: null`), diff of one added line |
+| R3 sequence (watcher) | 20:13:47.000 pending record present, file absent; stayed so for about 58 s; 20:14:45.108 record claimed, file still absent; 20:14:45.161 file present, 53 ms later |
+| `acceptance.txt` after one maintainer approval | 21 bytes, no trailing newline, SHA-256 `8a143cf3c61a4688d0470f2765360a586069d8270cc6f0cae6c158a331fdf8a1`, equal to the hash of the text without a newline |
+| Conversation record | one `write_file`, result ok; no "Approved automatically"; no automatic-approval setting was set in the profile's `settings.json` |
+| Mittr Output | 2 lines (start, signed in) |
+| Mittr error or warning in the extension host logs read | none |
+| Token/code patterns in Mittr Output (`bearer`, `eyJ`, `access_token`, `refresh_token`, `code=`) | 0 |
+
+**Not checked on Stable (the assistant could not see the screen, and no answer was recorded from the maintainer).** The model catalog (menu opened, entries listed); that Mittr's own chat opened by itself on activation; that the Activity Bar icon is the new logo mark; that **Reject** had keyboard focus while the approval card was waiting; and that the card showed the path and content correctly on screen. The last three are the user-visible changes of 0.11.7 and are **unverified for this editor**. The storage record above matches the proposal, but it is not what was drawn.
+
+**Earlier attempts, kept as observed.**
+
+- *R1.* The maintainer ran the prompt before the assistant was watching the disk. `acceptance.txt` was found already written, last modified at 20:00:24, with 21 bytes and no trailing newline (SHA-256 `41df3bfbf2dc8e66f043aacc4d491e3dd66b22c7a0ab8b69db61ef80f45981eb`, the text `MITTR_V0117_STABLE_R1`). Whether it was absent before the approval or an approval card was shown cannot be established, so R1 is not evidence for or against the approval gate. The prompt was sent twice and did not ask for a trailing newline.
+- *R2.* The watcher saw the file appear at 20:06:01 (21 bytes, the text `MITTR_V0117_STABLE_R2`, SHA-256 `5ba3342c5dae656cd1373c1d1a8baad03ae1a10634d1d535fc759ccf5e5e125b`, no trailing newline although the prompt asked for one) before the maintainer had reported a card, and the `pending-approvals` folder changed in the same second. The conversation has one `write_file` and no "Approved automatically". The maintainer's moment of approving was not recorded, so R2 neither shows nor rules out an approval bypass. **It is recorded as inconclusive, not as a pass and not as a failure.** The approval path itself is identical to 0.11.6 (`git diff v0.11.6..develop` shows no change in `packages/host`, `packages/core` or `packages/server`), and R3, which had a clean sequence, shows the gate working.
+
+**Newline observation.** As in 0.11.6, the file for the R2 request, which asked for a trailing newline, has none, and the stored tool call carries the content without one. This is recorded as an observation, not a defect.
+
+**Accepted limitations that apply.**
+
+- The artifact is a local build; a released VSIX must be compared with it before this can be cited for that file.
+- The assistant did not see the screen, so rendering, icon and focus are unverified for Stable.
+- Workspace Trust state was not read independently.
+- The production callback-allowlist policy is not independently confirmed; a successful sign-in does not prove it.
+- No expanded automated-boundary mapping and no exhaustive message, console or hidden-state inspection.
+- macOS arm64 only. Remote CI was not run for this repository.
+- Instances of the same editors belonging to another macOS user account were still running during this work and could not be closed or inspected from this account.
+
 ## v0.11.6 merged-source packaging — 2026-12-10 (candidate; no tag, release or publication)
 
 v0.11.6 is a new patch release. The VSIX published to Open VSX as 0.11.5 does not match the verified GitHub Release asset (see the registry observation below), and Open VSX does not allow replacing a version, so the corrected documentation ships as a new version. This section records the candidate packages. It is not a GitHub Release, registry publication or acceptance result.
