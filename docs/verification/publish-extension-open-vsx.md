@@ -43,7 +43,7 @@ Release notes state the source commit, both hashes, that remote CI was not run, 
 **Not done / still required.**
 - Nothing was published to Open VSX or Marketplace.
 - Exact-artifact acceptance on this VSIX had not been run when this section was written. It was run later the same day; see "v0.11.6 exact-artifact acceptance" below.
-- Open VSX publication, registry verification and clean-profile installation remain for tasks 7.7–7.11, which still refer to 0.11.5 and need to be reconciled with this decision.
+- Open VSX publication, registry verification and clean-profile installation were done later the same day; see "v0.11.6 Open VSX publication and registry verification" below.
 
 ## v0.11.6 exact-artifact acceptance — 2026-12-10 (task 7.5; no publication)
 
@@ -106,7 +106,49 @@ Disk checks were made by the assistant independently of the chat text. The marke
 - macOS arm64 only. Windows and Linux are not covered.
 - Remote CI was not run for this repository.
 
-**Disposition.** Against the pass rules in the checklist (2.1–2.5 on Antigravity; 2.1–2.4 on Stable and Insiders; no approval bypass, secret exposure or hash mismatch), attempts 03, st2 and in1 meet the criteria on the builds named. Tasks 5.5–5.7 and 7.5 were already ticked for earlier candidates; this section is the exact-artifact result for v0.11.6 under 7.5. Tasks 7.7–7.11 (Open VSX publication, registry hash comparison, clean-profile install, guidance, final record) remain open and need their own authorization.
+**Disposition.** Against the pass rules in the checklist (2.1–2.5 on Antigravity; 2.1–2.4 on Stable and Insiders; no approval bypass, secret exposure or hash mismatch), attempts 03, st2 and in1 meet the criteria on the builds named. Tasks 5.5–5.7 and 7.5 were already ticked for earlier candidates; this section is the exact-artifact result for v0.11.6 under 7.5. Tasks 7.7–7.11 (Open VSX publication, registry hash comparison, clean-profile install, guidance, final record) needed their own authorization; they are recorded in the next section.
+
+## v0.11.6 Open VSX publication and registry verification — 2026-12-10 (tasks 7.7–7.9, 7.11; 7.10 not done)
+
+The maintainer authorized publication of `techflowasia.mittr-coder` 0.11.6 with the file of SHA-256 `1262206dce2a1c7441f468606f9106d59ebbdf50cb443a3d48ebdb9c8ea2b3a7`. The token was entered by the maintainer on a private card and injected into one command's environment only; the assistant never saw it, and it appears in no output or file. Everything below is local, macOS arm64, UTC.
+
+### 7.7 Publication
+
+- **File.** `mittr-coder-0.11.6.vsix` downloaded again from GitHub Release `v0.11.6` (221377 bytes), identical to the staged file (`cmp`), embedded identity `techflowasia.mittr-coder` 0.11.6, engine `^1.107.0`.
+- **Tool.** `ovsx` 1.4.0 (the version pinned in `apps/extension/package.json`), Node v24.21.0, `--registryUrl https://open-vsx.org`, no `--pat`, no `--force`, no rebuild.
+- **Guard in the same command.** The command stopped before uploading unless the file hash equalled the value above and `GET /api/techflowasia/mittr-coder/0.11.6` returned 404. Both held (hash matched; HTTP 404 `Extension not found`). An earlier read-only check at 01:56Z also returned 404.
+- **Result.** `Published techflowasia.mittr-coder v0.11.6`, exit 0. The registry records the timestamp `2026-12-10T01:59:29Z`. No retry, deletion or overwrite was made.
+
+### 7.8 Public metadata and artifact comparison
+
+- **Propagation.** After the upload the exact-version endpoint returned 404 for about 1.5 minutes (checked 02:00:24, 02:00:52, 02:01:19) and returned 200 at 02:01:43. The extension listing's `latest` changed from 0.11.5 to 0.11.6 at the same time. The delay was observed, not explained.
+- **Metadata** (`GET /api/techflowasia/mittr-coder/0.11.6`): `verified: true`, engine `^1.107.0`, `downloadable: true`, not preview, not deprecated. Listed versions: 0.11.4, 0.11.5, 0.11.6. The gallery query for the id returned `0.11.6`.
+- **Download.** `https://open-vsx.org/api/techflowasia/mittr-coder/0.11.6/file/techflowasia.mittr-coder-0.11.6.vsix` returned HTTP 200, 221377 bytes.
+
+| File | SHA-256 | Bytes |
+|---|---|---|
+| Downloaded from Open VSX | `1262206dce2a1c7441f468606f9106d59ebbdf50cb443a3d48ebdb9c8ea2b3a7` | 221377 |
+| GitHub Release `v0.11.6` asset | `1262206dce2a1c7441f468606f9106d59ebbdf50cb443a3d48ebdb9c8ea2b3a7` | 221377 |
+
+`cmp` reports the two files byte-identical, and the `sha256` file the registry publishes for this version holds the same value. The registry file's embedded `package.json` reads `techflowasia.mittr-coder` 0.11.6, `engines.vscode` `^1.107.0`, and the archive has 11 entries. This differs from 0.11.5, whose registry file did not match its release asset (see the observation section below); the 0.11.5 registry file was not touched and remains mismatched. The registry also lists a `signature` and a `publicKey`; they were seen but not verified.
+
+### 7.9 Clean-profile installation from Open VSX (Antigravity 2.10.0)
+
+- **Build.** Antigravity IDE 2.10.0 / API 1.107.0 / `e712547946e22d9e25f4b8d2c262da5f6862ac8b`. This is not the pinned 2.9.0 (no longer installed), so the result applies to 2.10.0 only.
+- **Profile.** New `--user-data-dir`, `--extensions-dir` and an empty workspace under the assistant's temporary directory; the only setting was `update.mode: none`. The editor's own `product.json` already points its gallery to `https://open-vsx.org/vscode/gallery`; no registry setting was changed.
+- **Install.** Through the Extensions view, by pressing Install on the Mittr Coder 0.11.6 row (found by searching `mittr-coder`). No `--install-extension` and no local VSIX. The UI reported "Installing extension Mittr Coder is completed." (02:05:29). `--list-extensions --show-versions` read `techflowasia.mittr-coder@0.11.6`, and the extension manifest recorded `source: gallery`, not pinned, not pre-release.
+- **Installed bytes.** `dist/extension.js`, `changelog.md`, `readme.md`, `LICENSE.txt` and `media` are identical to the Release VSIX. `package.json` differs only by the `__metadata` block the editor adds (install time, size, platform).
+- **Activation.** `ExtensionService#_doActivateExtension techflowasia.mittr-coder` (`onStartupFinished`) at 02:05:44. No Mittr error or warning in the profile's logs.
+- **Chat and sign-in** (relaunch of the same profile; the maintainer answered Workspace Trust, signed in and sent the message personally; the assistant did not click Login). Mittr Output: `02:08:59 sign-in: starting on prod (redirect_uri antigravity-ide://techflowasia.mittr-coder/auth/callback)`, `02:09:13 sign-in: signed in on prod`. No new window and no `callback ignored` line; no other Antigravity instance of the maintainer's account was running. The message `What is 2+2? Reply with the number only. Do not use tools.` was answered `4`. Token/code patterns in Mittr Output (`bearer`, `eyJ`, `access_token`, `refresh_token`, `code=`): 0.
+- **Not covered in this run.** No approval-gated write (covered for this file in the Antigravity 03 record above), the model name was not read (the Model control exposed no value to the accessibility tree), and the Workspace Trust prompt and answer were not observed by the assistant.
+
+**Observation: search shows two versions.** After publication, searching `mittr-coder` in the editor listed 0.11.6, while searching `@id:techflowasia.mittr-coder` listed 0.11.5 at nearly the same time (02:05), and the gallery API for the same id returned only 0.11.6 at 02:04:47. A stale registry search cache is the likely cause but was not established. The `@id:` result was not installed and was not re-checked later.
+
+### Not done
+
+- **7.10 (installation guidance)** was not performed: the documents that name an installable version were not reviewed or changed.
+- No formal sign-off on the Antigravity registry-install path beyond this single run on macOS arm64. Windows and Linux are not covered. The accepted limitations in the acceptance section above still apply.
+- Remote CI does not run for this repository.
 
 ## GitHub Release v0.11.5 artifact verification — 2026-12-08 (tasks 7.2–7.6; no publication)
 
