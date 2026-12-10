@@ -17,7 +17,7 @@ The page SHALL read the token from the fragment of its address, remove the fragm
 - **THEN** no token, key, or conversation text is written to browser storage or a cookie
 
 ### Requirement: The conversation is the same as in the editor
-The page SHALL show the same chat as the editor's tab, from the same messages: it shows what the server sends, in order, and sends what the user does (messages, approvals, answers, stop, mode, history and the rest) through the message call.
+The page SHALL show the same chat as the editor's chat, from the same messages: it shows what the server sends, in order, and sends what the user does (messages, approvals, answers, stop, mode, history and the rest) through the message call.
 
 #### Scenario: A reply
 - **WHEN** the user sends a message
@@ -38,7 +38,7 @@ The page SHALL show a page of its own, without the chat, when the server answers
 - **THEN** the explanation is shown, and no further calls are made
 
 ### Requirement: What needs an editor is not offered
-The page SHALL NOT show the controls for attaching the active file or selection, because the browser has no editor, and SHALL offer the `@` file picker and the chips of the files the user chose, as the editor's tab does. The setup notice SHALL use words instead of editor buttons: what is missing (the provider's key, a model, a base URL) and that it is set where `mittr serve` runs, followed by restarting it.
+The page SHALL NOT show the controls for attaching the active file or selection, because the browser has no editor, and SHALL offer the `@` file picker and the chips of the files the user chose, as the editor's chat does. The setup notice SHALL use words instead of editor buttons: what is missing (the provider's key, a model, a base URL) and that it is set where `mittr serve` runs, followed by restarting it.
 
 #### Scenario: Missing key
 - **WHEN** the provider has no key

@@ -141,12 +141,12 @@ The system SHALL limit a call to 120 seconds, and on a timeout or when the user 
 - **WHEN** the exit is seen
 - **THEN** the call fails and the user is told the server stopped
 
-### Requirement: Servers stop when the tab closes
-The system SHALL stop every server when the tab closes, and when its entry is removed or changed: first by closing its input, then, if it has not ended in 2 seconds, by asking it to end, and finally by killing its process group.
+### Requirement: Servers stop when the chat session ends
+The system SHALL stop every server when the chat session ends (for example, the editor window is closed), and when its entry is removed or changed: first by closing its input, then, if it has not ended in 2 seconds, by asking it to end, and finally by killing its process group.
 
 #### Scenario: Tab closed
 - **GIVEN** a server is running
-- **WHEN** the user closes the tab
+- **WHEN** the editor window is closed
 - **THEN** the server and everything it started are stopped
 
 #### Scenario: Entry removed

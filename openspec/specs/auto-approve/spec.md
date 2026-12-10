@@ -109,7 +109,7 @@ The system SHALL mark the card of a call that was approved automatically, with t
 - **THEN** no bar is shown
 
 ### Requirement: Ask me every time
-The system SHALL offer, in the bar, a button that makes every later call in this tab ask the user, at once, and a button to turn auto-approve back on. The pause SHALL end when the tab is closed. A request that is already waiting SHALL stay waiting.
+The system SHALL offer, in the bar, a button that makes every later call in this chat ask the user, at once, and a button to turn auto-approve back on. The pause SHALL last until the chat session ends (for example, the editor window is closed); hiding the chat view SHALL NOT end it. A request that is already waiting SHALL stay waiting.
 
 #### Scenario: Pause
 - **GIVEN** automatic approval of edits is on
@@ -127,9 +127,14 @@ The system SHALL offer, in the bar, a button that makes every later call in this
 - **THEN** the request is still waiting and still needs an answer
 
 #### Scenario: Settings change while open
-- **GIVEN** the tab is open
+- **GIVEN** the chat is open
 - **WHEN** the user turns a setting off
 - **THEN** the next call asks
+
+#### Scenario: Hiding the chat view keeps the pause
+- **GIVEN** auto-approve is paused
+- **WHEN** the user hides the chat view and shows it again
+- **THEN** auto-approve is still paused
 
 ### Requirement: A limit for one message
 The system SHALL approve at most 20 calls automatically while the assistant works on one message of the user, after which each further call SHALL ask, and SHALL tell the user why with a notice.

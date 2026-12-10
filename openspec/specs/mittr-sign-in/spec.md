@@ -34,7 +34,7 @@ The system SHALL keep the access token, the refresh token, the expiry and the di
 
 #### Scenario: Status shown to the webview
 - **GIVEN** a signed-in session
-- **WHEN** the tab asks for provider status
+- **WHEN** the chat asks for provider status
 - **THEN** it learns that the person is signed in and their display name, and no token material
 
 #### Scenario: A token appears in an error
@@ -64,7 +64,7 @@ The system SHALL refresh the session when less than 60 seconds remain before a r
 
 #### Scenario: Refresh refused
 - **WHEN** a refresh is answered with HTTP 401
-- **THEN** the session is removed and the tab shows that sign-in is needed
+- **THEN** the session is removed and the chat shows that sign-in is needed
 
 #### Scenario: Stale lock
 - **GIVEN** a lock left behind by a window that has closed
@@ -96,7 +96,7 @@ The system SHALL provide the command "Mittr Code: Sign Out" that removes the sto
 #### Scenario: Sign out
 - **GIVEN** a signed-in session
 - **WHEN** the user runs "Mittr Code: Sign Out"
-- **THEN** the session is removed and the tab shows that sign-in is needed
+- **THEN** the session is removed and the chat shows that sign-in is needed
 
 ### Requirement: The token goes only to the chosen Mittr address
 The system SHALL send a Mittr token only to the address that belongs to the environment chosen in the user's own settings (`prod`, `dev` or `local`), SHALL take that choice from user settings only and never from a workspace, and SHALL NOT let any base URL setting redirect it.

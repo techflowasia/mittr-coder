@@ -111,11 +111,11 @@ Every action button SHALL include an icon that represents its purpose. Buttons t
 - **THEN** all action buttons remain fully clickable and visually distinct without text overflow
 
 ### Requirement: Open the Mittr Code chat view
-The system SHALL show the chat in a view named "Mittr Code" in its own container in the Activity Bar, and SHALL provide a command that opens the Activity Bar container and puts the keyboard focus in the chat. There SHALL be only one chat: running the command while the chat is already shown only focuses it.
+The system SHALL show the chat in a view named "Chat" inside its own "Mittr Code" container in the Activity Bar, and SHALL provide a command that opens the Activity Bar container and puts the keyboard focus in the chat. There SHALL be only one chat: running the command while the chat is already shown only focuses it.
 
 #### Scenario: Open from the command palette
 - **WHEN** the user runs the "Mittr Code: Open Chat" command
-- **THEN** the Mittr Code view opens in the sidebar showing an empty chat with a message box
+- **THEN** the Chat view of the Mittr Code container opens in the sidebar showing the chat with a message box
 
 #### Scenario: Open from the Activity Bar
 - **WHEN** the user clicks the Mittr Code icon in the Activity Bar
@@ -183,7 +183,7 @@ The system SHALL provide a New chat button that clears the conversation and its 
 - **THEN** the conversation it left is in the list of saved conversations
 
 ### Requirement: Conversation survives hiding the chat view
-The system SHALL keep the conversation, a running reply, and the unsent draft when the chat view is hidden and shown again (another sidebar view in front, the sidebar collapsed, or the view moved), and SHALL end the conversation and any running reply when the editor window is closed.
+The system SHALL keep the conversation, a running reply, and the unsent draft when the chat view is hidden and shown again (another sidebar view in front, the sidebar collapsed, or the view moved), and SHALL end any running reply when the editor window is closed, after which the conversation is available only as a saved conversation.
 
 #### Scenario: Switch views mid-reply
 - **GIVEN** a reply is streaming
@@ -193,7 +193,7 @@ The system SHALL keep the conversation, a running reply, and the unsent draft wh
 #### Scenario: Close the window
 - **GIVEN** a reply is streaming
 - **WHEN** the editor window is closed
-- **THEN** the reply is cancelled and the next window starts an empty chat
+- **THEN** the reply is cancelled, and the next window shows the latest saved conversation when saved conversations are enabled and available, as described in "Restore the latest conversation after reload or sign-in", and starts an empty chat otherwise
 
 ### Requirement: Choose provider and model
 The system SHALL show the current provider and model in the chat and let the user change them. Changes apply to the next message without clearing the conversation. Mittr models are chosen by catalog label; other models accept text with prior-value suggestions. In VS Code, `mittr` is the default only when no provider is explicitly configured.

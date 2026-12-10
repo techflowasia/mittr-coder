@@ -152,7 +152,7 @@ The system SHALL ask about one call at a time, in the order the assistant reques
 - **THEN** the second request is shown, and not before
 
 ### Requirement: A pending request ends cleanly
-The system SHALL close a pending request when the user stops the turn, starts a new chat, or closes the tab. The waiting call SHALL then end with a cancelled result, the turn SHALL end with done reason `cancelled`, and no error SHALL be shown.
+The system SHALL close a pending request when the user stops the turn, starts a new chat, or the chat session ends (for example, the editor window is closed). The waiting call SHALL then end with a cancelled result, the turn SHALL end with done reason `cancelled`, and no error SHALL be shown.
 
 #### Scenario: Stop while waiting
 - **GIVEN** a request is pending
@@ -166,8 +166,8 @@ The system SHALL close a pending request when the user stops the turn, starts a 
 
 #### Scenario: Tab closed while waiting
 - **GIVEN** a request is pending
-- **WHEN** the user closes the tab
-- **THEN** the request closes, the turn is cancelled, and the next open starts an empty chat
+- **WHEN** the editor window is closed
+- **THEN** the request closes and the turn is cancelled
 
 ### Requirement: A request raised by a sub-agent says so
 The system SHALL mark a request for approval that a sub-agent raised as asked by a sub-agent, using what the host knows, and SHALL NOT show the sub-agent's task or any other words the assistant wrote. The request SHALL otherwise be the same as one from the assistant, with the same choices, and SHALL be answered in the same way and only by the user.
