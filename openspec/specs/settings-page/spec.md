@@ -6,7 +6,7 @@ Defines the Settings page in the chat: how it is opened and left, how its settin
 ## Requirements
 
 ### Requirement: Open and leave the Settings page
-The system SHALL show a Settings button at the far left of the top bar of the chat. Pressing it SHALL show the Settings page in place of the conversation; pressing it again, pressing `Esc`, starting a New chat, or opening History SHALL close the page and show the conversation unchanged. The button SHALL say whether the page is open. The page SHALL stay open when the chat view is hidden and shown again.
+The system SHALL show a Settings button in the top bar of the chat, next to History. Pressing it SHALL show the Settings page in place of the conversation; pressing it again, pressing `Esc`, starting a New chat, or opening History SHALL close the page and show the conversation unchanged. The button SHALL say whether the page is open. The page SHALL stay open when the chat view is hidden and shown again.
 
 #### Scenario: Open and close
 - **WHEN** the user presses the Settings button twice
@@ -33,7 +33,7 @@ The system SHALL show a Settings button at the far left of the top bar of the ch
 - **THEN** the page is still open
 
 ### Requirement: Groups in a fixed order
-The page SHALL list its settings in five groups, in this order: Account, Model, Permissions, Behavior, Advanced. Each setting SHALL have a short name and one line of help. A search box and a shortcut to each group SHALL stay at the top while the page scrolls. Searching SHALL hide settings that do not match and groups left empty, and SHALL say so when nothing matches.
+The page SHALL list its settings in five groups, in this order: Account, Model, Permissions, Behavior, Advanced. Each setting SHALL have a short name and one line of help. A search box and a shortcut to each group SHALL stay at the top while the page scrolls. Searching SHALL hide settings that do not match and groups left empty, and SHALL say so when nothing matches. At the narrowest sidebar the editor allows, 170 pixels, every setting SHALL be fully visible (see the scenarios).
 
 #### Scenario: Order
 - **WHEN** the page opens
@@ -52,8 +52,12 @@ The page SHALL list its settings in five groups, in this order: Account, Model, 
 - **THEN** the page says that nothing matches
 
 #### Scenario: Sidebar width
-- **GIVEN** the chat is as narrow as the editor's sidebar allows
-- **THEN** nothing on the page is cut off and nothing needs sideways scrolling
+- **GIVEN** the chat is as narrow as the editor's sidebar allows, 170 pixels
+- **THEN** nothing on the page is cut off, no control overlaps another, and nothing needs sideways scrolling
+
+#### Scenario: A control moves below its name
+- **GIVEN** the Sign out button, the Mittr server select, or the Provider and Model controls do not fit beside their names at the current width
+- **THEN** they are shown below the name, fully visible and usable
 
 ### Requirement: What each group holds
 Account SHALL show who is signed in and offer Sign in or Sign out. Model SHALL show the provider and model of the current chat, changeable as in the composer, and the base URL of the provider in use when it takes one. Permissions SHALL hold the three auto-approve settings. Behavior SHALL hold saving conversations, the step limit and the context window. Advanced SHALL hold the Mittr server, the MCP servers, and a link to all settings in the editor.
