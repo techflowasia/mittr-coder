@@ -436,6 +436,37 @@ const WAIT = { timeout: 15_000 };
 		});
 	}
 
+	/** Pairs of the named controls whose boxes overlap (a box on top of another is inside the window, so `overflow` cannot see it). */
+	const overlaps = async (page: Page, names: string[]) =>
+		(await page.evaluate(`((names) => {
+			const boxes = names.map((name) => {
+				const el = [...document.querySelectorAll('button, input, select')].find((e) => e.getAttribute('aria-label') === name || (e.textContent || '').trim() === name);
+				if (!el) return { name, missing: true };
+				const r = el.getBoundingClientRect();
+				return { name, left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+			});
+			const hits = [];
+			for (let i = 0; i < boxes.length; i++) {
+				for (let j = i + 1; j < boxes.length; j++) {
+					const a = boxes[i], b = boxes[j];
+					if (a.missing || b.missing) continue;
+					if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) hits.push(a.name + ' / ' + b.name);
+				}
+			}
+			return { missing: boxes.filter((b) => b.missing).map((b) => b.name), hits };
+		})(${JSON.stringify(names)})`)) as { missing: string[]; hits: string[] };
+
+	for (const width of [170, 200, 260]) {
+		test(`${width}px: the top bar and the message box controls do not overlap or stick out`, async () => {
+			const w = await open(width);
+			await assertFits(w, 'the empty chat');
+			const found = await overlaps(w.page, ['Mode', 'Provider', 'Model', 'Send', 'History', 'New chat']);
+			assert.deepStrictEqual(found.missing, [], `controls not found at ${width}px`);
+			assert.deepStrictEqual(found.hits, [], `controls that overlap at ${width}px`);
+			await w.assertClean();
+		});
+	}
+
 	test('the wide layout is unchanged: at 1000px the chat is still centered with a readable width', async () => {
 		const w = await open(1000);
 		const box = (await w.page.evaluate(`(() => { const r = document.querySelector('.app').getBoundingClientRect(); return { left: r.left, width: r.width }; })()`)) as { left: number; width: number };

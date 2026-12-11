@@ -48,6 +48,23 @@ describe('styles', () => {
 		expect(narrow).toContain('padding-inline: 10px;');
 	});
 
+	it('wraps the top bar, the message box controls and the setting rows instead of overlapping at the narrowest sidebar', () => {
+		const rule = (selector: string): string => {
+			// A top-level rule starts at the beginning of a line; the same selector inside a media block is indented.
+			const at = css.lastIndexOf(`\n${selector} {`);
+			expect(at, `${selector} has a rule`).toBeGreaterThan(-1);
+			return css.slice(at, css.indexOf('}', at));
+		};
+		expect(rule('.topbar')).toContain('flex-wrap: wrap;');
+		expect(rule('.composer-controls')).toContain('flex-wrap: wrap;');
+		expect(rule('.composer-controls .model-controls')).toContain('flex-wrap: wrap;');
+		expect(rule('.model-controls')).toContain('min-inline-size: 0;');
+		expect(rule('.setting-line')).toContain('flex-wrap: wrap;');
+		expect(rule('.setting-line > *')).toContain('max-width: 100%;');
+		expect(rule('.setting-row .model-controls')).toContain('border: 0;');
+		expect(rule('.setting-row .model-controls .top-dropdown,\n.setting-row .model-controls .model-picker-label')).toContain('flex: 1 1 100%;');
+	});
+
 	it('keeps keyboard focus visible and uses theme tokens rather than fixed theme colors', () => {
 		expect(css).toContain('button:focus-visible');
 		expect(css).toContain('var(--vscode-focusBorder)');
