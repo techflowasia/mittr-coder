@@ -69,7 +69,7 @@
 
 - [ ] 3.1 Add `.icon` class (or inline style) for icon SVGs: `width: 16px; height: 16px; flex-shrink: 0; display: inline-block;`
 - [x] 3.2 Update `button` base style to use `display: inline-flex; align-items: center; gap: 4px;` for icon + text layout.
-- [ ] 3.3 Ensure icon-only buttons maintain the same padding as before (or adjust to keep the same hit area).
+- [x] 3.3 Ensure icon-only buttons maintain the same padding as before (or adjust to keep the same hit area).
 - [x] 3.4 Verify that `.composer-controls .send`, `.composer-controls .stop`, `.stop`, and `.banner button` styles still work with the new layout.
 
 ## 4. Tests
@@ -92,4 +92,4 @@
 - [x] 5.2 `pnpm test` passes (all webview-ui tests).
 - [x] 5.3 `pnpm run ci:local` passes (full CI check).
 - [x] 5.4 `openspec validate --strict --all` passes.
-- [ ] 5.5 Manual verification in VS Code: open the chat sidebar at narrow width, verify all icons are visible, recognizable, and accessible.
+- [x] 5.5 Manual verification in VS Code: open the chat sidebar at narrow width, verify all icons are visible, recognizable, and accessible.
