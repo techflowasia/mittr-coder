@@ -6,6 +6,21 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-11
+
+### Added
+
+- A **Settings page** in the chat. A gear button in the top bar, next to History, shows it in place of the conversation; pressing it again, `Esc`, History or New chat closes it. Settings are grouped as Account, Model, Permissions, Behavior and Advanced, with a search box, a shortcut to each group and one line of help per setting. Changes apply at once and are written to your own (user-level) settings only. Raising risk (turning on automatic edits or file creation, adding or changing a pre-approved command, setting a base URL, changing the Mittr server) asks for confirmation in an editor dialog owned by the extension, not by the page. Permission, model and base URL changes are refused while a reply is running. MCP servers are listed with a **Manage** button that opens the setting in the editor. The terminal and browser hosts do not show the button.
+
+### Changed
+
+- The chat is usable at the narrowest sidebar the editor allows (about 170 pixels). The top bar, the message box controls (Mode, Provider, Model and Send) and the Settings page now wrap onto the next line instead of overlapping, being cut off or scrolling sideways.
+
+### Acceptance limitations
+
+- Acceptance results recorded for 0.11.7 apply only to that exact artifact. 0.12.0 is a different artifact and is not certified by them until its own exact-artifact acceptance record exists; see `docs/verification/publish-extension-open-vsx.md`. The Settings page and the narrow-sidebar layout were checked by eye at the narrowest sidebar in one editor (the Extension Development Host) and by automated tests; they were not checked in Antigravity or Insiders, and 200 and 320 pixel widths were not checked by eye in the editor.
+- The earlier accepted limitations (independent confirmation of the production callback policy, expanded security evidence and a formal replacement-build disposition) still apply. No complete Antigravity or exhaustive security certification is claimed.
+
 ## [0.11.7] - 2026-12-11
 
 ### Changed
