@@ -48,5 +48,7 @@
   - Partly checked in an Extension Development Host (restricted workspace, isolated profile), driven through accessibility:
     - Done: the gear sits at the far left of the top bar; the page opens and shows its sections; the restricted-workspace notice shows on Permissions; "Edit files without asking" confirm then writes `autoApprove.editFile: true` to the user `settings.json`; refusing "Create files without asking" leaves it unticked and writes nothing; the pre-approved command dialog shows "Now: none / New: npm test"; removing a command writes `[]`.
     - Not done: leaving the page with the back arrow; the base URL and `mittr.environment` dialogs; a workspace override; a trusted workspace; the narrowest sidebar width.
-    - Unresolved: refusing the pre-approved command dialog could not be shown. The dialog closed within about two seconds and `npm test` was written, but the automation could not send a reliable click or key to the native dialog, so it is unknown whether it was refused, timed out or answered by the tool. Repeat this one by hand.
+    - Unresolved: none.
+    - Resolved: Cancel on the pre-approved command dialog writes nothing. A temporary log around the confirm call recorded `choice=undefined` for Cancel (and `choice=Allow` for Allow), and `autoApprove.commands` stayed `[]` for at least 10 seconds, in two separate runs (`npm test`, `pnpm build`). An earlier run that appeared to write on Cancel was the automation pressing Allow before the click landed. The log shim was only in the ignored `dist` build and has been removed.
+    - 7.2 stays open until the "Not done" items above are checked.
 - [x] 7.3 Archive the change after the implementation is merged
