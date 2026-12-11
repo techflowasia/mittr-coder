@@ -1,6 +1,25 @@
 # Open VSX preparation and compatibility evidence
 
-## v0.12.0 merged-source packaging — 2026-12-11 (candidate; no tag, release or publication)
+## v0.12.0 tag and GitHub Release — 2026-12-11 (maintainer-authorized)
+
+The maintainer asked for the tag and the GitHub Release after reviewing the release notes. This is the GitHub Release only: nothing was uploaded to Open VSX or the Marketplace, so the latest version on Open VSX is still v0.11.7. All times UTC.
+
+**Preflight.** Remote `refs/tags/v0.12.0` was absent, no local tag existed, and `gh release view v0.12.0` returned "release not found". PR #169 was MERGED into `develop` as `144e10117b4efa3a4bdfa65af6a4921df781e6cf`, contained in `origin/develop`. The two staged files matched the hashes below before the tag was made; the working tree was clean.
+
+**Tag.** Annotated tag `v0.12.0` (`git cat-file -t` = `tag`, object `deb601696e66449cefea70f8beb027d01057d428`, created 2026-12-11T12:17:43Z) peels to `144e10117b4efa3a4bdfa65af6a4921df781e6cf`, the artifact source commit. Only that tag was pushed; `git ls-remote` showed the same object and peeled commit.
+
+**Release.** [`v0.12.0`](https://github.com/techflowasia/mittr-coder/releases/tag/v0.12.0), "Mittr Coder v0.12.0", not draft, not prerelease, published 2026-12-11T12:17:54Z, created with `gh release create ... --verify-tag` (no `--clobber`). GitHub shows `targetCommitish` `develop`; the tag itself points at `144e101` as above. Both assets are in state `uploaded`:
+
+| Asset | Bytes | SHA-256 (GitHub digest = staged file) |
+|---|---:|---|
+| `mittr-coder-0.12.0.vsix` | 230452 | `afa70c40d3b256f8e1fade562ffa2b5d06c5fa96c870618ef96cf7f5d2b1f042` |
+| `mittr-0.12.0.tgz` (CLI) | 256455 | `d98eb1adfaa51f5a42b9e6f88969219ad911a195b42892999eb8a5c88caf2f35` |
+
+**Comparison.** Both assets were downloaded again into a second directory with `gh release download`; `cmp` found them byte-identical to the staged files and `shasum -a 256` gave the hashes above. The release body equals the reviewed notes file except for a trailing newline. The notes state the VSIX hash, the acceptance on VS Code 1.150.0 only and what was not tested, and link to the acceptance section at commit `0ca1d147f24871ff222eaece871a3ea2e87542fb`. The CHANGELOG inside the VSIX was written before that acceptance and is unchanged, so the notes say they are the current statement.
+
+**Not done.** No Open VSX or Marketplace upload (each needs separate permission). No remote CI. No acceptance on Antigravity, Insiders, Windows or Linux. The CLI was not exercised against a real model. The root README and `apps/extension/README.md` were updated afterwards (separate PR) with the CLI hash and the released status.
+
+## v0.12.0 merged-source packaging — 2026-12-11 (candidate; no tag, release or publication at the time; the tag and Release came later, see the section above)
 
 v0.12.0 is a minor release: the Settings page (#164, #165) and the narrow-sidebar layout with the gear next to History (#167). This section records the candidate packages built from the merged release PR. It is not a GitHub Release, registry publication or acceptance result. Nothing was tagged, uploaded or published.
 

@@ -1,6 +1,6 @@
 # Releasing Mittr Coder
 
-**Latest release: v0.11.6** (GitHub Release and Open VSX, 2026-12-10). Its evidence is in [publish-extension-open-vsx.md](verification/publish-extension-open-vsx.md); the 0.11.4 and 0.11.5 sections below are historical records of earlier decisions. The procedure sections apply to any future release.
+**Latest release: v0.12.0** (GitHub Release only, 2026-12-11; not on Open VSX or the Marketplace). **Latest on Open VSX: v0.11.7.** The v0.12.0 evidence is in [publish-extension-open-vsx.md](verification/publish-extension-open-vsx.md#v0120-tag-and-github-release--2026-12-11-maintainer-authorized). The v0.11.6 evidence is in [publish-extension-open-vsx.md](verification/publish-extension-open-vsx.md); the 0.11.4 and 0.11.5 sections below are historical records of earlier decisions. The procedure sections apply to any future release.
 
 ## Authorization boundary
 
