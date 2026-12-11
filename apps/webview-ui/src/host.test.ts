@@ -8,7 +8,7 @@ afterEach(() => {
 describe('acquireHost (the editor webview)', () => {
 	it('reports that the editor host offers the active file, @ mentions, / skills and setup buttons', () => {
 		vi.stubGlobal('acquireVsCodeApi', () => ({ postMessage: vi.fn(), getState: vi.fn(), setState: vi.fn() }));
-		expect(acquireHost().features).toEqual({ attachments: true, mentions: true, skills: true, editorSetup: true });
+		expect(acquireHost().features).toEqual({ attachments: true, mentions: true, skills: true, editorSetup: true, settings: true });
 	});
 
 	it('passes messages and saved state through to the editor', () => {

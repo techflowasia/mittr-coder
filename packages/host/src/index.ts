@@ -17,6 +17,7 @@ export * from './file-lister';
 export * from './modes';
 export * from './agent-config';
 export * from './auto-approve';
+export * from './settings-rules';
 export * from './pending';
 export * from './approval-recovery';
 export * from './overlay-fs';

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { PROVIDER_IDS, type ModelOption, type ProviderId } from '@mittr/protocol';
 import { TopDropdown } from './TopDropdown';
 
-const PROVIDER_LABEL: Record<ProviderId, string> = {
+export const PROVIDER_LABEL: Record<ProviderId, string> = {
 	anthropic: 'Anthropic',
 	'openai-compatible': 'OpenAI-compatible',
 	mittr: 'Mittr',

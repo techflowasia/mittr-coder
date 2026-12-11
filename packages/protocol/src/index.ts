@@ -307,6 +307,8 @@ export interface PanelState {
 	autoApprove?: AutoApproveState;
 	/** Present only while the list of saved conversations is open. */
 	history?: HistoryView;
+	/** Present only while the Settings page is open. */
+	settings?: SettingsView;
 	/** Workspace files the user chose with @ for the next message. Chosen by the user, checked again by the host. */
 	mentions: string[];
 	/** The skill the user chose with / for the next message, if any. Chosen by the user, checked again by the host when the message is sent. */
@@ -384,6 +386,90 @@ export interface AutoApproveState {
 	paused: boolean;
 }
 
+/**
+ * The only settings the Settings page can change, relative to the `mittrCoder.` section. `mcp.servers` is not here on
+ * purpose: a server is a program the machine will run, so it is shown on the page and edited only in the editor.
+ */
+export const SETTING_KEYS = [
+	'mittr.environment',
+	'anthropic.baseUrl',
+	'openaiCompatible.baseUrl',
+	'history.enabled',
+	'maxSteps',
+	'contextWindow',
+	'autoApprove.editFile',
+	'autoApprove.createFile',
+	'autoApprove.commands',
+] as const;
+
+export type SettingKey = (typeof SETTING_KEYS)[number];
+
+/** The value each setting holds. */
+export interface SettingsValues {
+	'mittr.environment': string;
+	'anthropic.baseUrl': string;
+	'openaiCompatible.baseUrl': string;
+	'history.enabled': boolean;
+	maxSteps: number;
+	contextWindow: number;
+	'autoApprove.editFile': boolean;
+	'autoApprove.createFile': boolean;
+	'autoApprove.commands': string[];
+}
+
+export type SettingValue = SettingsValues[SettingKey];
+
+export function isSettingKey(v: unknown): v is SettingKey {
+	return typeof v === 'string' && (SETTING_KEYS as readonly string[]).includes(v);
+}
+
+/** The most entries and the longest entry the parser lets through for a list; the host applies the real limits and says why. */
+const SETTING_LIST_PARSE_MAX = 200;
+const SETTING_TEXT_PARSE_MAX = 2_000;
+
+/** Which settings are text, switches, whole numbers or lists. The host decides what values of each kind are acceptable. */
+const SETTING_KIND: Record<SettingKey, 'text' | 'switch' | 'number' | 'list'> = {
+	'mittr.environment': 'text',
+	'anthropic.baseUrl': 'text',
+	'openaiCompatible.baseUrl': 'text',
+	'history.enabled': 'switch',
+	maxSteps: 'number',
+	contextWindow: 'number',
+	'autoApprove.editFile': 'switch',
+	'autoApprove.createFile': 'switch',
+	'autoApprove.commands': 'list',
+};
+
+/** A value of the right kind for the key, or undefined. Only the shape is checked here; the host checks the range and meaning. */
+function parseSettingValue(key: SettingKey, value: unknown): SettingValue | undefined {
+	switch (SETTING_KIND[key]) {
+		case 'text':
+			return typeof value === 'string' && value.length <= SETTING_TEXT_PARSE_MAX ? value : undefined;
+		case 'switch':
+			return typeof value === 'boolean' ? value : undefined;
+		case 'number':
+			return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
+		case 'list':
+			return Array.isArray(value) && value.length <= SETTING_LIST_PARSE_MAX && value.every((e) => typeof e === 'string' && e.length <= SETTING_TEXT_PARSE_MAX) ? [...(value as string[])] : undefined;
+	}
+}
+
+/** What the Settings page shows. Present exactly while the page is open. Never carries a key, a token or a value from the conversation. */
+export interface SettingsView {
+	/** The value in use for each setting: the user's own for the ones a workspace cannot set, the effective one for the rest. */
+	values: SettingsValues;
+	/** Settings a workspace or a folder also sets, so a change saved for the user does not apply in this window. */
+	overridden: SettingKey[];
+	/** The MCP servers the user listed, by name. They are shown, never edited, on the page. */
+	mcp: { names: string[]; invalid: number };
+	/** The workspace is trusted. When it is not, nothing is approved in advance whatever the switches say. */
+	trusted: boolean;
+	/** Why the last change was refused, with the setting it was for. */
+	refused?: { key: SettingKey; reason: string };
+	/** The setting the last change saved. `seq` grows, so the page can tell a new save from an old one. */
+	saved?: { key: SettingKey; seq: number };
+}
+
 /** Longest failure or refusal reason kept on a tool card. */
 const TOOL_DETAIL_LIMIT = 200;
 
@@ -452,6 +538,15 @@ export type WebviewToHost =
 	| { type: 'history_open'; id: string }
 	| { type: 'history_delete'; id: string }
 	| { type: 'history_delete_all' }
+	| { type: 'settings_show' }
+	| { type: 'settings_hide' }
+	/**
+	 * Asks the host to change one setting. It carries only the key and the value: whether the user has agreed is the host's
+	 * to find out, so nothing the page says about that is read.
+	 */
+	| { type: 'set_setting'; key: SettingKey; value: SettingValue }
+	/** Opens a setting in the editor's own settings: the MCP servers, or all of this extension's settings. */
+	| { type: 'settings_open'; target: 'mcp' | 'all' }
 	/** Asks for workspace files matching what was typed after @. `id` grows, so an old answer can be told from the latest. */
 	| { type: 'mention_search'; id: number; query: string }
 	| { type: 'mention_add'; path: string }
@@ -534,7 +629,18 @@ export function parseWebviewMessage(raw: unknown): WebviewToHost | undefined {
 		case 'history_show':
 		case 'history_hide':
 		case 'history_delete_all':
+		case 'settings_show':
+		case 'settings_hide':
 			return { type: raw.type };
+		case 'set_setting': {
+			if (!isSettingKey(raw.key)) {
+				return undefined;
+			}
+			const value = parseSettingValue(raw.key, raw.value);
+			return value === undefined ? undefined : ({ type: 'set_setting', key: raw.key, value } as WebviewToHost);
+		}
+		case 'settings_open':
+			return raw.target === 'mcp' || raw.target === 'all' ? { type: 'settings_open', target: raw.target } : undefined;
 		case 'mention_search':
 			return typeof raw.id === 'number' && Number.isInteger(raw.id) && raw.id >= 0 && typeof raw.query === 'string' ? { type: 'mention_search', id: raw.id, query: raw.query } : undefined;
 		case 'mention_add':

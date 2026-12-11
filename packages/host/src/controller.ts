@@ -1,4 +1,4 @@
-import { ChatSession, ProviderError, createAskUserTool, createDelegateTool, defaultIdGenerator, isSecretFileName, type ApprovalPort, type EventSink, type FileSystemPort, type IdGenerator, type LLMChunk, type LLMProvider, type Tool, type ToolRegistry } from '@mittr/core';
+import { ChatSession, ProviderError, createAskUserTool, normalizeMaxSteps, createDelegateTool, defaultIdGenerator, isSecretFileName, type ApprovalPort, type EventSink, type FileSystemPort, type IdGenerator, type LLMChunk, type LLMProvider, type Tool, type ToolRegistry } from '@mittr/core';
 import type { MittrCatalog } from './mittr-catalog';
 import { CUT_OFF_NOTICE, EDITOR_ONLY_NOTICE, NO_MODELS_NOTICE, describeGatewayFailure } from './mittr-messages';
 import type { MittrSession, SignInOutcome } from './mittr-session';
@@ -32,15 +32,18 @@ import {
 	type Attachment,
 	type Toggles,
 } from './context';
-import { resolveContextWindow, resolveMaxSteps } from './agent-config';
+import { DEFAULT_CONTEXT_WINDOW, MIN_CONTEXT_WINDOW, resolveContextWindow, resolveMaxSteps } from './agent-config';
+import { checkSetting, confirmationFor, lockedWhileRunning, needsConfirmation } from './settings-rules';
+import { isSimpleCommand } from './auto-approve';
+import { parseMittrEnvironment } from './mittr-environment';
 import { filterTools, subAgentPromptFor } from './modes';
 import { CheckpointStore, describeUndo, undoNote, type CheckpointFiles } from './checkpoints';
 import { describeCondense } from './condense-notice';
 import { KeyStore, redactKey } from './keys';
 import { PendingInteractions } from './pending';
 import { captureRecovery, reviewRecovery, type ApprovalRecoveryDeps, type RecoveryEntry } from './approval-recovery';
-import type { ApprovalRequest, ToolCall } from '@mittr/protocol';
-import type { EditorPort, FileListPort, LogPort, PanelPort, SetupActionsPort, SettingsPort } from './ports';
+import type { ApprovalRequest, SettingKey, SettingValue, SettingsValues, SettingsView, ToolCall } from '@mittr/protocol';
+import type { ConfirmPort, EditorPort, FileListPort, LogPort, PanelPort, SetupActionsPort, SettingsPort, SettingsStorePort } from './ports';
 import { resolveProvider, type ProviderFactoryDeps, type ResolvedProvider } from './provider-factory';
 
 export interface ControllerDeps {
@@ -100,6 +103,11 @@ export interface ControllerDeps {
 	 * are running and what the user should be told; nothing is started for any other mode.
 	 */
 	mcp?: { prepare(): Promise<{ tools: Tool[]; notices: string[] }>; dispose(): Promise<void> };
+	/**
+	 * The Settings page. `store` reads and writes the user's own settings; `confirm` is the dialog the host shows before a
+	 * change that widens what the assistant may do. Without this dep no page is offered and the messages do nothing.
+	 */
+	settingsPage?: { store: SettingsStorePort; confirm: ConfirmPort };
 	/** The clock, replaceable in tests. */
 	now?: () => number;
 	/** The folder commands run in, shown on the approval card. The host knows it; the assistant does not. */
@@ -175,6 +183,13 @@ export class ChatController {
 	/** The list of saved conversations is open; `historyError` is why the last open or delete failed. */
 	private historyOpen = false;
 	private historyError: string | undefined;
+	/** The Settings page is open (host state, so hiding the tab keeps it). */
+	private settingsOpen = false;
+	private settingsRefused: SettingsView['refused'];
+	private settingsSaved: SettingsView['saved'];
+	private settingsSeq = 0;
+	/** A confirmation dialog is open: any other change from the page is dropped until it is answered. */
+	private confirming = false;
 	/** The last provider error of the turn in progress, kept with its code (the loop passes on only its text). */
 	private turnFailure: ProviderError | undefined;
 	/** Shared startup recovery promise; resolves before the first webview snapshot. */
@@ -270,6 +285,7 @@ export class ChatController {
 				this.interactions.respond(message);
 				return;
 			case 'new_chat':
+				this.settingsOpen = false;
 				this.conversationGeneration++;
 				await this.newChat();
 				return;
@@ -292,7 +308,30 @@ export class ChatController {
 			case 'sign_out':
 				await this.signOut();
 				return;
+			case 'settings_show':
+				if (this.deps.settingsPage) {
+					this.settingsOpen = true;
+					this.historyOpen = false;
+					this.settingsRefused = undefined;
+					this.settingsSaved = undefined;
+					await this.pushState();
+				}
+				return;
+			case 'settings_hide':
+				this.settingsOpen = false;
+				this.settingsRefused = undefined;
+				await this.pushState();
+				return;
+			case 'settings_open':
+				if (this.deps.settingsPage && this.settingsOpen) {
+					await this.deps.settingsPage.store.openSetting(message.target).catch(() => undefined);
+				}
+				return;
+			case 'set_setting':
+				await this.setSetting(message.key, message.value);
+				return;
 			case 'history_show':
+				this.settingsOpen = false;
 				this.historyOpen = true;
 				this.historyError = undefined;
 				await this.pushState();
@@ -303,6 +342,7 @@ export class ChatController {
 				await this.pushState();
 				return;
 			case 'history_open':
+				this.settingsOpen = false;
 				this.conversationGeneration++;
 				await this.openConversation(message.id);
 				return;
@@ -499,6 +539,7 @@ export class ChatController {
 		this.turnFailure = undefined;
 		this.policy.startMessage();
 		this.historyOpen = false;
+		this.settingsOpen = false;
 		this.historyError = undefined;
 
 		const context = buildAttachments(offerContext(this.deps.editor.current()), this.toggles);
@@ -953,6 +994,7 @@ export class ChatController {
 		this.secretCalls = new Set();
 		this.dirty = false;
 		this.historyOpen = false;
+		this.settingsOpen = false;
 		this.historyError = undefined;
 		this.mentions = [];
 		this.mentionNotice = undefined;
@@ -1159,6 +1201,121 @@ export class ChatController {
 		await this.pushState();
 	}
 
+	/** The settings as the page shows them: each one as the rest of the extension reads it, so a bad stored value shows as the default in use. */
+	private settingsValues(store: SettingsStorePort): { values: SettingsValues; overridden: SettingKey[] } {
+		const overridden: SettingKey[] = [];
+		const read = (key: SettingKey): unknown => {
+			const stored = store.read(key);
+			if (stored.overridden) {
+				overridden.push(key);
+			}
+			return stored.value;
+		};
+		const text = (key: SettingKey): string => {
+			const v = read(key);
+			return typeof v === 'string' ? v : '';
+		};
+		const contextWindow = read('contextWindow');
+		const commands = read('autoApprove.commands');
+		const values: SettingsValues = {
+			'mittr.environment': parseMittrEnvironment(text('mittr.environment')),
+			'anthropic.baseUrl': text('anthropic.baseUrl'),
+			'openaiCompatible.baseUrl': text('openaiCompatible.baseUrl'),
+			'history.enabled': read('history.enabled') !== false,
+			maxSteps: normalizeMaxSteps(read('maxSteps')),
+			contextWindow: typeof contextWindow === 'number' && Number.isInteger(contextWindow) && contextWindow >= MIN_CONTEXT_WINDOW ? contextWindow : DEFAULT_CONTEXT_WINDOW,
+			'autoApprove.editFile': read('autoApprove.editFile') === true,
+			'autoApprove.createFile': read('autoApprove.createFile') === true,
+			'autoApprove.commands': Array.isArray(commands) ? commands.filter((c, i): c is string => isSimpleCommand(c) && commands.indexOf(c) === i).slice(0, 50) : [],
+		};
+		return { values, overridden };
+	}
+
+	/** What the page shows. Values, names and flags only: no key, token or conversation text. */
+	private settingsView(): SettingsView | undefined {
+		const page = this.deps.settingsPage;
+		if (!page || !this.settingsOpen) {
+			return undefined;
+		}
+		const { values, overridden } = this.settingsValues(page.store);
+		return {
+			values,
+			overridden,
+			mcp: page.store.mcp(),
+			trusted: this.deps.autoApprove?.trusted() ?? this.deps.history?.trusted() ?? true,
+			...(this.settingsRefused ? { refused: { ...this.settingsRefused } } : {}),
+			...(this.settingsSaved ? { saved: { ...this.settingsSaved } } : {}),
+		};
+	}
+
+	/**
+	 * One change from the page. The page is not trusted: the key and the value are checked again here, the host decides
+	 * whether the user must agree, and nothing is written until then. Only the user's own settings are written.
+	 */
+	private async setSetting(key: SettingKey, value: SettingValue): Promise<void> {
+		const page = this.deps.settingsPage;
+		if (!page || !this.settingsOpen || this.confirming) {
+			return;
+		}
+		const refuse = async (reason: string): Promise<void> => {
+			this.settingsRefused = { key, reason };
+			this.settingsSaved = undefined;
+			await this.pushState();
+		};
+		if (lockedWhileRunning(key) && (this.running || this.starting)) {
+			await refuse('Wait until the reply has finished, then change this.');
+			return;
+		}
+		const checked = checkSetting(key, value);
+		if (!checked.ok) {
+			await refuse(checked.reason);
+			return;
+		}
+		const previous = this.settingsValues(page.store).values[key];
+		const next = checked.value;
+		if (JSON.stringify(previous) === JSON.stringify(next)) {
+			this.settingsRefused = undefined;
+			await this.pushState();
+			return;
+		}
+		if (needsConfirmation(key, previous, next)) {
+			this.confirming = true;
+			let agreed = false;
+			try {
+				agreed = await page.confirm.confirm(confirmationFor(key, previous, next));
+			} catch {
+				agreed = false;
+			} finally {
+				this.confirming = false;
+			}
+			if (this.disposed) {
+				return;
+			}
+			if (!agreed) {
+				this.settingsRefused = undefined;
+				await this.pushState();
+				return;
+			}
+			// A reply may have started while the dialog was open.
+			if (lockedWhileRunning(key) && (this.running || this.starting)) {
+				await refuse('A reply started while you were deciding. Nothing was changed.');
+				return;
+			}
+		}
+		try {
+			await page.store.write(key, next);
+		} catch (error) {
+			await refuse(`Could not save: ${error instanceof Error ? error.message : String(error)}`);
+			return;
+		}
+		this.settingsRefused = undefined;
+		this.settingsSaved = { key, seq: ++this.settingsSeq };
+		await this.pushState();
+		if (key === 'mittr.environment') {
+			await this.refreshMittrSessionState();
+		}
+	}
+
 	/** Saving is on: there is a store, the setting is on, and the workspace is trusted. */
 	private savingOn(): boolean {
 		const h = this.deps.history;
@@ -1302,6 +1459,7 @@ export class ChatController {
 		const open = this.interactions.current();
 		const pending = open ? structuredClone(open) : undefined;
 		const kinds = this.policy.kinds();
+		const settings = this.settingsView();
 		// Between replies only: the chat gets paths and actions, never the text the checkpoint holds.
 		const checkpoint = this.running ? undefined : this.deps.checkpoints?.store.view();
 		return {
@@ -1323,6 +1481,7 @@ export class ChatController {
 			...(checkpoint ? { checkpoint } : {}),
 			...(pending ? { pending } : {}),
 			...(kinds.length > 0 ? { autoApprove: { kinds, paused: this.policy.paused } } : {}),
+			...(settings ? { settings } : {}),
 			...(this.historyOpen ? { history: { entries, enabled: this.savingOn(), ...(this.historyError ? { error: this.historyError } : {}) } } : {}),
 		};
 	}

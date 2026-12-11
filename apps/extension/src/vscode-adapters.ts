@@ -1,12 +1,13 @@
 import * as path from 'path';
 import * as vscode from 'vscode';
 import { FileSystemError, type DiagnosticItem, type DiagnosticsPort } from '@mittr/core';
-import type { KeyProviderId } from '@mittr/protocol';
+import { isSettingKey, type KeyProviderId, type SettingKey, type SettingValue } from '@mittr/protocol';
 import {
 	readAutoApproveSettings,
 	readMcpConfig,
 	type AutoApproveSettings,
 	type BufferPort,
+	type ConfirmPort,
 	type EditorPort,
 	type EditorSnapshot,
 	type FileListPort,
@@ -14,7 +15,9 @@ import {
 	type McpConfig,
 	type SecretsPort,
 	type SettingsPort,
+	type SettingsStorePort,
 	type SetupActionsPort,
+	type StoredSetting,
 } from '@mittr/host';
 
 export function secretsAdapter(secrets: vscode.SecretStorage): SecretsPort {
@@ -63,6 +66,49 @@ export function settingsAdapter(): SettingsPort {
 		},
 	};
 }
+
+/** Settings the editor takes only from the user's own level, so a workspace value is never read for them. */
+const USER_LEVEL_ONLY: readonly SettingKey[] = ['mittr.environment', 'autoApprove.editFile', 'autoApprove.createFile', 'autoApprove.commands'];
+
+/**
+ * The writable settings of the Settings page. `read` gives the value in use: the user's own for a setting that only the
+ * user level can set, the effective one for the rest, with a flag when a workspace or folder also sets it. `write`
+ * stores at the user's own level and nowhere else, and only a key from the page's fixed list.
+ */
+export function settingsStore(): SettingsStorePort {
+	return {
+		read: (key): StoredSetting => {
+			const info = vscode.workspace.getConfiguration('mittrCoder').inspect<unknown>(key);
+			if (USER_LEVEL_ONLY.includes(key)) {
+				return { value: info?.globalValue ?? info?.defaultValue, overridden: false };
+			}
+			const overridden = info?.workspaceValue !== undefined || info?.workspaceFolderValue !== undefined;
+			const value = info?.workspaceFolderValue ?? info?.workspaceValue ?? info?.globalValue ?? info?.defaultValue;
+			return { value, overridden };
+		},
+		mcp: () => {
+			const config = readMcpConfig((key) => vscode.workspace.getConfiguration('mittrCoder').inspect(key));
+			return { names: config.servers.map((server) => server.name), invalid: config.invalid.length };
+		},
+		write: async (key: SettingKey, value: SettingValue) => {
+			if (!isSettingKey(key)) {
+				throw new Error('That setting cannot be changed here.');
+			}
+			await vscode.workspace.getConfiguration('mittrCoder').update(key, value, vscode.ConfigurationTarget.Global);
+		},
+		openSetting: async (target) => {
+			await vscode.commands.executeCommand('workbench.action.openSettings', target === 'mcp' ? 'mittrCoder.mcp.servers' : 'mittrCoder');
+		},
+	};
+}
+
+/** A dialog the page cannot answer: only a click on the agreeing button counts, and closing it is a refusal. */
+export const confirmDialog: ConfirmPort = {
+	async confirm({ title, detail, action }) {
+		const choice = await vscode.window.showWarningMessage(title, { modal: true, detail }, action);
+		return choice === action;
+	},
+};
 
 /**
  * The active text editor. When the chat tab itself has focus VS Code reports no active text editor,
