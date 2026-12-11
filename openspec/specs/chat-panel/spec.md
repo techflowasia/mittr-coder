@@ -699,7 +699,7 @@ Once the panel has been told that no reply is running, the system SHALL accept t
 - **THEN** only one reply starts
 
 ### Requirement: The chat has an icon and is usable at sidebar width
-The extension SHALL have an icon in the Activity Bar for the chat and an icon for the Extensions list, and the chat SHALL be usable at the width of a sidebar, about 320 pixels and up: no horizontal scrolling of the page, every control reachable, and long text, paths and code wrapped or scrolled inside their own blocks. The Extensions-list icon SHALL be the Mittr logo as a 128 by 128 PNG, and the Activity Bar icon SHALL be its mark as one single-color SVG.
+The extension SHALL have an icon in the Activity Bar for the chat and an icon for the Extensions list, and the chat SHALL be usable at the width of a sidebar, down to the editor's minimum of 170 pixels: nothing overlaps, the page does not scroll sideways, every control is reachable, and long text, paths and code wrap or scroll inside their own blocks. The Extensions-list icon SHALL be the Mittr logo as a 128 by 128 PNG, and the Activity Bar icon SHALL be its mark as one single-color SVG.
 
 #### Scenario: The Activity Bar icon
 - **WHEN** the extension is installed
@@ -712,6 +712,14 @@ The extension SHALL have an icon in the Activity Bar for the chat and an icon fo
 #### Scenario: A narrow sidebar
 - **WHEN** the chat is shown at a width of 320 pixels
 - **THEN** the page does not scroll sideways and the top bar, the message box, the mode and model controls, an approval card with a diff, and the history list are all fully usable
+
+#### Scenario: The narrowest sidebar
+- **WHEN** the chat is shown at a width of 170 pixels
+- **THEN** the top bar buttons, the message box, and its Mode, Provider, Model and Send controls do not overlap each other, nothing is cut off at the right edge, and the page does not scroll sideways
+
+#### Scenario: Send does not sit on the Model field
+- **GIVEN** Mode, Provider, Model and Send do not fit on one line
+- **THEN** Send is shown on a line of its own below the other controls, and every control can still be reached and used
 
 ### Requirement: The chat tells the user when a reply was cut off
 The system SHALL show a neutral notice in the conversation, not an error, when the model's reply ended at its output limit, saying that the reply was cut and that the user can ask it to continue.
@@ -834,12 +842,12 @@ The composer SHALL receive keyboard focus when it mounts enabled. It SHALL NOT t
 - **WHEN** a pending approval is answered or ends
 - **THEN** the composer becomes enabled under the existing rules without taking keyboard focus solely because the approval state changed
 
-### Requirement: Settings button at the far left of the top bar
-Where the host offers settings, the top bar SHALL show a gear button at its far left, before the title, while History and New chat stay at the right. The button SHALL have the accessible name "Settings", a hover title, and a pressed state that shows whether the page is open. Where the host does not offer settings the button SHALL NOT be shown.
+### Requirement: Settings button next to History in the top bar
+Where the host offers settings, the top bar SHALL show a gear button in the group of buttons at its right, directly before History, so that the group reads Settings, History, New chat and the title is the first thing in the bar. The button SHALL have the accessible name "Settings", a hover title, and a pressed state that shows whether the page is open. Where the host does not offer settings the button SHALL NOT be shown.
 
 #### Scenario: Position
 - **WHEN** the chat opens in the editor
-- **THEN** the gear is the first control of the top bar, before the title, and History and New chat are at the right
+- **THEN** the top bar shows the title first, then Settings, History and New chat together at the right, in that order
 
 #### Scenario: Open state
 - **GIVEN** the Settings page is open
@@ -851,4 +859,4 @@ Where the host offers settings, the top bar SHALL show a gear button at its far 
 
 #### Scenario: Keyboard
 - **WHEN** the user tabs through the top bar
-- **THEN** the Settings button is reached first and can be pressed with Enter or Space
+- **THEN** the Settings button is reached before History and New chat and can be pressed with Enter or Space
