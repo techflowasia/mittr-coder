@@ -45,4 +45,4 @@
 
 - [x] 7.1 Run `pnpm run compile` and `pnpm test` from the repo root and fix failures
 - [ ] 7.2 In the editor: change each setting, decline and confirm each dialog, check the user `settings.json`, check a workspace override, check an untrusted workspace, check at the narrowest sidebar width
-- [ ] 7.3 Archive the change after the implementation is merged
+- [x] 7.3 Archive the change after the implementation is merged
