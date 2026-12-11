@@ -1,5 +1,19 @@
 # Open VSX preparation and compatibility evidence
 
+## v0.12.0 Open VSX publication — 2026-12-11 (maintainer-authorized)
+
+The maintainer asked for v0.12.0 on Open VSX and the Visual Studio Marketplace and said the tokens would come through the private card. All times UTC.
+
+**Preflight.** `GET /api/techflowasia/mittr-coder/0.12.0` returned `Extension not found` (an explicit not-found); the namespace already had 0.11.7 and earlier. The staged VSIX hash equalled the GitHub Release digest (`afa70c40…f042`), tag `v0.12.0` still peeled to `144e101`, and `ovsx` 1.4.0 and `vsce` 4.1.0 were the project's pinned tools.
+
+**Open VSX upload.** The maintainer entered the token on a private card; it was injected into one command's environment only and the assistant never saw it. Command: `pnpm --filter mittr-coder exec ovsx publish <staged VSIX> --registryUrl https://open-vsx.org` (no rebuild), exit 0, output "Published techflowasia.mittr-coder v0.12.0".
+
+**Registry verification.** The exact-version endpoint kept returning "not found" for about 90 seconds after the upload (indexing delay), then returned the version. Metadata: namespace `techflowasia`, name `mittr-coder`, version `0.12.0`, timestamp 2026-12-11T12:30:30Z, `preRelease: false`, `deprecated: false`, `verified: true`, `downloadable: true`, engine `^1.107.0`, license MIT. The VSIX was downloaded from the metadata-provided URL (`…/0.12.0/file/techflowasia.mittr-coder-0.12.0.vsix`): 230452 bytes, SHA-256 `afa70c40d3b256f8e1fade562ffa2b5d06c5fa96c870618ef96cf7f5d2b1f042`, `cmp` identical to the staged file and the GitHub Release asset, embedded `package.json` version `0.12.0`. For a short time the `/latest` endpoint still returned 0.11.7 after the version page worked; when checked again a few minutes later it returned 0.12.0.
+
+**Marketplace: not done.** The maintainer declined the private token card for `vsce publish`, so nothing was uploaded and no `VSCE_PAT` was entered. A public query of the Marketplace gallery shows only 0.11.7 (last updated 2026-12-10T21:03Z). v0.12.0 is therefore not on the Marketplace. This is not a failure; it waits for the maintainer to ask again.
+
+**Not done.** Installing 0.12.0 from Open VSX through an editor's Extensions view (the check in `docs/releasing.md` step 4) was not run, so there is no registry-install evidence for this version; the acceptance on VS Code 1.150.0 was of a local VSIX. No remote CI. No acceptance on Antigravity or Insiders.
+
 ## v0.12.0 tag and GitHub Release — 2026-12-11 (maintainer-authorized)
 
 The maintainer asked for the tag and the GitHub Release after reviewing the release notes. This is the GitHub Release only: nothing was uploaded to Open VSX or the Marketplace, so the latest version on Open VSX is still v0.11.7. All times UTC.
