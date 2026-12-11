@@ -1,0 +1,48 @@
+# Tasks
+
+## 1. Protocol
+
+- [ ] 1.1 Add `SettingKey` (the ten keys), `SettingValue`, and the messages `settings_show`, `settings_hide`, `set_setting` to `WebviewToHost`; add `SettingsView` (values, per-key `overriddenByWorkspace`, MCP names and count, key-set flags, the last refusal reason) to `PanelState` as an optional `settings`
+- [ ] 1.2 Validate the new messages in `parseWebviewMessage`: unknown key, wrong value type, and extra fields are refused or dropped; `set_setting` carries only `key` and `value`
+- [ ] 1.3 Test: every accepted message round-trips; unknown keys (`mcp.servers`, `autoApprove.x`, `provider`), wrong types and a `confirmed: true` extra field are refused or ignored
+
+## 2. Host rules and ports
+
+- [ ] 2.1 Add pure rules in `packages/host` for each key (environment names, base URL scheme and host, whole-number minimums, simple commands, list of at most 50, no duplicates) returning a value or a reason; reuse `isSimpleCommand`
+- [ ] 2.2 Add `needsConfirmation(key, old, next)` and the dialog text builder, built from key and values only
+- [ ] 2.3 Add `SettingsStorePort` (`read`, `write`, `openSetting`) and `ConfirmPort` to `ports.ts`, with fakes in `test/fakes.ts`
+- [ ] 2.4 Test: each rule accepts and refuses the cases in `specs/settings-page`; `needsConfirmation` is false for off, remove and clear and true for every widening change
+
+## 3. Controller
+
+- [ ] 3.1 Hold `settingsOpen` in the controller; `settings_show`/`settings_hide` push state; `new_chat`, `history_show` and `history_open` close the page, and opening the page closes History
+- [ ] 3.2 Handle `set_setting`: refuse with a notice when there is no store; refuse while running for Model, base URL, Mittr server and Permissions keys; validate; confirm through `ConfirmPort` when needed; write at the user level; push the stored value; keep one confirmation open at a time and drop messages meanwhile
+- [ ] 3.3 Build the settings snapshot for `PanelState` (effective values, workspace overrides, MCP names via `readMcpConfig`, key-set flags only, never a key)
+- [ ] 3.4 Test with fakes: show and hide, closes on New chat and History, write on confirm, nothing on decline or dismiss, no dialog for lowering changes, refusals while running, no store, a forged `set_setting` still asks, nothing written for an invalid value, no secret in any state or message
+
+## 4. Extension
+
+- [ ] 4.1 Implement `SettingsStorePort` in `vscode-adapters.ts`: read with `inspect` (user value for application-scoped keys, effective value plus override flag for the rest), write with `ConfigurationTarget.Global` only, `openSetting` through `workbench.action.openSettings`
+- [ ] 4.2 Implement `ConfirmPort` with a modal warning message; a dismissed dialog counts as declined
+- [ ] 4.3 Wire both ports in `chat-view.ts`; rebuild the snapshot on `onDidChangeConfiguration`; set the settings feature flag for the editor webview
+- [ ] 4.4 Test in the extension host: a write lands at the user level and not in the workspace; an application-scoped key shows the user value; an external change refreshes the snapshot; the dialog text names the old and new value
+
+## 5. Webview
+
+- [ ] 5.1 Add a 16 px `SettingsIcon` to `icons.tsx` in the style of the others and leave `SettingsGearIcon` unchanged
+- [ ] 5.2 Add `features.settings` to `HostFeatures`, the default host, `fakeHost` and the web host (false there); update the tests that assert `features`
+- [ ] 5.3 Put the Settings button first in the top bar, before the title, with an accessible name, a title and `aria-pressed`; hide it when the feature is off
+- [ ] 5.4 Build `SettingsPage` with a sticky search box and group shortcuts, the five groups in order, and row components for switch, number, text, select, command list and read-only MCP list; apply on release, blur or Enter; show "Saved" and refusal reasons; disable locked controls while running; `Esc` closes
+- [ ] 5.5 Style at sidebar width with the editor's theme variables; nothing cut off or scrolling sideways
+- [ ] 5.6 Test: button position, order and state; page replaces the conversation and closes on the listed actions; shortcuts, search and the empty result; each control posts the right `set_setting`; a refusal shows its reason and the stored value; locked while running; no button without the feature; no MCP edit controls; keyboard order and `Esc`; the model on the page and in the composer stay equal
+
+## 6. Specs and docs
+
+- [ ] 6.1 Update `docs/architecture.md` with the Settings page, its ports and its safeguards
+- [ ] 6.2 Run `openspec validate settings-page --strict`
+
+## 7. Verify
+
+- [ ] 7.1 Run `pnpm run compile` and `pnpm test` from the repo root and fix failures
+- [ ] 7.2 In the editor: change each setting, decline and confirm each dialog, check the user `settings.json`, check a workspace override, check an untrusted workspace, check at the narrowest sidebar width
+- [ ] 7.3 Archive the change after the implementation is merged
