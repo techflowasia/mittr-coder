@@ -1,5 +1,48 @@
 # Open VSX preparation and compatibility evidence
 
+## v0.12.0 merged-source packaging — 2026-12-11 (candidate; no tag, release or publication)
+
+v0.12.0 is a minor release: the Settings page (#164, #165) and the narrow-sidebar layout with the gear next to History (#167). This section records the candidate packages built from the merged release PR. It is not a GitHub Release, registry publication or acceptance result. Nothing was tagged, uploaded or published.
+
+**Source.** Release PR #169 (`release/v0.12.0` into `develop`, merged by the maintainer) has merge commit `144e10117b4efa3a4bdfa65af6a4921df781e6cf`, which is contained in `origin/develop` (`git merge-base --is-ancestor`). Packaged from a clean detached worktree of exactly that commit: `git status` was empty before and after building. Platform Darwin arm64, Node v24.21.0, pnpm 12.21.0 (the committed `packageManager`), `pnpm install --frozen-lockfile`. The worktree sat outside the source checkout and is removed afterwards.
+
+**Commands.** `pnpm run compile`, `pnpm run build:libs`, `pnpm run build:ui`, `pnpm --filter @mittr/cli run package`, `pnpm --filter mittr-coder run package`, then `vsce package --no-dependencies` in `apps/extension`.
+
+| Asset | Bytes | SHA-256 |
+|---|---:|---|
+| `mittr-coder-0.12.0.vsix` | 230452 | `afa70c40d3b256f8e1fade562ffa2b5d06c5fa96c870618ef96cf7f5d2b1f042` |
+| `mittr-0.12.0.tgz` (CLI) | 256455 | `d98eb1adfaa51f5a42b9e6f88969219ad911a195b42892999eb8a5c88caf2f35` |
+
+Both files are staged outside the repository in `v0.12.0-artifacts/` of the assistant's temporary directory. A temporary path is not a durable backup; the files can be rebuilt from the commit above, but a rebuild is a different candidate unless its hash is identical. The VSIX is a zip: an earlier preliminary build made before the merge (from the release branch, hash `76226149…`) has the same size and byte-identical contents (`diff -r` of the unpacked files) but a different zip hash, so it must not be treated as this file.
+
+**VSIX inspection.** Identity `techflowasia.mittr-coder`, version `0.12.0`, engine `^1.107.0`, license MIT (`LICENSE.txt`, Techflow), main `./dist/extension.js`, icon `media/icon.png`. 11 files: manifest and content types, `LICENSE.txt`, `changelog.md`, `readme.md`, `package.json`, `media/icon.png`, `media/mittr.svg`, `dist/extension.js` (213026 bytes), `dist/webview/index.js` (401055) and `index.css` (21679). No `node_modules`. `dist/extension.js`, `dist/webview/index.js` and `package.json` contain no `OVSX_PAT`, `VSCE_PAT`, `open-vsx`, `ghp_` or `sk-ant` text; the only `open-vsx` text is in the documentation files (`readme.md`, `changelog.md`). The embedded changelog has the dated `0.12.0` section with its acceptance limitations.
+
+**CLI tarball inspection.** `mittr` `0.12.0`, `private: true`, license `UNLICENSED` (unchanged, the previously acknowledged CLI metadata), engines `node >=22`, no runtime dependencies or scripts; contents `bin/mittr.js` and `web/` (`index.html`, `index.js`, `index.css`).
+
+**CLI runs.** `pnpm --filter @mittr/cli run smoke` passed on Node 22.23.1 and on Node 24.21.0. The unpacked tarball's `bin/mittr.js --version` printed `mittr 0.12.0` on both. Other platforms and runtimes were not run.
+
+**Local checks on the merge commit's worktree.** `pnpm test` exit 0 (protocol 176, core 520, host 871, server 51, cli 207, extension 87, webview-ui 352, distribution 6), `pnpm run check-types` (no errors), `pnpm run lint` (0 errors; one existing warning each in webview-ui, host and cli), `openspec validate --strict --all` 30/30, `git diff --check` clean. These are local results; remote CI is disabled in this repository and was not run, and the branch has no protection.
+
+The first `pnpm test` in the fresh worktree exited 1 for an environmental reason: the extension suite could not download VS Code (`@vscode/test-electron request timeout out after 15000ms`, the fresh worktree having no cached editor) and the CLI suite was then stopped by the recursive run (SIGTERM). The CLI suite passed on its own (207), and after the main checkout's cached VS Code 1.146.0 was linked into the worktree (a link, removed afterwards; the worktree status stayed clean) the whole `pnpm test` passed. The extension tests therefore ran on VS Code 1.146.0.
+
+**Not done / still required.**
+- Exact-artifact acceptance of this VSIX was run afterwards on VS Code 1.150.0 only; see "Acceptance of the staged VSIX" below. It was not run in Antigravity or Insiders.
+- No tag, GitHub Release or registry upload. These need separate maintainer permission, and the staged files must still match the hashes above when they happen. The README CLI tarball hash is left to be recorded at release.
+
+### Acceptance of the staged VSIX (VS Code 1.150.0) — 2026-12-11
+
+One run, macOS arm64, VS Code 1.150.0, driven through the accessibility API and screenshots (cua-driver 0.71.1). The result applies to this build and these widths only.
+
+- **Artifact.** The staged `mittr-coder-0.12.0.vsix` (230452 bytes, SHA-256 `afa70c40d3b256f8e1fade562ffa2b5d06c5fa96c870618ef96cf7f5d2b1f042`) was hash-checked, then installed with `code --install-extension` (no `--force`) into a new `--extensions-dir`. `--list-extensions --show-versions` showed `techflowasia.mittr-coder@0.12.0`.
+- **Profile.** New `--user-data-dir`, new `--extensions-dir` and an empty workspace in a temporary directory. The user's own editor profiles were not touched.
+- **Provider.** `mittrCoder.provider` was set to `anthropic` in that profile so the chat and Settings page open without a Mittr account. The Mittr sign-in flow was therefore not exercised end to end; the Settings page only showed "Not signed in to Mittr" with a Sign in button.
+- **Widths.** The sidebar was dragged to about 200 and about 320 CSS pixels. Widths were estimated from the screenshots by edge detection (about 200 and 318), not read from the editor, so they are approximate.
+- **Chat view, both widths.** No clipping, horizontal overflow or overlapping text. At 200 px the header icons wrap to a second line, the composer placeholder is cut off at the bottom of its box (cosmetic) and the mode, provider and model selectors stack; all remain readable and Send fits. At 320 px the icons stay on one line and the placeholder wraps in full.
+- **Settings page, both widths.** Opened from the gear next to History. Header, back arrow, search, the section nav (wraps to 4 rows at 200 px, 2 rows at 320 px), Account, Model, Permissions, Behavior and Advanced were scrolled through to the end ("Open all settings in the editor" visible, wraps to two lines at 200 px). No clipping or horizontal overflow in any section; inputs and buttons fit their rows; helper text and checkbox labels wrap. At 200 px the stacked composer takes about 215 of about 790 px, so the scrolling area is short; this is cramped but usable.
+- **Functions tried.** The search box filters sections: typing "step" showed only Behavior with Save conversations, Step limit and Context window, and the clear button appeared. Individual setting values were not edited, so saving a changed value was not tested here.
+- **Unexplained event.** In one earlier attempt, clicking the search box and typing in a single scripted call left the view on chat instead of Settings. Two later attempts (click, then type, separately) behaved correctly. The cause is unknown; it is not counted as a defect, but not shown to be absent.
+- **Not tested.** Antigravity, Insiders and other platforms; the signed-out Mittr login path; editing and persisting setting values; widths other than the two above; a real model conversation.
+
 ## v0.11.7 release and Open VSX publication — 2026-12-10/11 (maintainer-authorized)
 
 The maintainer asked for the release package to be compared with the tested VSIX, then for the tag, GitHub Release and Open VSX publication. All times UTC.
