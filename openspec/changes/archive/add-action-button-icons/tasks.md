@@ -70,7 +70,7 @@
 - [ ] 3.1 Add `.icon` class (or inline style) for icon SVGs: `width: 16px; height: 16px; flex-shrink: 0; display: inline-block;`
 - [x] 3.2 Update `button` base style to use `display: inline-flex; align-items: center; gap: 4px;` for icon + text layout.
 - [ ] 3.3 Ensure icon-only buttons maintain the same padding as before (or adjust to keep the same hit area).
-- [ ] 3.4 Verify that `.composer-controls .send`, `.composer-controls .stop`, `.stop`, and `.banner button` styles still work with the new layout.
+- [x] 3.4 Verify that `.composer-controls .send`, `.composer-controls .stop`, `.stop`, and `.banner button` styles still work with the new layout.
 
 ## 4. Tests
 
