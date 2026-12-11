@@ -45,4 +45,8 @@
 
 - [x] 7.1 Run `pnpm run compile` and `pnpm test` from the repo root and fix failures
 - [ ] 7.2 In the editor: change each setting, decline and confirm each dialog, check the user `settings.json`, check a workspace override, check an untrusted workspace, check at the narrowest sidebar width
+  - Partly checked in an Extension Development Host (restricted workspace, isolated profile), driven through accessibility:
+    - Done: the gear sits at the far left of the top bar; the page opens and shows its sections; the restricted-workspace notice shows on Permissions; "Edit files without asking" confirm then writes `autoApprove.editFile: true` to the user `settings.json`; refusing "Create files without asking" leaves it unticked and writes nothing; the pre-approved command dialog shows "Now: none / New: npm test"; removing a command writes `[]`.
+    - Not done: leaving the page with the back arrow; the base URL and `mittr.environment` dialogs; a workspace override; a trusted workspace; the narrowest sidebar width.
+    - Unresolved: refusing the pre-approved command dialog could not be shown. The dialog closed within about two seconds and `npm test` was written, but the automation could not send a reliable click or key to the native dialog, so it is unknown whether it was refused, timed out or answered by the tool. Repeat this one by hand.
 - [x] 7.3 Archive the change after the implementation is merged
