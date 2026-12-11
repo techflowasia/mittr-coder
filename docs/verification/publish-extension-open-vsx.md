@@ -1,5 +1,35 @@
 # Open VSX preparation and compatibility evidence
 
+## v0.12.0 merged-source packaging — 2026-12-11 (candidate; no tag, release or publication)
+
+v0.12.0 is a minor release: the Settings page (#164, #165) and the narrow-sidebar layout with the gear next to History (#167). This section records the candidate packages built from the merged release PR. It is not a GitHub Release, registry publication or acceptance result. Nothing was tagged, uploaded or published.
+
+**Source.** Release PR #169 (`release/v0.12.0` into `develop`, merged by the maintainer) has merge commit `144e10117b4efa3a4bdfa65af6a4921df781e6cf`, which is contained in `origin/develop` (`git merge-base --is-ancestor`). Packaged from a clean detached worktree of exactly that commit: `git status` was empty before and after building. Platform Darwin arm64, Node v24.21.0, pnpm 12.21.0 (the committed `packageManager`), `pnpm install --frozen-lockfile`. The worktree sat outside the source checkout and is removed afterwards.
+
+**Commands.** `pnpm run compile`, `pnpm run build:libs`, `pnpm run build:ui`, `pnpm --filter @mittr/cli run package`, `pnpm --filter mittr-coder run package`, then `vsce package --no-dependencies` in `apps/extension`.
+
+| Asset | Bytes | SHA-256 |
+|---|---:|---|
+| `mittr-coder-0.12.0.vsix` | 230452 | `afa70c40d3b256f8e1fade562ffa2b5d06c5fa96c870618ef96cf7f5d2b1f042` |
+| `mittr-0.12.0.tgz` (CLI) | 256455 | `d98eb1adfaa51f5a42b9e6f88969219ad911a195b42892999eb8a5c88caf2f35` |
+
+Both files are staged outside the repository in `v0.12.0-artifacts/` of the assistant's temporary directory. A temporary path is not a durable backup; the files can be rebuilt from the commit above, but a rebuild is a different candidate unless its hash is identical. The VSIX is a zip: an earlier preliminary build made before the merge (from the release branch, hash `76226149…`) has the same size and byte-identical contents (`diff -r` of the unpacked files) but a different zip hash, so it must not be treated as this file.
+
+**VSIX inspection.** Identity `techflowasia.mittr-coder`, version `0.12.0`, engine `^1.107.0`, license MIT (`LICENSE.txt`, Techflow), main `./dist/extension.js`, icon `media/icon.png`. 11 files: manifest and content types, `LICENSE.txt`, `changelog.md`, `readme.md`, `package.json`, `media/icon.png`, `media/mittr.svg`, `dist/extension.js` (213026 bytes), `dist/webview/index.js` (401055) and `index.css` (21679). No `node_modules`. `dist/extension.js`, `dist/webview/index.js` and `package.json` contain no `OVSX_PAT`, `VSCE_PAT`, `open-vsx`, `ghp_` or `sk-ant` text; the only `open-vsx` text is in the documentation files (`readme.md`, `changelog.md`). The embedded changelog has the dated `0.12.0` section with its acceptance limitations.
+
+**CLI tarball inspection.** `mittr` `0.12.0`, `private: true`, license `UNLICENSED` (unchanged, the previously acknowledged CLI metadata), engines `node >=22`, no runtime dependencies or scripts; contents `bin/mittr.js` and `web/` (`index.html`, `index.js`, `index.css`).
+
+**CLI runs.** `pnpm --filter @mittr/cli run smoke` passed on Node 22.23.1 and on Node 24.21.0. The unpacked tarball's `bin/mittr.js --version` printed `mittr 0.12.0` on both. Other platforms and runtimes were not run.
+
+**Local checks on the merge commit's worktree.** `pnpm test` exit 0 (protocol 176, core 520, host 871, server 51, cli 207, extension 87, webview-ui 352, distribution 6), `pnpm run check-types` (no errors), `pnpm run lint` (0 errors; one existing warning each in webview-ui, host and cli), `openspec validate --strict --all` 30/30, `git diff --check` clean. These are local results; remote CI is disabled in this repository and was not run, and the branch has no protection.
+
+The first `pnpm test` in the fresh worktree exited 1 for an environmental reason: the extension suite could not download VS Code (`@vscode/test-electron request timeout out after 15000ms`, the fresh worktree having no cached editor) and the CLI suite was then stopped by the recursive run (SIGTERM). The CLI suite passed on its own (207), and after the main checkout's cached VS Code 1.146.0 was linked into the worktree (a link, removed afterwards; the worktree status stayed clean) the whole `pnpm test` passed. The extension tests therefore ran on VS Code 1.146.0.
+
+**Not done / still required.**
+- Exact-artifact acceptance has not been run on this VSIX; acceptance results for 0.11.7 do not transfer to it.
+- The Settings page and narrow-sidebar layout were checked by eye only at the narrowest sidebar in an Extension Development Host, not in a release build, not in Antigravity or Insiders, and not at 200 or 320 pixels in the editor.
+- No tag, GitHub Release or registry upload. These need separate maintainer permission, and the staged files must still match the hashes above when they happen. The README CLI tarball hash is left to be recorded at release.
+
 ## v0.11.7 release and Open VSX publication — 2026-12-10/11 (maintainer-authorized)
 
 The maintainer asked for the release package to be compared with the tested VSIX, then for the tag, GitHub Release and Open VSX publication. All times UTC.
