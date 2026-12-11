@@ -85,7 +85,7 @@ describe('the token', () => {
 describe('what the host supports', () => {
 	it('offers the @ picker and the / picker but not the active file or selection, and uses words for setup', () => {
 		const host = createWebHost(rig().env);
-		expect(host.features).toEqual({ attachments: false, mentions: true, skills: true, editorSetup: false });
+		expect(host.features).toEqual({ attachments: false, mentions: true, skills: true, editorSetup: false, settings: false });
 	});
 });
 

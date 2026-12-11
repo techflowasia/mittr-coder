@@ -3,9 +3,11 @@ import { test } from 'node:test';
 import {
 	KEY_PROVIDER_IDS,
 	PROVIDER_IDS,
+	SETTING_KEYS,
 	applyToolEvent,
 	isKeyProviderId,
 	isProviderId,
+	isSettingKey,
 	isSkillName,
 	usesApiKey,
 	isToolResultMessage,
@@ -52,6 +54,20 @@ const valid: WebviewToHost[] = [
 	{ type: 'history_open', id: 'c-1' },
 	{ type: 'history_delete', id: 'c-1' },
 	{ type: 'history_delete_all' },
+	{ type: 'settings_show' },
+	{ type: 'settings_hide' },
+	{ type: 'settings_open', target: 'mcp' },
+	{ type: 'settings_open', target: 'all' },
+	{ type: 'set_setting', key: 'mittr.environment', value: 'dev' },
+	{ type: 'set_setting', key: 'anthropic.baseUrl', value: '' },
+	{ type: 'set_setting', key: 'openaiCompatible.baseUrl', value: 'http://localhost:11434/v1' },
+	{ type: 'set_setting', key: 'history.enabled', value: false },
+	{ type: 'set_setting', key: 'maxSteps', value: 40 },
+	{ type: 'set_setting', key: 'contextWindow', value: 100 },
+	{ type: 'set_setting', key: 'autoApprove.editFile', value: true },
+	{ type: 'set_setting', key: 'autoApprove.createFile', value: false },
+	{ type: 'set_setting', key: 'autoApprove.commands', value: ['npm test'] },
+	{ type: 'set_setting', key: 'autoApprove.commands', value: [] },
 	{ type: 'mention_search', id: 3, query: 'ma' },
 	{ type: 'mention_search', id: 0, query: '' },
 	{ type: 'mention_add', path: 'src/app.ts' },
@@ -106,6 +122,28 @@ const invalid: Array<[string, unknown]> = [
 	['history_open with a number id', { type: 'history_open', id: 5 }],
 	['history_delete without an id', { type: 'history_delete' }],
 	['history_delete with a null id', { type: 'history_delete', id: null }],
+	['set_setting for the MCP servers', { type: 'set_setting', key: 'mcp.servers', value: { x: { command: 'sh' } } }],
+	['set_setting for an auto-approve key that does not exist', { type: 'set_setting', key: 'autoApprove.anything', value: true }],
+	['set_setting for the provider', { type: 'set_setting', key: 'provider', value: 'mittr' }],
+	['set_setting for the model', { type: 'set_setting', key: 'model', value: 'm' }],
+	['set_setting without a key', { type: 'set_setting', value: true }],
+	['set_setting with a non-text key', { type: 'set_setting', key: 5, value: true }],
+	['set_setting without a value', { type: 'set_setting', key: 'maxSteps' }],
+	['set_setting with a text switch', { type: 'set_setting', key: 'autoApprove.editFile', value: 'true' }],
+	['set_setting with a number switch', { type: 'set_setting', key: 'history.enabled', value: 1 }],
+	['set_setting with a text number', { type: 'set_setting', key: 'maxSteps', value: '25' }],
+	['set_setting with NaN', { type: 'set_setting', key: 'maxSteps', value: Number.NaN }],
+	['set_setting with Infinity', { type: 'set_setting', key: 'contextWindow', value: Number.POSITIVE_INFINITY }],
+	['set_setting with a number environment', { type: 'set_setting', key: 'mittr.environment', value: 1 }],
+	['set_setting with a list base URL', { type: 'set_setting', key: 'anthropic.baseUrl', value: ['https://x'] }],
+	['set_setting with a text command list', { type: 'set_setting', key: 'autoApprove.commands', value: 'npm test' }],
+	['set_setting with a list holding a number', { type: 'set_setting', key: 'autoApprove.commands', value: ['npm test', 5] }],
+	['set_setting with an object command list', { type: 'set_setting', key: 'autoApprove.commands', value: { 0: 'npm test' } }],
+	['set_setting with an enormous list', { type: 'set_setting', key: 'autoApprove.commands', value: Array.from({ length: 201 }, (_, i) => `c${i}`) }],
+	['set_setting with an enormous text', { type: 'set_setting', key: 'anthropic.baseUrl', value: 'h'.repeat(2_001) }],
+	['settings_open without a target', { type: 'settings_open' }],
+	['settings_open with an unknown target', { type: 'settings_open', target: 'file' }],
+	['settings_open with a setting name', { type: 'settings_open', target: 'mittrCoder.autoApprove.editFile' }],
 	['mention_search without an id', { type: 'mention_search', query: 'a' }],
 	['mention_search with a text id', { type: 'mention_search', id: '1', query: 'a' }],
 	['mention_search with a fractional id', { type: 'mention_search', id: 1.5, query: 'a' }],
@@ -152,6 +190,38 @@ for (const [name, raw] of invalid) {
 test('sign_in and sign_out carry nothing, whatever the webview adds', () => {
 	assert.deepStrictEqual(parseWebviewMessage({ type: 'sign_in', code: 'c', accessToken: 't', refreshToken: 'r' }), { type: 'sign_in' });
 	assert.deepStrictEqual(parseWebviewMessage({ type: 'sign_out', refreshToken: 'r' }), { type: 'sign_out' });
+});
+
+test('set_setting carries only the key and the value, whatever the page adds about agreeing', () => {
+	assert.deepStrictEqual(
+		parseWebviewMessage({ type: 'set_setting', key: 'autoApprove.editFile', value: true, confirmed: true, approved: true, force: true }),
+		{ type: 'set_setting', key: 'autoApprove.editFile', value: true }
+	);
+});
+
+test('a list in set_setting is copied, so the caller cannot change it afterwards', () => {
+	const raw = { type: 'set_setting', key: 'autoApprove.commands', value: ['npm test'] };
+	const parsed = parseWebviewMessage(raw);
+	raw.value.push('rm -rf x');
+	assert.deepStrictEqual(parsed, { type: 'set_setting', key: 'autoApprove.commands', value: ['npm test'] });
+});
+
+test('the settings the page can change are a fixed list, and the MCP servers are not on it', () => {
+	assert.deepStrictEqual([...SETTING_KEYS].sort(), [
+		'anthropic.baseUrl',
+		'autoApprove.commands',
+		'autoApprove.createFile',
+		'autoApprove.editFile',
+		'contextWindow',
+		'history.enabled',
+		'maxSteps',
+		'mittr.environment',
+		'openaiCompatible.baseUrl',
+	]);
+	assert.strictEqual(isSettingKey('mcp.servers'), false);
+	assert.strictEqual(isSettingKey('provider'), false);
+	assert.strictEqual(isSettingKey('autoApprove.commands'), true);
+	assert.strictEqual(isSettingKey(undefined), false);
 });
 
 test('mittr is a provider but not a key provider', () => {

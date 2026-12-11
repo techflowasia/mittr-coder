@@ -21,7 +21,7 @@ import {
 	runSetKeyFlow,
 	systemPromptFor,
 } from '@mittr/host';
-import { EditorBuffers, EditorTracker, WorkspaceFileLister, autoApproveSettings, diagnosticsAdapter, keyPrompt, mcpConfig, onSecretChanged, settingsAdapter, setupActions } from './vscode-adapters';
+import { EditorBuffers, EditorTracker, WorkspaceFileLister, autoApproveSettings, confirmDialog, diagnosticsAdapter, keyPrompt, mcpConfig, onSecretChanged, settingsAdapter, settingsStore, setupActions } from './vscode-adapters';
 import { buildWebviewHtml } from './webview-html';
 import type { MittrWiring } from './mittr-auth';
 
@@ -210,6 +210,8 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
 			...(this.mittr ? { mittr: this.mittr } : {}),
 			settings: settingsAdapter(),
 			autoApprove: { settings: autoApproveSettings, trusted: () => vscode.workspace.isTrusted },
+			// The Settings page: it writes only the user's own settings, and the host asks through its own dialog.
+			settingsPage: { store: settingsStore(), confirm: confirmDialog },
 			// Conversations are saved in the editor's own storage for this workspace, never in the folder itself, and only
 			// where that storage is a real folder on disk.
 			history: historyDeps(context, workspaceRoot),

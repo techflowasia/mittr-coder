@@ -1,4 +1,4 @@
-import type { HostToWebview, KeyProviderId } from '@mittr/protocol';
+import type { HostToWebview, KeyProviderId, SettingKey, SettingValue } from '@mittr/protocol';
 
 /** Host capabilities the chat logic needs. None of these import `vscode`, so the logic is testable with fakes. */
 
@@ -19,6 +19,33 @@ export interface SettingsPort {
 	get(key: string): string | undefined;
 	/** A numeric setting, or undefined when it is not set to a number. */
 	getNumber(key: string): number | undefined;
+}
+
+/** What the store reports for one setting. */
+export interface StoredSetting {
+	/** The value in use: the user's own for a setting a workspace cannot set, the effective one for the rest. */
+	value: unknown;
+	/** A workspace or folder also sets it, so a value saved for the user does not apply in this window. */
+	overridden: boolean;
+}
+
+/**
+ * Writable settings for the Settings page. Separate from the read-only `SettingsPort` so that code which only reads
+ * cannot write. `write` stores at the user's own level only, and only a key from the page's fixed list.
+ */
+export interface SettingsStorePort {
+	read(key: SettingKey): StoredSetting;
+	/** The MCP servers the user listed, by name, and how many entries were ignored. Shown on the page, never written. */
+	mcp(): { names: string[]; invalid: number };
+	write(key: SettingKey, value: SettingValue): Promise<void>;
+	/** Opens the editor's own settings for the MCP servers, or for every setting of this extension. */
+	openSetting(target: 'mcp' | 'all'): Promise<void>;
+}
+
+/** What the user is asked before a change that widens what the assistant may do. The host builds the text. */
+export interface ConfirmPort {
+	/** Resolves true only when the user agrees. Closing the dialog is a refusal. */
+	confirm(request: { title: string; detail: string; action: string }): Promise<boolean>;
 }
 
 export interface EditorSnapshot {

@@ -21,7 +21,7 @@
 - Editing MCP servers, adding settings, changing defaults.
 - Settings for the terminal host or the local server.
 - Changing the saved editor default provider and model.
-- A general settings framework: a fixed list of ten keys is enough.
+- A general settings framework: a fixed list of nine keys is enough.
 
 ## Decisions
 

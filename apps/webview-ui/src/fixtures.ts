@@ -21,7 +21,7 @@ export function panelState(overrides: Partial<PanelState> = {}): PanelState {
 
 export function fakeHost(initialState?: unknown, features: Partial<HostApi['features']> = {}): HostApi & { posted: unknown[]; saved: unknown } {
 	const host = {
-		features: { attachments: true, mentions: true, skills: true, editorSetup: true, ...features },
+		features: { attachments: true, mentions: true, skills: true, editorSetup: true, settings: true, ...features },
 		posted: [] as unknown[],
 		saved: initialState,
 		post(message: unknown) {

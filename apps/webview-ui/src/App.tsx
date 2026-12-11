@@ -13,7 +13,8 @@ import { ModePicker } from './components/ModePicker';
 import { SetupBanner } from './components/SetupBanner';
 import { SignInGate } from './components/SignInGate';
 import { SkillChip } from './components/SkillChip';
-import { HistoryIcon } from './components/icons';
+import { SettingsPage } from './components/SettingsPage';
+import { HistoryIcon, SettingsIcon } from './components/icons';
 import { AddIcon } from './components/icons';
 import type { HostApi } from './host';
 import { reduce } from './state';
@@ -71,6 +72,11 @@ export function App({ host }: { host: HostApi }) {
 	return (
 		<div className="app">
 			<header className="topbar">
+				{host.features.settings && (
+					<button type="button" className="topbar-settings" title={state.settings ? 'Close settings' : 'Settings'} aria-label="Settings" aria-pressed={state.settings !== undefined} onClick={() => host.post({ type: state.settings ? 'settings_hide' : 'settings_show' })}>
+						<SettingsIcon />
+					</button>
+				)}
 				<h1>Mittr Code</h1>
 				<div className="topbar-actions">
 					<button type="button" title={state.history ? 'Close conversation history' : 'Show saved conversations'} aria-label="History" aria-pressed={state.history !== undefined} onClick={() => host.post({ type: state.history ? 'history_hide' : 'history_show' })}>
@@ -81,7 +87,23 @@ export function App({ host }: { host: HostApi }) {
 					</button>
 				</div>
 			</header>
-			{state.history ? (
+			{state.settings ? (
+				<SettingsPage
+					view={state.settings}
+					running={state.running}
+					provider={state.provider}
+					model={state.model}
+					recentModels={state.recentModels}
+					{...(mittrStatus?.signedIn && state.mittrModels ? { mittrModels: state.mittrModels } : {})}
+					mittrStatus={mittrStatus}
+					onBack={() => host.post({ type: 'settings_hide' })}
+					onChange={(key, value) => host.post({ type: 'set_setting', key, value })}
+					onModelChange={(provider, model) => host.post({ type: 'set_model', provider, model })}
+					onSignIn={() => host.post({ type: 'sign_in' })}
+					onSignOut={() => host.post({ type: 'sign_out' })}
+					onOpen={(target) => host.post({ type: 'settings_open', target })}
+				/>
+			) : state.history ? (
 				<HistoryList
 					view={state.history}
 					running={state.running}

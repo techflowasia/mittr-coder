@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { App } from './App';
@@ -213,6 +213,75 @@ describe('App', () => {
 			act(() => fromHost({ type: 'snapshot', state: panelState({ contextNotice: '.env was not attached: it is excluded because it may contain secrets.' }) }));
 			expect(screen.queryByRole('group', { name: 'Mentioned files' })).not.toBeInTheDocument();
 			expect(screen.getByText(/\.env was not attached/)).toBeInTheDocument();
+		});
+	});
+
+	describe('settings', () => {
+		const settings = {
+			values: {
+				'mittr.environment': 'prod' as const,
+				'anthropic.baseUrl': '',
+				'openaiCompatible.baseUrl': '',
+				'history.enabled': true,
+				maxSteps: 25,
+				contextWindow: 100000,
+				'autoApprove.editFile': false,
+				'autoApprove.createFile': false,
+				'autoApprove.commands': [],
+			},
+			overridden: [],
+			mcp: { names: [], invalid: 0 },
+			trusted: true,
+		};
+
+		it('the gear is the first control of the top bar, with New chat last', () => {
+			render(<App host={fakeHost()} />);
+			act(() => fromHost({ type: 'snapshot', state: panelState({}) }));
+			const bar = screen.getByRole('banner');
+			const names = within(bar)
+				.getAllByRole('button')
+				.map((b) => b.getAttribute('aria-label'));
+			expect(names).toEqual(['Settings', 'History', 'New chat']);
+		});
+
+		it('the gear asks the host to show the page, and again to hide it', async () => {
+			const host = fakeHost();
+			render(<App host={host} />);
+			act(() => fromHost({ type: 'snapshot', state: panelState({}) }));
+			await userEvent.click(screen.getByRole('button', { name: 'Settings' }));
+			expect(host.posted.at(-1)).toEqual({ type: 'settings_show' });
+			act(() => fromHost({ type: 'state', state: panelState({ settings }) }));
+			expect(screen.getByRole('region', { name: 'Settings' })).toBeInTheDocument();
+			expect(screen.getByRole('button', { name: 'Settings' })).toHaveAttribute('aria-pressed', 'true');
+			await userEvent.click(screen.getByRole('button', { name: 'Settings' }));
+			expect(host.posted.at(-1)).toEqual({ type: 'settings_hide' });
+			act(() => fromHost({ type: 'state', state: panelState({}) }));
+			expect(screen.queryByRole('region', { name: 'Settings' })).not.toBeInTheDocument();
+		});
+
+		it('the page replaces the conversation while it is open, and a change is posted as set_setting', async () => {
+			const host = fakeHost();
+			render(<App host={host} />);
+			const transcript = [{ kind: 'message' as const, message: { id: 'u1', role: 'user' as const, content: 'my question' } }];
+			act(() => fromHost({ type: 'snapshot', state: panelState({ transcript, settings }) }));
+			expect(screen.queryByText('my question')).not.toBeInTheDocument();
+			await userEvent.click(screen.getByRole('switch', { name: 'Save conversations' }));
+			expect(host.posted.at(-1)).toEqual({ type: 'set_setting', key: 'history.enabled', value: false });
+			act(() => fromHost({ type: 'state', state: panelState({ transcript }) }));
+			expect(screen.getByText('my question')).toBeInTheDocument();
+		});
+
+		it('Mode and Model stay in the composer while the page is open', () => {
+			render(<App host={fakeHost()} />);
+			act(() => fromHost({ type: 'snapshot', state: panelState({ settings }) }));
+			const composer = screen.getByLabelText('Message').closest('.composer') ?? document.body;
+			expect(within(composer as HTMLElement).getByRole('button', { name: 'Provider' })).toBeInTheDocument();
+		});
+
+		it('a host without the feature shows no gear', () => {
+			render(<App host={fakeHost(undefined, { settings: false })} />);
+			act(() => fromHost({ type: 'snapshot', state: panelState({}) }));
+			expect(screen.queryByRole('button', { name: 'Settings' })).not.toBeInTheDocument();
 		});
 	});
 

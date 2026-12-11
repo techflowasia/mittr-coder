@@ -1,9 +1,10 @@
 import { createHash } from 'crypto';
-import type { HostToWebview, KeyProviderId, PanelState } from '@mittr/protocol';
+import type { HostToWebview, KeyProviderId, PanelState, SettingKey, SettingValue } from '@mittr/protocol';
 import type { FilesPort } from '../history-store';
 import type {
 	BrowserPort,
 	ClockPort,
+	ConfirmPort,
 	CryptoPort,
 	EditorPort,
 	EditorSnapshot,
@@ -13,6 +14,8 @@ import type {
 	SecretsPort,
 	SetupActionsPort,
 	SettingsPort,
+	SettingsStorePort,
+	StoredSetting,
 } from '../ports';
 
 export class FakePanel implements PanelPort {
@@ -56,6 +59,55 @@ export class FakeSettings implements SettingsPort {
 	getNumber(key: string): number | undefined {
 		const value = this.values[key];
 		return typeof value === 'number' ? value : undefined;
+	}
+}
+
+/** A writable store that keeps every write, in order, and can say a key is overridden by a workspace. */
+export class FakeSettingsStore implements SettingsStorePort {
+	readonly writes: Array<{ key: SettingKey; value: SettingValue }> = [];
+	readonly opened: Array<'mcp' | 'all'> = [];
+	readonly overridden = new Set<SettingKey>();
+	constructor(public values: Partial<Record<SettingKey, unknown>> = {}) {}
+	read(key: SettingKey): StoredSetting {
+		return { value: this.values[key], overridden: this.overridden.has(key) };
+	}
+	mcpServers: { names: string[]; invalid: number } = { names: [], invalid: 0 };
+	mcp(): { names: string[]; invalid: number } {
+		return { names: [...this.mcpServers.names], invalid: this.mcpServers.invalid };
+	}
+	/** Makes every write fail, to test the refusal. */
+	failWrites: string | undefined;
+	async write(key: SettingKey, value: SettingValue): Promise<void> {
+		if (this.failWrites) {
+			throw new Error(this.failWrites);
+		}
+		this.writes.push({ key, value: JSON.parse(JSON.stringify(value)) });
+		this.values[key] = value;
+	}
+	async openSetting(target: 'mcp' | 'all'): Promise<void> {
+		this.opened.push(target);
+	}
+}
+
+/** Answers the dialog with a fixed answer, or waits for the test to answer. Keeps every request it was shown. */
+export class FakeConfirm implements ConfirmPort {
+	readonly requests: Array<{ title: string; detail: string; action: string }> = [];
+	private waiting: Array<(answer: boolean) => void> = [];
+	constructor(public answer: boolean | 'wait' = true) {}
+	confirm(request: { title: string; detail: string; action: string }): Promise<boolean> {
+		this.requests.push(request);
+		if (this.answer === 'wait') {
+			return new Promise<boolean>((resolve) => this.waiting.push(resolve));
+		}
+		return Promise.resolve(this.answer);
+	}
+	/** Answers the dialogs that are waiting. */
+	reply(answer: boolean): void {
+		const pending = this.waiting;
+		this.waiting = [];
+		for (const resolve of pending) {
+			resolve(answer);
+		}
 	}
 }
 
