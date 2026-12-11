@@ -72,13 +72,13 @@ export function App({ host }: { host: HostApi }) {
 	return (
 		<div className="app">
 			<header className="topbar">
-				{host.features.settings && (
-					<button type="button" className="topbar-settings" title={state.settings ? 'Close settings' : 'Settings'} aria-label="Settings" aria-pressed={state.settings !== undefined} onClick={() => host.post({ type: state.settings ? 'settings_hide' : 'settings_show' })}>
-						<SettingsIcon />
-					</button>
-				)}
 				<h1>Mittr Code</h1>
 				<div className="topbar-actions">
+					{host.features.settings && (
+						<button type="button" title={state.settings ? 'Close settings' : 'Settings'} aria-label="Settings" aria-pressed={state.settings !== undefined} onClick={() => host.post({ type: state.settings ? 'settings_hide' : 'settings_show' })}>
+							<SettingsIcon />
+						</button>
+					)}
 					<button type="button" title={state.history ? 'Close conversation history' : 'Show saved conversations'} aria-label="History" aria-pressed={state.history !== undefined} onClick={() => host.post({ type: state.history ? 'history_hide' : 'history_show' })}>
 						<HistoryIcon />
 					</button>

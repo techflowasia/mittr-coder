@@ -234,14 +234,17 @@ describe('App', () => {
 			trusted: true,
 		};
 
-		it('the gear is the first control of the top bar, with New chat last', () => {
+		it('the title comes first, then the gear sits next to History, with New chat last', () => {
 			render(<App host={fakeHost()} />);
 			act(() => fromHost({ type: 'snapshot', state: panelState({}) }));
 			const bar = screen.getByRole('banner');
+			expect(bar.firstElementChild?.tagName).toBe('H1');
 			const names = within(bar)
 				.getAllByRole('button')
 				.map((b) => b.getAttribute('aria-label'));
 			expect(names).toEqual(['Settings', 'History', 'New chat']);
+			const group = screen.getByRole('button', { name: 'Settings' }).parentElement;
+			expect(group).toBe(screen.getByRole('button', { name: 'History' }).parentElement);
 		});
 
 		it('the gear asks the host to show the page, and again to hide it', async () => {
