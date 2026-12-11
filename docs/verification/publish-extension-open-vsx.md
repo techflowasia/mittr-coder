@@ -26,9 +26,22 @@ Both files are staged outside the repository in `v0.12.0-artifacts/` of the assi
 The first `pnpm test` in the fresh worktree exited 1 for an environmental reason: the extension suite could not download VS Code (`@vscode/test-electron request timeout out after 15000ms`, the fresh worktree having no cached editor) and the CLI suite was then stopped by the recursive run (SIGTERM). The CLI suite passed on its own (207), and after the main checkout's cached VS Code 1.146.0 was linked into the worktree (a link, removed afterwards; the worktree status stayed clean) the whole `pnpm test` passed. The extension tests therefore ran on VS Code 1.146.0.
 
 **Not done / still required.**
-- Exact-artifact acceptance has not been run on this VSIX; acceptance results for 0.11.7 do not transfer to it.
-- The Settings page and narrow-sidebar layout were checked by eye only at the narrowest sidebar in an Extension Development Host, not in a release build, not in Antigravity or Insiders, and not at 200 or 320 pixels in the editor.
+- Exact-artifact acceptance of this VSIX was run afterwards on VS Code 1.150.0 only; see "Acceptance of the staged VSIX" below. It was not run in Antigravity or Insiders.
 - No tag, GitHub Release or registry upload. These need separate maintainer permission, and the staged files must still match the hashes above when they happen. The README CLI tarball hash is left to be recorded at release.
+
+### Acceptance of the staged VSIX (VS Code 1.150.0) — 2026-12-11
+
+One run, macOS arm64, VS Code 1.150.0, driven through the accessibility API and screenshots (cua-driver 0.71.1). The result applies to this build and these widths only.
+
+- **Artifact.** The staged `mittr-coder-0.12.0.vsix` (230452 bytes, SHA-256 `afa70c40d3b256f8e1fade562ffa2b5d06c5fa96c870618ef96cf7f5d2b1f042`) was hash-checked, then installed with `code --install-extension` (no `--force`) into a new `--extensions-dir`. `--list-extensions --show-versions` showed `techflowasia.mittr-coder@0.12.0`.
+- **Profile.** New `--user-data-dir`, new `--extensions-dir` and an empty workspace in a temporary directory. The user's own editor profiles were not touched.
+- **Provider.** `mittrCoder.provider` was set to `anthropic` in that profile so the chat and Settings page open without a Mittr account. The Mittr sign-in flow was therefore not exercised end to end; the Settings page only showed "Not signed in to Mittr" with a Sign in button.
+- **Widths.** The sidebar was dragged to about 200 and about 320 CSS pixels. Widths were estimated from the screenshots by edge detection (about 200 and 318), not read from the editor, so they are approximate.
+- **Chat view, both widths.** No clipping, horizontal overflow or overlapping text. At 200 px the header icons wrap to a second line, the composer placeholder is cut off at the bottom of its box (cosmetic) and the mode, provider and model selectors stack; all remain readable and Send fits. At 320 px the icons stay on one line and the placeholder wraps in full.
+- **Settings page, both widths.** Opened from the gear next to History. Header, back arrow, search, the section nav (wraps to 4 rows at 200 px, 2 rows at 320 px), Account, Model, Permissions, Behavior and Advanced were scrolled through to the end ("Open all settings in the editor" visible, wraps to two lines at 200 px). No clipping or horizontal overflow in any section; inputs and buttons fit their rows; helper text and checkbox labels wrap. At 200 px the stacked composer takes about 215 of about 790 px, so the scrolling area is short; this is cramped but usable.
+- **Functions tried.** The search box filters sections: typing "step" showed only Behavior with Save conversations, Step limit and Context window, and the clear button appeared. Individual setting values were not edited, so saving a changed value was not tested here.
+- **Unexplained event.** In one earlier attempt, clicking the search box and typing in a single scripted call left the view on chat instead of Settings. Two later attempts (click, then type, separately) behaved correctly. The cause is unknown; it is not counted as a defect, but not shown to be absent.
+- **Not tested.** Antigravity, Insiders and other platforms; the signed-out Mittr login path; editing and persisting setting values; widths other than the two above; a real model conversation.
 
 ## v0.11.7 release and Open VSX publication — 2026-12-10/11 (maintainer-authorized)
 
