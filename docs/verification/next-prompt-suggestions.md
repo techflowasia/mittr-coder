@@ -31,7 +31,7 @@ The fixture was outside the repository and is not shipped. The fixture used part
 ## Not measured
 
 - Live-model suggestion quality, language consistency and token cost. An opt-in English/Thai observation test is included in `packages/host/src/test/live.test.ts` under `MITTR_LIVE=1`; it was not run because this verification uses fake providers.
-- A human end-to-end click-through of suggestions in a real VS Code window, and real Mittr service token expiry. Automated extension-host tests and fake HTTP cover the wiring, not those live experiences.
+- At the original verification date, real VS Code interaction and real Mittr service token expiry were not measured. The real-editor follow-up below adds keyboard, accessibility-tree and theme observations; real-service token expiry remains unmeasured.
 
 ## Post-merge OpenSpec verification
 
@@ -70,3 +70,49 @@ Final assessment: no critical issues found in the checks that ran; one warning t
 - `openspec validate --specs --strict`: 31 specifications passed after sync.
 - Archive destination: `openspec/changes/archive/2026-12-12-add-next-prompt-suggestions/` (schema: `spec-driven`).
 - `openspec validate --strict --all`: 31 specifications passed after archival; `openspec list --json` reports no active changes.
+
+## Real VS Code follow-up — 2026-12-13
+
+This follow-up supersedes the earlier keyboard/theme limitations only for the observations listed here. It does not establish a completed screen-reader spoken-output pass.
+
+### Setup and reproduction
+
+- macOS, Visual Studio Code `1.150.0`, Extension Development Host running the merged extension source (`0.12.0`) after a successful `pnpm run compile`. The normally installed `0.11.6` extension predates this feature and was not used for this verification.
+- Separate temporary user-data and extensions directories; `editor.accessibilitySupport: "on"`, `mittrCoder.suggestions.enabled: true`, and `mittrCoder.history.enabled: false`.
+- A temporary loopback OpenAI-compatible SSE provider at `http://127.0.0.1:18741/v1`, model `ui-verification-fixture`, supplied a deterministic main reply and three suggestions through the actual extension/provider pipeline. No external model service or account was used. The provider fixture and isolated profile were outside the repository.
+- Suggestions: `Run the tests and explain the results`, `ช่วยอธิบายขั้นตอนถัดไปและวิธีตรวจสอบผลการทดสอบให้ละเอียด`, and `Review the change for accessibility`.
+- Cua Driver `0.71.1` delivered foreground keyboard input and captured the real window's macOS accessibility tree and screenshots. This was agent-operated real-editor UI verification, not a human listening session or the earlier fake-VS-Code browser fixture.
+
+To reproduce: compile the extension, launch VS Code with `--extensionDevelopmentPath=<repository>/apps/extension` and isolated `--user-data-dir` / `--extensions-dir`, configure a provider and the settings above, then run `mittr-coder.openChat`. Complete a turn, navigate suggestions with Tab/Shift+Tab, activate them with Enter/Space, and inspect the composer before sending. Repeat with Dark Modern, Light Modern and Default High Contrast. The deterministic provider used here was a temporary test helper, not a checked-in reproduction harness; a replacement must support both the main streaming reply and the separate suggestion request.
+
+### Observed results
+
+| Check | Result and evidence |
+| --- | --- |
+| Keyboard traversal | Tab and Shift+Tab reached suggestion controls, including dismissal, in the real webview. Forward traversal was also exercised under Light Modern. |
+| Enter selection | Enter inserted `Review the change for accessibility` into the composer. Typing ` edited` continued in the focused composer, confirming the selected prompt remained editable. See the editable-insertion screenshot below. |
+| Space selection | Space activated the Thai suggestion after keyboard navigation and populated the composer. No automatic send was observed for either selection method. |
+| Keyboard dismissal | Tab followed by Space activated dismissal; the subsequent filtered accessibility tree no longer contained the suggestion group/buttons. |
+| Accessibility semantics | The macOS tree exposed `AXGroup (Suggested next prompts)`, three individually named `AXButton` controls containing the suggestion text, and `AXButton (Dismiss suggestions)`. This verifies exposed names/roles, not what a screen reader actually speaks. |
+| Dark Modern | Suggestions were visible in the actual editor theme. See the Dark Modern screenshot. |
+| Light Modern | Suggestions remained visible; the long Thai label wrapped inside its button. See the Light Modern screenshot. |
+| Default High Contrast | Suggestions and wrapped Thai text remained visible, with a visible keyboard-focus outline. See the High Contrast screenshot. |
+
+Theme findings are qualitative screenshot observations at the captured window size. They do not claim measured contrast ratios, all zoom levels, all viewport sizes, or every VS Code theme.
+
+### Evidence
+
+Screenshots are retained in this repository so the observations do not depend on temporary local paths:
+
+- [Dark Modern](assets/next-prompt-suggestions/vscode-suggestions-dark.png)
+- [Editable insertion after Enter](assets/next-prompt-suggestions/vscode-keyboard-enter.png)
+- [Light Modern](assets/next-prompt-suggestions/vscode-suggestions-light.png)
+- [Default High Contrast](assets/next-prompt-suggestions/vscode-suggestions-hc.png)
+
+### Incomplete checks and limits
+
+- **Actual VoiceOver announcements: not verified.** Attempting to launch VoiceOver and read its `last phrase` via AppleScript ended with `AppleEvent timed out (-1712)`. No successful spoken-output capture or listening result is available. Announcement order, Thai pronunciation, suggestion-arrival announcements and VoiceOver-specific interaction remain open; accessibility-tree success must not be reported as a screen-reader pass.
+- **Additional existing-draft UI check: inconclusive.** A later input sequence could not locate the Message textarea in the accessibility tree, so its attempted draft assertion is not counted as a pass or a product failure. Existing automated draft-protection coverage remains the evidence for that case.
+- Live-model quality, language consistency, token cost and real Mittr service token expiry remain unmeasured. A deterministic local provider cannot establish these properties.
+
+Follow-up assessment: keyboard selection/editing/dismissal and qualitative dark/light/high-contrast rendering were observed in real VS Code. Accessible control names and roles were observed through macOS accessibility APIs. A complete screen-reader experience still requires a successful VoiceOver session and spoken-output verification.
