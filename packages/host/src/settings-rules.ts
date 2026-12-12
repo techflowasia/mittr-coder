@@ -95,6 +95,7 @@ export function checkSetting<K extends SettingKey>(key: K, value: unknown): Sett
 		case 'openaiCompatible.baseUrl':
 			return typeof value === 'string' ? checkBaseUrl(value) : refuse('The address must be text.');
 		case 'history.enabled':
+		case 'suggestions.enabled':
 		case 'autoApprove.editFile':
 		case 'autoApprove.createFile':
 			return typeof value === 'boolean' ? accept(value) : refuse('Choose on or off.');
@@ -131,6 +132,7 @@ export function needsConfirmation(key: SettingKey, previous: SettingValue | unde
 }
 
 const SETTING_LABELS: Record<SettingKey, string> = {
+	'suggestions.enabled': 'Suggested next prompts',
 	'mittr.environment': 'Mittr server',
 	'anthropic.baseUrl': 'Anthropic address',
 	'openaiCompatible.baseUrl': 'OpenAI-compatible address',

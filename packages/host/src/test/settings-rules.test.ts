@@ -10,6 +10,13 @@ const reason = (key: SettingKey, value: unknown): string => {
 };
 
 suite('settings rules', () => {
+	test('suggestions are a boolean, locked during a turn and need no confirmation', () => {
+		assert.ok(ok('suggestions.enabled', true));
+		assert.ok(ok('suggestions.enabled', false));
+		assert.ok(!ok('suggestions.enabled', 'true'));
+		assert.strictEqual(lockedWhileRunning('suggestions.enabled'), true);
+		assert.strictEqual(needsConfirmation('suggestions.enabled', false, true), false);
+	});
 	test('the context window minimum is the one the agent uses', () => {
 		assert.strictEqual(SETTINGS_MIN_CONTEXT_WINDOW, MIN_CONTEXT_WINDOW);
 	});

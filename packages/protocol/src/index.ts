@@ -289,6 +289,7 @@ export type PendingRequest =
 	| { kind: 'question'; id: string; callId: string; question: string; options: string[]; shortened: boolean };
 
 export interface PanelState {
+	suggestions?: string[];
 	transcript: TranscriptItem[];
 	running: boolean;
 	provider: ProviderId;
@@ -391,6 +392,7 @@ export interface AutoApproveState {
  * purpose: a server is a program the machine will run, so it is shown on the page and edited only in the editor.
  */
 export const SETTING_KEYS = [
+	'suggestions.enabled',
 	'mittr.environment',
 	'anthropic.baseUrl',
 	'openaiCompatible.baseUrl',
@@ -406,6 +408,7 @@ export type SettingKey = (typeof SETTING_KEYS)[number];
 
 /** The value each setting holds. */
 export interface SettingsValues {
+	'suggestions.enabled': boolean;
 	'mittr.environment': string;
 	'anthropic.baseUrl': string;
 	'openaiCompatible.baseUrl': string;
@@ -429,6 +432,7 @@ const SETTING_TEXT_PARSE_MAX = 2_000;
 
 /** Which settings are text, switches, whole numbers or lists. The host decides what values of each kind are acceptable. */
 const SETTING_KIND: Record<SettingKey, 'text' | 'switch' | 'number' | 'list'> = {
+	'suggestions.enabled': 'switch',
 	'mittr.environment': 'text',
 	'anthropic.baseUrl': 'text',
 	'openaiCompatible.baseUrl': 'text',
@@ -516,6 +520,7 @@ export function applyToolEvent(transcript: readonly TranscriptItem[], event: Age
 
 /** UI → host. */
 export type WebviewToHost =
+	| { type: 'suggestions_clear' }
 	| { type: 'ready' }
 	| { type: 'mittr_session_changed' }
 	| { type: 'send'; text: string }
@@ -587,6 +592,8 @@ export function parseWebviewMessage(raw: unknown): WebviewToHost | undefined {
 		return undefined;
 	}
 	switch (raw.type) {
+		case 'suggestions_clear':
+			return { type: 'suggestions_clear' };
 		case 'ready':
 		case 'mittr_session_changed':
 		case 'stop':

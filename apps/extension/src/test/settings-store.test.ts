@@ -57,6 +57,17 @@ suite('Settings page store in the editor', function () {
 		await settingsStore().write('autoApprove.editFile', true);
 		assert.deepStrictEqual(settingsStore().read('autoApprove.editFile'), { value: true, overridden: false });
 	});
+	test('suggestions default off and use only an application-scoped user value', async () => {
+		const property = manifest().contributes.configuration.properties['mittrCoder.suggestions.enabled'];
+		assert.strictEqual(property.default, false);
+		assert.strictEqual(property.scope, 'application');
+		remember('suggestions.enabled');
+		await settingsStore().write('suggestions.enabled', true);
+		if (vscode.workspace.workspaceFolders?.length) {
+			await config().update('suggestions.enabled', false, vscode.ConfigurationTarget.Workspace).then(undefined, () => undefined);
+		}
+		assert.deepStrictEqual(settingsStore().read('suggestions.enabled'), { value: true, overridden: false });
+	});
 
 	test('a value written from the page is read back as written', async () => {
 		remember('autoApprove.commands');

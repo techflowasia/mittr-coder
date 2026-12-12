@@ -1351,3 +1351,25 @@ button:focus-visible,
 		padding-inline: 6px;
 	}
 }
+.suggestion-bar {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	min-width: 0;
+}
+
+.suggestion-bar button {
+	max-width: 100%;
+	white-space: normal;
+	overflow-wrap: anywhere;
+	text-align: start;
+	border: 1px solid var(--vscode-button-secondaryBackground);
+	border-radius: 6px;
+	padding: 6px 8px;
+	background: var(--vscode-button-secondaryBackground);
+	color: var(--vscode-button-secondaryForeground);
+}
+
+.suggestion-bar button:hover {
+	background: var(--vscode-button-secondaryHoverBackground);
+}

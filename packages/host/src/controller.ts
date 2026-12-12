@@ -7,6 +7,7 @@ import { ConversationStore, prepareForSave, type StoredConversation } from './hi
 import { MAX_MENTIONS, attachMentions, checkMention, rankPaths } from './mentions';
 import { attachSkill, composeSkill, listSkills } from './skills';
 import { createLoadSkillTool } from './skills-tool';
+import { suggest, suggestionRequest } from './suggest';
 import { AUTO_APPROVE_MESSAGE_LIMIT, AUTO_APPROVE_OFF, AutoApprovePolicy, AutoApprovingPort, type AutoApproveSettings } from './auto-approve';
 import {
 	applyToolEvent,
@@ -47,6 +48,8 @@ import type { ConfirmPort, EditorPort, FileListPort, LogPort, PanelPort, SetupAc
 import { resolveProvider, type ProviderFactoryDeps, type ResolvedProvider } from './provider-factory';
 
 export interface ControllerDeps {
+	/** Only the editor offers suggestions. Read the user's own setting on every use. */
+	suggestions?: { enabled(): boolean };
 	panel: PanelPort;
 	keys: KeyStore;
 	settings: SettingsPort;
@@ -123,6 +126,9 @@ const MAX_RECENT_MODELS = 10;
  * The UI is a view: it sends commands and renders what this class posts. No `vscode` import here.
  */
 export class ChatController {
+	private suggestions: string[] = [];
+	private suggestionAbort: AbortController | undefined;
+	private suggestionGeneration = 0;
 	private history: HistoryMessage[] = [];
 	private transcript: TranscriptItem[] = [];
 	private running = false;
@@ -253,6 +259,10 @@ export class ChatController {
 			return;
 		}
 		switch (message.type) {
+			case 'suggestions_clear':
+				this.clearSuggestions();
+				await this.pushState();
+				return;
 			case 'mittr_session_changed':
 				await this.refreshMittrSessionState();
 				return;
@@ -285,6 +295,7 @@ export class ChatController {
 				this.interactions.respond(message);
 				return;
 			case 'new_chat':
+				this.clearSuggestions();
 				this.settingsOpen = false;
 				this.conversationGeneration++;
 				await this.newChat();
@@ -309,6 +320,7 @@ export class ChatController {
 				await this.signOut();
 				return;
 			case 'settings_show':
+				this.clearSuggestions();
 				if (this.deps.settingsPage) {
 					this.settingsOpen = true;
 					this.historyOpen = false;
@@ -331,6 +343,7 @@ export class ChatController {
 				await this.setSetting(message.key, message.value);
 				return;
 			case 'history_show':
+				this.clearSuggestions();
 				this.settingsOpen = false;
 				this.historyOpen = true;
 				this.historyError = undefined;
@@ -342,6 +355,7 @@ export class ChatController {
 				await this.pushState();
 				return;
 			case 'history_open':
+				this.clearSuggestions();
 				this.settingsOpen = false;
 				this.conversationGeneration++;
 				await this.openConversation(message.id);
@@ -387,6 +401,7 @@ export class ChatController {
 
 	/** Called when the tab becomes visible again or the editor/selection/key/settings changed. */
 	async refresh(): Promise<void> {
+		if (!this.deps.suggestions?.enabled()) { this.clearSuggestions(); }
 		if (!this.disposed) {
 			await this.pushState();
 		}
@@ -403,6 +418,7 @@ export class ChatController {
 	}
 
 	dispose(): void {
+		this.clearSuggestions();
 		this.disposed = true;
 		void this.deps.mcp?.dispose();
 		this.clearCheckpoints();
@@ -517,6 +533,8 @@ export class ChatController {
 		if (!text || this.running) {
 			return;
 		}
+		this.clearSuggestions();
+		const suggestionGeneration = this.suggestionGeneration;
 		this.explicitRecoveryCancel = false;
 		const resolved = await (this.deps.resolveProvider ?? resolveProvider)(this.provider, this.model, {
 			settings: this.deps.settings,
@@ -592,7 +610,17 @@ export class ChatController {
 
 		const apiKey = resolved.apiKey;
 		const turnMode = this.mode;
-		const turnEvents = { emit: (event: AgentEvent) => this.onEvent(event, apiKey) };
+		let completed = false;
+		let reply = '';
+		let secretRead = false;
+		const turnModel = this.model;
+		const turnEvents = { emit: (event: AgentEvent) => {
+			// Delegates forward only tool events; message/done events here belong to the main session.
+			if (event.type === 'done') { completed = event.reason === 'completed' && !event.truncated; }
+			if (event.type === 'message_done') { reply = event.message.content; }
+			if (event.type === 'tool_call' && event.call.name === 'read_file' && isSecretFileName(String((event.call.input as { path?: unknown })?.path ?? ''))) { secretRead = true; }
+			this.onEvent(event, apiKey);
+		} };
 		this.commandRan = false;
 		this.mcpRan = false;
 		this.deps.checkpoints?.store.begin();
@@ -665,6 +693,36 @@ export class ChatController {
 				this.transcript = [];
 			}
 			endTurn();
+			if (completed && !secretRead && reply.length >= 80 && suggestionGeneration === this.suggestionGeneration) {
+				void this.startSuggestions(resolved.provider, turnModel, text, reply, suggestionGeneration);
+			}
+		}
+	}
+
+	private clearSuggestions(): void {
+		this.suggestionGeneration++;
+		this.suggestionAbort?.abort();
+		this.suggestionAbort = undefined;
+		this.suggestions = [];
+	}
+
+	private async startSuggestions(provider: LLMProvider, model: string, user: string, reply: string, generation: number): Promise<void> {
+		if (!this.deps.suggestions?.enabled() || this.disposed || this.running || this.interactions.current() || this.historyOpen || this.settingsOpen) { return; }
+		const abort = new AbortController();
+		this.suggestionAbort = abort;
+		const timer = setTimeout(() => abort.abort(), 15_000);
+		try {
+			const result = await suggest(provider, suggestionRequest(model, user, reply), abort.signal);
+			if (!abort.signal.aborted && !this.disposed && generation === this.suggestionGeneration && this.deps.suggestions.enabled()) {
+				this.suggestions = result;
+				await this.pushState();
+			}
+		} catch {
+			// Do not log provider text: it may contain credentials or conversation content.
+			this.deps.log?.info('Suggested next prompts were unavailable.');
+		} finally {
+			clearTimeout(timer);
+			if (this.suggestionAbort === abort) { this.suggestionAbort = undefined; }
 		}
 	}
 
@@ -762,6 +820,7 @@ export class ChatController {
 	}
 
 	private async refreshMittrSessionState(): Promise<void> {
+		this.clearSuggestions();
 		const mittr = this.deps.mittr;
 		if (!mittr) {
 			return;
@@ -812,6 +871,7 @@ export class ChatController {
 	}
 
 	private async signOut(): Promise<void> {
+		this.clearSuggestions();
 		const mittr = this.deps.mittr;
 		if (!mittr) {
 			return;
@@ -964,6 +1024,7 @@ export class ChatController {
 			return;
 		}
 		const open = this.interactions.current();
+		if (open && (this.suggestionAbort || this.suggestions.length)) { this.clearSuggestions(); }
 		this.transcript = this.transcript.map((item) => {
 			if (item.kind !== 'tool') {
 				return item;
@@ -1125,6 +1186,7 @@ export class ChatController {
 		if (this.running) {
 			return;
 		}
+		this.clearSuggestions();
 		// A host with no sign-in (the terminal, `mittr serve`) cannot use Mittr. Say so and change nothing.
 		if (message.provider === 'mittr' && !this.deps.mittr) {
 			this.transcript.push({ kind: 'error', id: this.newId(), text: EDITOR_ONLY_NOTICE });
@@ -1218,6 +1280,7 @@ export class ChatController {
 		const contextWindow = read('contextWindow');
 		const commands = read('autoApprove.commands');
 		const values: SettingsValues = {
+			'suggestions.enabled': read('suggestions.enabled') === true,
 			'mittr.environment': parseMittrEnvironment(text('mittr.environment')),
 			'anthropic.baseUrl': text('anthropic.baseUrl'),
 			'openaiCompatible.baseUrl': text('openaiCompatible.baseUrl'),
@@ -1310,6 +1373,7 @@ export class ChatController {
 		}
 		this.settingsRefused = undefined;
 		this.settingsSaved = { key, seq: ++this.settingsSeq };
+		if (key === 'suggestions.enabled' && next === false) { this.clearSuggestions(); }
 		await this.pushState();
 		if (key === 'mittr.environment') {
 			await this.refreshMittrSessionState();
@@ -1463,6 +1527,7 @@ export class ChatController {
 		// Between replies only: the chat gets paths and actions, never the text the checkpoint holds.
 		const checkpoint = this.running ? undefined : this.deps.checkpoints?.store.view();
 		return {
+			...(this.suggestions.length ? { suggestions: [...this.suggestions] } : {}),
 			transcript: this.transcript.map((item) =>
 				item.kind === 'message' ? { ...item, message: { ...item.message } } : { ...item }
 			),

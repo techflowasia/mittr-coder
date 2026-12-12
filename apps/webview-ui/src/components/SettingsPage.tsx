@@ -27,12 +27,12 @@ const GROUPS: Array<{ id: GroupId; label: string; terms: string }> = [
 	{ id: 'account', label: 'Account', terms: 'account sign in sign out login mittr' },
 	{ id: 'model', label: 'Model', terms: 'model provider base url address anthropic openai compatible' },
 	{ id: 'permissions', label: 'Permissions', terms: 'permissions approve automatically edit create files commands' },
-	{ id: 'behavior', label: 'Behavior', terms: 'behavior conversations history save step limit context window' },
+	{ id: 'behavior', label: 'Behavior', terms: 'behavior conversations history save step limit context window suggestions prompts' },
 	{ id: 'advanced', label: 'Advanced', terms: 'advanced server environment mcp' },
 ];
 
 /** Locked while a reply runs: the same keys the host refuses. */
-const LOCKED_KEYS: ReadonlySet<SettingKey> = new Set(['mittr.environment', 'anthropic.baseUrl', 'openaiCompatible.baseUrl', 'autoApprove.editFile', 'autoApprove.createFile', 'autoApprove.commands']);
+const LOCKED_KEYS: ReadonlySet<SettingKey> = new Set(['suggestions.enabled', 'mittr.environment', 'anthropic.baseUrl', 'openaiCompatible.baseUrl', 'autoApprove.editFile', 'autoApprove.createFile', 'autoApprove.commands']);
 
 const matches = (query: string, ...texts: string[]): boolean => {
 	const needle = query.trim().toLowerCase();
@@ -64,7 +64,7 @@ function RowNotes({ view, settingKey }: { view: SettingsView; settingKey: Settin
 	);
 }
 
-function SwitchRow({ settingKey, label, hint, shared }: { settingKey: 'history.enabled' | 'autoApprove.editFile' | 'autoApprove.createFile'; label: string; hint: string; shared: RowShared }) {
+function SwitchRow({ settingKey, label, hint, shared }: { settingKey: 'suggestions.enabled' | 'history.enabled' | 'autoApprove.editFile' | 'autoApprove.createFile'; label: string; hint: string; shared: RowShared }) {
 	const { view, running, onChange } = shared;
 	const locked = running && LOCKED_KEYS.has(settingKey);
 	const id = `setting-${settingKey}`;
@@ -345,6 +345,7 @@ export function SettingsPage(props: SettingsPageProps) {
 
 				{visible.behavior && (
 					<Group id="behavior" label="Behavior">
+						<SwitchRow settingKey="suggestions.enabled" label="Suggested next prompts" hint="Off by default. Uses one extra request per completed reply, sending your latest message and the latest reply to the same provider and model as the chat. Choose a prompt to edit before sending." shared={shared} />
 						<SwitchRow settingKey="history.enabled" label="Save conversations" hint="Keeps conversations of this workspace so you can open them from History." shared={shared} />
 						<NumberRow settingKey="maxSteps" label="Step limit" hint="Most requests to the model for one message. At least 1." shared={shared} />
 						<NumberRow settingKey="contextWindow" label="Context window (tokens)" hint="How much of the conversation is sent before older parts are condensed. At least 4000." shared={shared} />

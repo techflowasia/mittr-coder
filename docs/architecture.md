@@ -5,6 +5,8 @@ Start with a working MVP (single agent in VS Code), then grow into agentic codin
 
 Stack: TypeScript, VS Code Extension API, React + Vite (webview), Hono (local server), Mastra (later phase).
 
+Editor next-prompt suggestions are an opt-in host capability (`suggestions.enabled`, user-level only). After an eligible completed turn, the controller makes a bounded text-only side request through the same `LLMProvider` and model, with the raw latest user message and final reply. It never adds that request or its output to history. A separate abort signal and generation guard discard stale results. Plain-text buttons only fill an editable composer draft; they never send or approve. CLI and server hosts do not supply the capability and make no suggestion requests.
+
 ## 1. Design principles
 
 1. **Core is host-agnostic.** `core` never imports `vscode`. Everything it needs from the outside world (files, terminal, approval UI) comes through interfaces. This is what lets the same agent run in VS Code, a CLI, or a web app.

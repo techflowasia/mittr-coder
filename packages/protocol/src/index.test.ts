@@ -1,5 +1,11 @@
 import * as assert from 'node:assert';
 import { test } from 'node:test';
+
+test('suggestions protocol accepts only a boolean setting and a clear-only command', () => {
+	assert.deepStrictEqual(parseWebviewMessage({ type: 'set_setting', key: 'suggestions.enabled', value: true }), { type: 'set_setting', key: 'suggestions.enabled', value: true });
+	assert.strictEqual(parseWebviewMessage({ type: 'set_setting', key: 'suggestions.enabled', value: 'true' }), undefined);
+	assert.deepStrictEqual(parseWebviewMessage({ type: 'suggestions_clear', text: 'cannot send' }), { type: 'suggestions_clear' });
+});
 import {
 	KEY_PROVIDER_IDS,
 	PROVIDER_IDS,
@@ -217,6 +223,7 @@ test('the settings the page can change are a fixed list, and the MCP servers are
 		'maxSteps',
 		'mittr.environment',
 		'openaiCompatible.baseUrl',
+		'suggestions.enabled',
 	]);
 	assert.strictEqual(isSettingKey('mcp.servers'), false);
 	assert.strictEqual(isSettingKey('provider'), false);

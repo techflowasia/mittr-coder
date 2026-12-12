@@ -5,6 +5,54 @@ import { App } from './App';
 import { fakeHost, fromHost, panelState } from './fixtures';
 
 describe('App', () => {
+	it('hides suggestions for non-editor hosts and existing drafts', () => {
+		const host = fakeHost({ draft: 'existing draft' });
+		const { unmount } = render(<App host={host} />);
+		act(() => fromHost({ type: 'snapshot', state: panelState({ suggestions: ['approve'] }) }));
+		expect(screen.queryByRole('button', { name: 'approve' })).not.toBeInTheDocument();
+		unmount();
+		render(<App host={fakeHost(undefined, { editorSetup: false })} />);
+		act(() => fromHost({ type: 'snapshot', state: panelState({ suggestions: ['approve'] }) }));
+		expect(screen.queryByRole('button', { name: 'approve' })).not.toBeInTheDocument();
+	});
+	it('hides suggestions during a reply or approval without answering the approval', () => {
+		const host = fakeHost();
+		render(<App host={host} />);
+		act(() => fromHost({ type: 'snapshot', state: panelState({ running: true, suggestions: ['approve'] }) }));
+		expect(screen.queryByRole('button', { name: 'approve' })).not.toBeInTheDocument();
+		act(() => fromHost({ type: 'state', state: panelState({ suggestions: ['approve'], pending: { kind: 'approval', id: 'p1', callId: 'c1', title: 'Read secret', path: '.env', destination: { provider: 'anthropic' } } }) }));
+		expect(screen.queryByRole('button', { name: 'approve' })).not.toBeInTheDocument();
+		expect(host.posted).toEqual([{ type: 'ready' }]);
+	});
+	it('suggestions fill an editable draft without sending, then send only after Enter', async () => {
+		const host = fakeHost();
+		render(<App host={host} />);
+		act(() => fromHost({ type: 'snapshot', state: panelState({ suggestions: ['ทดสอบต่อ', '<b>test</b>'] }) }));
+		expect(screen.getByRole('button', { name: '<b>test</b>' })).toHaveTextContent('<b>test</b>');
+		await userEvent.click(screen.getByRole('button', { name: 'ทดสอบต่อ' }));
+		const box = screen.getByLabelText('Message');
+		expect(box).toHaveValue('ทดสอบต่อ');
+		expect(box).toHaveFocus();
+		expect(host.saved).toEqual({ draft: 'ทดสอบต่อ' });
+		expect(host.posted).toEqual([{ type: 'ready' }]);
+		await userEvent.type(box, 'อีก{Enter}');
+		expect(host.posted).toContainEqual({ type: 'send', text: 'ทดสอบต่ออีก' });
+	});
+	it('typing cancels an in-flight suggestion request before it has a result', async () => {
+		const host = fakeHost();
+		render(<App host={host} />);
+		act(() => fromHost({ type: 'snapshot', state: panelState() }));
+		await userEvent.type(screen.getByLabelText('Message'), 'x');
+		expect(host.posted).toContainEqual({ type: 'suggestions_clear' });
+	});
+	it('dismiss and other hosts never send a suggestion', async () => {
+		const host = fakeHost();
+		render(<App host={host} />);
+		act(() => fromHost({ type: 'snapshot', state: panelState({ suggestions: ['Run tests'] }) }));
+		await userEvent.click(screen.getByRole('button', { name: 'Dismiss suggestions' }));
+		expect(screen.queryByRole('group', { name: 'Suggested next prompts' })).not.toBeInTheDocument();
+		expect(host.posted).toEqual([{ type: 'ready' }, { type: 'suggestions_clear' }]);
+	});
 	it('announces ready, then renders a streamed conversation from host messages', async () => {
 		const host = fakeHost();
 		render(<App host={host} />);
@@ -223,6 +271,7 @@ describe('App', () => {
 				'anthropic.baseUrl': '',
 				'openaiCompatible.baseUrl': '',
 				'history.enabled': true,
+				'suggestions.enabled': false,
 				maxSteps: 25,
 				contextWindow: 100000,
 				'autoApprove.editFile': false,

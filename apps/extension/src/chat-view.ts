@@ -209,6 +209,7 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
 			keys,
 			...(this.mittr ? { mittr: this.mittr } : {}),
 			settings: settingsAdapter(),
+			suggestions: { enabled: () => settingsStore().read('suggestions.enabled').value === true },
 			autoApprove: { settings: autoApproveSettings, trusted: () => vscode.workspace.isTrusted },
 			// The Settings page: it writes only the user's own settings, and the host asks through its own dialog.
 			settingsPage: { store: settingsStore(), confirm: confirmDialog },

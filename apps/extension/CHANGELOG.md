@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added
+
+- Optional **Suggested next prompts** in the editor chat. Enable in Settings → Behavior (off by default). Up to three buttons fill an editable draft and never send it. Each eligible completed reply uses an extra request to the same provider and model, with only the latest message and reply. Typing, navigation and model changes discard stale suggestions.
+
 ## [0.12.0] - 2026-12-11
 
 ### Added

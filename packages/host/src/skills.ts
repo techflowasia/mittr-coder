@@ -1,6 +1,7 @@
 import { FileSystemError, type FileSystemPort } from '@mittr/core';
 import { isSkillName, type SkillSummary } from '@mittr/protocol';
 import { truncateToLimit, type Attachment } from './context';
+import { cleanLabel } from './plain-text';
 
 /** The one folder skills are read from. `.claude/skills` links into it here, and nothing else is read. */
 export const SKILLS_DIR = '.agents/skills';
@@ -15,8 +16,6 @@ const MAX_FOLDERS = 100;
 /** A description is cut to this many characters for the picker. */
 const DESCRIPTION_LIMIT = 300;
 
-// Control, invisible and text-direction characters never belong in a one-line description.
-const UNSAFE = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069\ufeff]/g;
 
 function unquote(value: string): string {
 	if (value.length >= 2 && value.startsWith('"') && value.endsWith('"')) {
@@ -67,7 +66,7 @@ export function parseSkillFrontmatter(text: string, folder: string): SkillSummar
 	if (name === undefined || name !== folder || !isSkillName(name)) {
 		return undefined;
 	}
-	const clean = (description ?? '').replace(UNSAFE, ' ').replace(/\s+/g, ' ').trim();
+	const clean = cleanLabel(description ?? '', ' ').replace(/\s+/g, ' ').trim();
 	if (clean === '') {
 		return undefined;
 	}

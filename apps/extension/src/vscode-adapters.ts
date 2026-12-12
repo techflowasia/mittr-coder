@@ -68,7 +68,7 @@ export function settingsAdapter(): SettingsPort {
 }
 
 /** Settings the editor takes only from the user's own level, so a workspace value is never read for them. */
-const USER_LEVEL_ONLY: readonly SettingKey[] = ['mittr.environment', 'autoApprove.editFile', 'autoApprove.createFile', 'autoApprove.commands'];
+const USER_LEVEL_ONLY: readonly SettingKey[] = ['suggestions.enabled', 'mittr.environment', 'autoApprove.editFile', 'autoApprove.createFile', 'autoApprove.commands'];
 
 /**
  * The writable settings of the Settings page. `read` gives the value in use: the user's own for a setting that only the
