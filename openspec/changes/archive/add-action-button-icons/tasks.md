@@ -2,7 +2,7 @@
 
 ## 1. Icon SVG definitions
 
-- [ ] 1.1 Create `apps/webview-ui/src/components/icons.tsx` with a React component for each codicon icon needed: `send`, `debug-stop`, `check`, `close`, `history`, `add`, `copy`, `discard`, `trash`, `arrow-left`, `sign-in`, `sign-out`, `settings-gear`, `key`, `play`, `circle-slash`. Each component renders an `<svg>` with `width="16" height="16" viewBox="0 0 16 16" fill="currentColor" xmlns="http://www.w3.org/2000/svg"` and the `<path>` data from vscode-codicons.
+- [x] 1.1 Create `apps/webview-ui/src/components/icons.tsx` with a React component for each codicon icon needed: `send`, `debug-stop`, `check`, `close`, `history`, `add`, `copy`, `discard`, `trash`, `arrow-left`, `sign-in`, `sign-out`, `settings-gear`, `key`, `play`, `circle-slash`. Each component renders an `<svg>` with `width="16" height="16" viewBox="0 0 16 16" fill="currentColor" xmlns="http://www.w3.org/2000/svg"` and the `<path>` data from vscode-codicons. (`settings-gear` is a 24x24 codicon; it is drawn in a 16x16 box with its path scaled by `scale(0.666667)`.)
 - [x] 1.2 Export each icon component by name.
 
 ## 2. Update button components
@@ -67,7 +67,7 @@
 
 ## 3. CSS updates
 
-- [ ] 3.1 Add `.icon` class (or inline style) for icon SVGs: `width: 16px; height: 16px; flex-shrink: 0; display: inline-block;`
+- [x] 3.1 Add `.icon` class (or inline style) for icon SVGs: `width: 16px; height: 16px; flex-shrink: 0; display: inline-block;`
 - [x] 3.2 Update `button` base style to use `display: inline-flex; align-items: center; gap: 4px;` for icon + text layout.
 - [x] 3.3 Ensure icon-only buttons maintain the same padding as before (or adjust to keep the same hit area).
 - [x] 3.4 Verify that `.composer-controls .send`, `.composer-controls .stop`, `.stop`, and `.banner button` styles still work with the new layout.

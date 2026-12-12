@@ -72,3 +72,18 @@ describe('SetupBanner without an editor', () => {
 		expect(container.querySelector('button')).not.toBeNull();
 	});
 });
+
+describe('SetupBanner icons', () => {
+	it('draws every icon at 16x16 with the icon class', () => {
+		for (const issue of [{ kind: 'missing_model' }, { kind: 'missing_base_url', setting: 'openaiCompatible.baseUrl' }, { kind: 'missing_key', provider: 'anthropic' }] as const) {
+			const { container, unmount } = render(<SetupBanner issue={issue} onSetKey={vi.fn()} onSignIn={vi.fn()} onOpenSettings={vi.fn()} />);
+			const svg = container.querySelector('button svg');
+			expect(svg).not.toBeNull();
+			expect(svg?.getAttribute('width')).toBe('16');
+			expect(svg?.getAttribute('height')).toBe('16');
+			expect(svg?.getAttribute('viewBox')).toBe('0 0 16 16');
+			expect(svg?.classList.contains('icon')).toBe(true);
+			unmount();
+		}
+	});
+});
