@@ -10,6 +10,7 @@ const view = (over: Partial<SettingsView> = {}): SettingsView => ({
 		'anthropic.baseUrl': '',
 		'openaiCompatible.baseUrl': '',
 		'history.enabled': true,
+		'suggestions.enabled': false,
 		maxSteps: 25,
 		contextWindow: 100000,
 		'autoApprove.editFile': false,
@@ -31,6 +32,12 @@ function setup(v: SettingsView = view(), props: Partial<SettingsPageProps> = {})
 }
 
 describe('SettingsPage', () => {
+	it('shows the request cost and changes suggestions with a switch only', async () => {
+		const { onChange } = setup();
+		expect(screen.getByText(/Uses one extra request per completed reply/)).toBeInTheDocument();
+		await userEvent.click(screen.getByRole('switch', { name: 'Suggested next prompts' }));
+		expect(onChange).toHaveBeenCalledWith('suggestions.enabled', true);
+	});
 	it('shows the five groups in order, with a search box and a chip for each', () => {
 		setup();
 		const headings = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent);

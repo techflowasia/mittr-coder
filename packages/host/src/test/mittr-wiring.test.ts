@@ -12,6 +12,7 @@ import { resolveProvider, type ResolvedProvider } from '../provider-factory';
 import { FakeEditor, FakePanel, FakePrompt, FakeSecrets, FakeSetup, FakeSettings, MemoryFiles } from './fakes';
 import { ConversationStore, SECRET_NOTE, type StoredConversation } from '../history-store';
 import { makeSession, storeSession, tokenReply } from './mittr-server';
+import { suggest, suggestionRequest } from '../suggest';
 
 /** A controller wired to a Mittr session with fakes. `steps` is what the fake provider does when a turn runs. */
 function rig(script: FakeStep[] | FakeStep[][] = [{ text: 'ok' }], signedIn = true, model = 'mittr-fast', history?: { store: ConversationStore; enabled: () => boolean; trusted: () => boolean; restoreLatest?: boolean }, extra: Partial<ControllerDeps> = {}) {
@@ -70,6 +71,25 @@ const until = async <T>(read: () => T | undefined, ms = 1500): Promise<T> => {
 };
 
 suite('Mittr provider setup', () => {
+	test('suggestion side request refreshes an expiring token and preserves session on network failure', async () => {
+		const ctx = makeSession();
+		storeSession(ctx.secrets, { access: 'a1', refresh: 'r1', expiresAt: ctx.clock.now() + 3_600_000 });
+		const mock = mockFetch(['data: {"choices":[{"delta":{"content":"Run tests"}}]}\n\n', 'data: [DONE]\n\n']);
+		const resolved = await resolveProvider('mittr', 'mittr-fast', {
+			settings: new FakeSettings(), keys: new KeyStore(ctx.secrets),
+			mittr: { session: ctx.session, environment: () => 'dev' }, fetch: mock.fetch, env: {},
+		});
+		assert.ok(resolved.ok);
+		storeSession(ctx.secrets, { access: 'a1', refresh: 'r1', expiresAt: ctx.clock.now() + 1 });
+		ctx.server.reply('/auth/desktop/refresh', tokenReply(ctx.clock, { access: 'a2', refresh: 'r2' }));
+		assert.deepStrictEqual(await suggest(resolved.provider, suggestionRequest('mittr-fast', 'Hi', 'Reply'), new AbortController().signal), ['Run tests']);
+		assert.strictEqual(mock.calls[0].headers.authorization, 'Bearer a2');
+		assert.strictEqual(mock.calls[0].url, 'https://api-dev.mittr.asia/v1/chat/completions');
+		storeSession(ctx.secrets, { access: 'a2', refresh: 'r2', expiresAt: ctx.clock.now() + 1 });
+		ctx.server.reply('/auth/desktop/refresh', 'network-error');
+		await assert.rejects(suggest(resolved.provider, suggestionRequest('mittr-fast', 'Hi', 'Reply'), new AbortController().signal));
+		assert.strictEqual((await ctx.session.status()).signedIn, true);
+	});
 	test('with no session the factory reports not signed in, and never uses another provider\u2019s key', async () => {
 		const secrets = new FakeSecrets();
 		const keys = new KeyStore(secrets);

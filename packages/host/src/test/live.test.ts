@@ -16,6 +16,7 @@ import { AUTO_APPROVE_OFF, type AutoApproveSettings } from '../auto-approve';
 import { StdioMcpTransport } from '../node/node-mcp-transport';
 import { CurrentWorkspaceFileSystem, CurrentWorkspaceTerminal, createWorkspaceTools } from '../node/workspace-tools';
 import { FakeEditor, FakePanel, FakeSecrets, FakeSetup, FakeSettings } from './fakes';
+import { suggest, suggestionRequest } from '../suggest';
 
 // Real provider, real network. Opt-in: set MITTR_LIVE=1 (see .env.example).
 // MITTR_PROVIDER picks the provider (default anthropic). Each provider reads its own variables:
@@ -78,6 +79,21 @@ function describeTranscript(state: PanelState): string[] {
 
 (live ? suite : suite.skip)(`Live chat (real provider: ${providerName})`, function () {
 	this.timeout(90000);
+
+	test('editable next-prompt candidates in English and Thai (quality observation only)', async () => {
+		const name = providerName as LiveProvider;
+		const secrets = new FakeSecrets();
+		const key = process.env[PROVIDERS[name].keyVar];
+		if (key) { secrets.store.set(`mittr-coder.apiKey.${name}`, key); }
+		const model = process.env.MITTR_MODEL ?? 'claude-haiku-5-5';
+		const resolved = await resolveProvider(name, model, { settings: new FakeSettings(), keys: new KeyStore(secrets) });
+		assert.ok(resolved.ok);
+		for (const user of ['Explain how to test this change.', 'ช่วยอธิบายวิธีทดสอบการแก้ไขนี้']) {
+			const candidates = await suggest(resolved.provider, suggestionRequest(model, user, 'The change separates parsing and rendering. Unit tests can cover parsing and interaction tests can cover the editable draft.'), AbortSignal.timeout(15_000));
+			console.log(JSON.stringify({ user, candidates }));
+			assert.ok(candidates.length <= 3);
+		}
+	});
 
 	test('two turns against the real provider keep context', async () => {
 		const { controller, panel } = rig();

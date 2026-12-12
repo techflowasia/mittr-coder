@@ -53,6 +53,15 @@ const until = async <T>(read: () => T | undefined | false, what: string, ms = 15
 };
 
 suite('Sub-agents in the controller', () => {
+	test('sub-agent completion does not create a side request; only the main completion does', async () => {
+		const { controller, shared } = rig([[delegate('find retries')], [{ text: 'Sub-agent answer. '.repeat(8) }], [{ text: 'Main answer. '.repeat(12) }], [{ text: 'Run tests' }]], { suggestions: { enabled: () => true } });
+		await send(controller, 'where?');
+		await new Promise<void>((resolve) => setImmediate(resolve));
+		assert.strictEqual(shared.requests.length, 4);
+		assert.strictEqual(shared.requests[3].tools, undefined);
+		assert.ok(shared.requests[3].messages[0].content.includes('Main answer.'));
+		controller.dispose();
+	});
 	test('every mode offers delegate and its prompt names it, and no mode offers anything the prompt does not name', async () => {
 		for (const id of Object.keys(MODES) as Array<keyof typeof MODES>) {
 			const { controller, shared } = rig([[{ text: 'hi' }]]);

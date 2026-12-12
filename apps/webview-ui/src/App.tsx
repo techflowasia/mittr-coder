@@ -14,6 +14,7 @@ import { SetupBanner } from './components/SetupBanner';
 import { SignInGate } from './components/SignInGate';
 import { SkillChip } from './components/SkillChip';
 import { SettingsPage } from './components/SettingsPage';
+import { SuggestionBar } from './components/SuggestionBar';
 import { HistoryIcon, SettingsIcon } from './components/icons';
 import { AddIcon } from './components/icons';
 import type { HostApi } from './host';
@@ -29,7 +30,11 @@ function savedDraft(host: HostApi): string {
 }
 
 export function App({ host }: { host: HostApi }) {
+	const [draft, setDraft] = useState(() => savedDraft(host));
+	const [insertDraft, setInsertDraft] = useState<{ id: number; text: string }>();
+	const [dismissedSuggestions, setDismissedSuggestions] = useState<string>();
 	const [state, dispatch] = useReducer(reduce, undefined);
+	useEffect(() => { if (!state?.suggestions?.length) { setDismissedSuggestions(undefined); } }, [state?.suggestions]);
 	const [mentionResults, setMentionResults] = useState<MentionResults | undefined>(undefined);
 	const [skillResults, setSkillResults] = useState<SkillResults | undefined>(undefined);
 	// Grows each time the editor reveals the chat, so a waiting approval can take focus back to Reject.
@@ -151,7 +156,17 @@ export function App({ host }: { host: HostApi }) {
 				)}
 				{host.features.mentions && <MentionChips paths={state.mentions} onRemove={(path) => host.post({ type: 'mention_remove', path })} />}
 				{host.features.skills && <SkillChip skill={state.skill} onRemove={() => host.post({ type: 'skill_remove' })} />}
+				{host.features.editorSetup && state.suggestions?.length && draft === '' && !state.running && !state.pending && !state.history && !state.settings && dismissedSuggestions !== JSON.stringify(state.suggestions) ? (
+					<SuggestionBar suggestions={state.suggestions}
+						onChoose={(text) => setInsertDraft((previous) => ({ id: (previous?.id ?? 0) + 1, text }))}
+						onDismiss={() => { setDismissedSuggestions(JSON.stringify(state.suggestions)); host.post({ type: 'suggestions_clear' }); }} />
+				) : null}
 				<Composer
+					insertDraft={insertDraft}
+					onEdit={() => {
+						setDismissedSuggestions(JSON.stringify(state.suggestions));
+						if (host.features.editorSetup) { host.post({ type: 'suggestions_clear' }); }
+					}}
 					modePicker={
 						<>
 							<ModePicker mode={state.mode} disabled={state.running} onChange={(mode) => host.post({ type: 'set_mode', mode })} />
@@ -168,7 +183,10 @@ export function App({ host }: { host: HostApi }) {
 					running={state.running}
 					waiting={state.pending !== undefined}
 					initialDraft={savedDraft(host)}
-					onDraft={(draft) => host.setState({ draft })}
+					onDraft={(draft) => {
+						setDraft(draft);
+						host.setState({ draft });
+					}}
 					onSend={(text) => host.post({ type: 'send', text })}
 					onStop={() => host.post({ type: 'stop' })}
 					{...(host.features.mentions

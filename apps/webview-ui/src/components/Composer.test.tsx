@@ -12,6 +12,18 @@ function setup(props: Partial<Parameters<typeof Composer>[0]> = {}) {
 }
 
 describe('Composer', () => {
+	it('can insert the same text again without sending and refuses to replace a draft', async () => {
+		const props = { running: false, initialDraft: '', onDraft: vi.fn(), onSend: vi.fn(), onStop: vi.fn() };
+		const { rerender } = render(<Composer {...props} insertDraft={{ id: 1, text: 'Run tests' }} />);
+		const box = screen.getByLabelText('Message');
+		expect(box).toHaveValue('Run tests');
+		await userEvent.clear(box);
+		rerender(<Composer {...props} insertDraft={{ id: 2, text: 'Run tests' }} />);
+		expect(box).toHaveValue('Run tests');
+		rerender(<Composer {...props} insertDraft={{ id: 3, text: 'Overwrite' }} />);
+		expect(box).toHaveValue('Run tests');
+		expect(props.onSend).not.toHaveBeenCalled();
+	});
 	it('starts ready to type without sending a prompt', () => {
 		const { box, onSend } = setup();
 		expect(box).toHaveFocus();

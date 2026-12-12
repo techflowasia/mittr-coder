@@ -26,6 +26,8 @@ interface PickerItem {
 }
 
 export interface ComposerProps {
+	insertDraft?: { id: number; text: string };
+	onEdit?: () => void;
 	modePicker?: ReactNode;
 	running: boolean;
 	/** The assistant is waiting on a request: the box is off, so a stray Enter cannot answer or send anything. */
@@ -69,7 +71,7 @@ export function skillToken(text: string, caret: number): { start: number; query:
 	return match ? { start: 0, query: match[1] } : undefined;
 }
 
-export function Composer({ modePicker, running, waiting = false, initialDraft, onDraft, onSend, onStop, onMentionSearch, onMentionChoose, mentionResults, onSkillSearch, onSkillChoose, skillResults }: ComposerProps) {
+export function Composer({ insertDraft, onEdit, modePicker, running, waiting = false, initialDraft, onDraft, onSend, onStop, onMentionSearch, onMentionChoose, mentionResults, onSkillSearch, onSkillChoose, skillResults }: ComposerProps) {
 	const [text, setText] = useState(initialDraft);
 	const [caret, setCaret] = useState(initialDraft.length);
 	const [active, setActive] = useState(0);
@@ -79,6 +81,17 @@ export function Composer({ modePicker, running, waiting = false, initialDraft, o
 	const latestSearch = useRef(0);
 	const latestSkillSearch = useRef(0);
 	const nextCaret = useRef<number | undefined>(undefined);
+	const insertedId = useRef<number | undefined>(undefined);
+	useEffect(() => {
+		if (!insertDraft || insertedId.current === insertDraft.id) { return; }
+		insertedId.current = insertDraft.id;
+		if (waiting || running || text !== '') { return; }
+		setText(insertDraft.text);
+		setCaret(insertDraft.text.length);
+		nextCaret.current = insertDraft.text.length;
+		onDraft(insertDraft.text);
+		box.current?.focus();
+	}, [insertDraft, waiting, running, text, onDraft]);
 
 	// A leading / and an @ can never both be the trigger: a skill token has no space before the caret, a mention needs one or the start.
 	const skillTok = onSkillSearch ? skillToken(text, caret) : undefined;
@@ -259,7 +272,7 @@ export function Composer({ modePicker, running, waiting = false, initialDraft, o
 						value={text}
 						rows={3}
 						disabled={waiting}
-						onChange={(e) => update(e.target.value, e.target.selectionStart)}
+						onChange={(e) => { onEdit?.(); update(e.target.value, e.target.selectionStart); }}
 						onSelect={(e) => setCaret(e.currentTarget.selectionStart)}
 						onKeyDown={onKeyDown}
 					/>
