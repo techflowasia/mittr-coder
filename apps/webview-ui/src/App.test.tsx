@@ -38,6 +38,25 @@ describe('App', () => {
 		await userEvent.type(box, 'อีก{Enter}');
 		expect(host.posted).toContainEqual({ type: 'send', text: 'ทดสอบต่ออีก' });
 	});
+	it('Shift+Tab reaches suggestions and Enter inserts an editable draft without sending', async () => {
+		const user = userEvent.setup();
+		const host = fakeHost();
+		render(<App host={host} />);
+		act(() => fromHost({ type: 'snapshot', state: panelState({ suggestions: ['Run tests', 'ทดสอบต่อ'] }) }));
+		const box = screen.getByLabelText('Message');
+		expect(box).toHaveFocus();
+		await user.tab({ shift: true });
+		expect(screen.getByRole('button', { name: 'Dismiss suggestions' })).toHaveFocus();
+		await user.tab({ shift: true });
+		expect(screen.getByRole('button', { name: 'ทดสอบต่อ' })).toHaveFocus();
+		await user.keyboard('{Enter}');
+		expect(box).toHaveValue('ทดสอบต่อ');
+		expect(box).toHaveFocus();
+		expect(host.posted).toEqual([{ type: 'ready' }]);
+		await user.keyboard(' edited');
+		expect(box).toHaveValue('ทดสอบต่อ edited');
+		expect(host.posted.some((message) => message.type === 'send')).toBe(false);
+	});
 	it('typing cancels an in-flight suggestion request before it has a result', async () => {
 		const host = fakeHost();
 		render(<App host={host} />);

@@ -1,0 +1,17 @@
+{
+  "provenance": "Reconstructed from the capture commands in the session transcript; action arguments are not embedded in the raw driver responses. Raw responses and screenshots are preserved separately.",
+  "target": { "pid": 13317, "window_id": 24340, "session": "keyboard-proof" },
+  "sequence": [
+    { "before": "proof-before.json", "after": "proof-dismiss.json", "screenshot": "proof-dismiss.png", "action": { "press_key": { "element_token": "s0000002b:160", "key": "tab", "modifiers": ["shift"], "delivery_mode": "foreground" } } },
+    { "before": "proof-dismiss.json", "after": "proof-suggestion.json", "screenshot": "proof-suggestion.png", "action": { "press_key": { "key": "tab", "modifiers": ["shift"], "delivery_mode": "foreground" } } },
+    { "before": "proof-suggestion.json", "after": "proof-inserted.json", "screenshot": "proof-inserted.png", "action": { "press_key": { "key": "return", "delivery_mode": "foreground" } } },
+    { "before": "proof-inserted.json", "after": "proof-edited.json", "screenshot": "proof-edited.png", "action": { "type_text": { "text": " edited", "delivery_mode": "foreground" } } }
+  ],
+  "provider_log": {
+    "file": "provider-final.log",
+    "source": "fixture process output sh_26d34fd77001d3MRrUY2mlWe7z.out",
+    "final_request_count": 6,
+    "independently_saved_before_count": null,
+    "limitation": "No timestamped pre-selection counter snapshot; do not describe this as an atomic before/after count comparison."
+  }
+}
