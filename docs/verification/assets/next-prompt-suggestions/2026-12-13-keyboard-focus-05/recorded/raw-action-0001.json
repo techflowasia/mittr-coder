@@ -1,0 +1,44 @@
+{
+  "captured_at": "2026-12-13T09:24:05.007564+07:00",
+  "command": [
+    "/private/var/folders/hc/0x4n95jn2nd7xc37y7h4ckfc0000gn/T/opencode/pr8671-driver",
+    "call",
+    "run_steps",
+    "{\"pid\": 13317, \"window_id\": 24340, \"session\": \"suggestions-evidence-recorded\", \"delivery_mode\": \"foreground\", \"steps\": [{\"press_key\": {\"key\": \"tab\", \"modifiers\": [\"shift\"], \"element_token\": \"s0000001c:156\"}}]}"
+  ],
+  "returncode": 1,
+  "stdout": "{\n  \"executed\": 1,\n  \"failed_step\": 0,\n  \"ok\": false,\n  \"steps\": [\n    {\n      \"hint\": \"That element_token comes from an older read. Read the window again for fresh tokens, then act with the new one.\",\n      \"index\": 0,\n      \"message\": \"element_token is stale; call get_window_state again to refresh; current snapshots for pid 13317: s0000001d (window 24340)\",\n      \"next_call\": {\n        \"arguments\": {\n          \"pid\": 13317,\n          \"session\": \"suggestions-evidence-recorded\",\n          \"window_id\": 24340\n        },\n        \"tool\": \"get_window_state\"\n      },\n      \"ok\": false,\n      \"phase\": \"action\",\n      \"target\": {\n        \"window\": {\n          \"app\": null,\n          \"pid\": 13317,\n          \"title\": null,\n          \"window_id\": 24340\n        }\n      },\n      \"tool\": \"press_key\"\n    }\n  ],\n  \"total\": 1\n}\n",
+  "stderr": "",
+  "response": {
+    "executed": 1,
+    "failed_step": 0,
+    "ok": false,
+    "steps": [
+      {
+        "hint": "That element_token comes from an older read. Read the window again for fresh tokens, then act with the new one.",
+        "index": 0,
+        "message": "element_token is stale; call get_window_state again to refresh; current snapshots for pid 13317: s0000001d (window 24340)",
+        "next_call": {
+          "arguments": {
+            "pid": 13317,
+            "session": "suggestions-evidence-recorded",
+            "window_id": 24340
+          },
+          "tool": "get_window_state"
+        },
+        "ok": false,
+        "phase": "action",
+        "target": {
+          "window": {
+            "app": null,
+            "pid": 13317,
+            "title": null,
+            "window_id": 24340
+          }
+        },
+        "tool": "press_key"
+      }
+    ],
+    "total": 1
+  }
+}

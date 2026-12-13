@@ -1,0 +1,63 @@
+{
+  "executed": 2,
+  "failed_step": null,
+  "observation": {
+    "ok": true,
+    "state": {
+      "app_name": "Code",
+      "element_count": 677,
+      "elements_complete": true,
+      "filtered_element_count": 10,
+      "invalidated_snapshot_ids": [
+        "s00000029"
+      ],
+      "pid": 13317,
+      "returned_element_count": 10,
+      "since": "latest",
+      "since_status": "no_baseline",
+      "snapshot_id": "s0000002a",
+      "timeout_ms": 10000,
+      "total_element_count": 677,
+      "tree_format": "markdown",
+      "tree_markdown": "- [0] AXWindow \"[Extension Development Host] Visual Studio Code\" [actions=[raise]]\n  - AXGroup \"[Extension Development Host] Visual Studio Code\"\n    - [1] AXWebArea \"[Extension Development Host] Visual Studio Code\"\n      - [136] AXWebArea\n        - AXGroup (Chat)\n          - [137] AXWebArea \"Mittr Code\"\n            - [148] AXStaticText = \"Review the change for accessibility edited\"\n            - AXGroup (Suggested next prompts)\n              - [157] AXButton \"Review the change for accessibility\" [actions=[press]]\n              - [158] AXButton (Dismiss suggestions) [help=\"Dismiss suggestions\" actions=[press]]\n            - [159] AXStaticText = \"Mention a file or start typing a message\"\n            - [160] AXTextArea = \"Message Mittr Code (Enter to send, Shift+Enter for a new line, @ to mention a file, / for a skill)\" (Message) [actions=[press]]\n            - [165] AXButton \"Send\" [help=\"Send message\" enabled=false actions=[press]]\n",
+      "truncated": false,
+      "ui_tree_revision": 1797128781560210,
+      "window_id": 24340,
+      "window_title": "[Extension Development Host] Visual Studio Code"
+    },
+    "summary": "full read (no usable earlier read of this window to diff against)",
+    "tool": "get_window_state"
+  },
+  "ok": true,
+  "steps": [
+    {
+      "index": 0,
+      "message": "📨 Sent (unverified) 25 char(s) via foreground keystrokes (0ms delay). — web-content surface (Chromium / WebKit / Electron): AXValue read-back is not independent proof that the renderer/DOM observed the input. For a browser tab use the `page` tool (it drives the DOM); for an embedded web view, re-typ...",
+      "ok": true,
+      "target": {
+        "window": {
+          "app": null,
+          "pid": 13317,
+          "title": null,
+          "window_id": 24340
+        }
+      },
+      "tool": "type_text"
+    },
+    {
+      "index": 1,
+      "message": "Sent, effect not verified: Pressed return on pid 13317 (delivery_mode:foreground).",
+      "ok": true,
+      "target": {
+        "window": {
+          "app": null,
+          "pid": 13317,
+          "title": null,
+          "window_id": 24340
+        }
+      },
+      "tool": "press_key"
+    }
+  ],
+  "total": 2
+}

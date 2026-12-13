@@ -1,0 +1,67 @@
+{
+  "command": [
+    "/private/var/folders/hc/0x4n95jn2nd7xc37y7h4ckfc0000gn/T/opencode/pr8671-driver",
+    "call",
+    "run_steps",
+    "{\"pid\": 13317, \"window_id\": 24340, \"session\": \"keyboard-focus-proof\", \"delivery_mode\": \"foreground\", \"steps\": [{\"click\": {\"role\": \"button\", \"name\": \"Send\"}}], \"observe\": {\"include_screenshot\": false, \"timeout_ms\": 10000}}"
+  ],
+  "returncode": 0,
+  "stdout": "{\n  \"executed\": 1,\n  \"failed_step\": null,\n  \"observation\": {\n    \"ok\": true,\n    \"state\": {\n      \"app_name\": \"Code\",\n      \"diff_counts\": {\n        \"added\": 0,\n        \"changed\": 0,\n        \"removed\": 0\n      },\n      \"element_count\": 105,\n      \"elements_complete\": false,\n      \"invalidated_snapshot_ids\": [\n        \"s0000001a\"\n      ],\n      \"pid\": 13317,\n      \"returned_element_count\": 105,\n      \"since\": \"s00000019\",\n      \"since_status\": \"no_change\",\n      \"snapshot_id\": \"s0000001b\",\n      \"timeout_ms\": 10000,\n      \"total_element_count\": 105,\n      \"tree_diff\": \"no change since s00000019. Rows and indices are as before; use snapshot_id s0000001b in element_tokens (s0000001b:N).\",\n      \"tree_format\": \"markdown\",\n      \"truncated\": true,\n      \"truncation_hint\": \"Tree truncated at max_elements=250 (9 more node(s) not shown). Pass a larger max_elements, or query/max_depth to reach the rest.\",\n      \"truncation_reason\": \"node_budget\",\n      \"ui_tree_revision\": 1797128633901183,\n      \"window_id\": 24340,\n      \"window_title\": \"[Extension Development Host] Visual Studio Code\"\n    },\n    \"summary\": \"no change since s00000019\",\n    \"tool\": \"get_window_state\"\n  },\n  \"ok\": true,\n  \"steps\": [\n    {\n      \"index\": 0,\n      \"message\": \"Sent, effect not verified: Performed AXPress on [153] AXButton \\\"Send\\\".\",\n      \"ok\": true,\n      \"target\": {\n        \"element\": \"[153] AXButton \\\"Send\\\"\",\n        \"window\": {\n          \"app\": null,\n          \"pid\": 13317,\n          \"title\": null,\n          \"window_id\": 24340\n        }\n      },\n      \"tool\": \"click\"\n    }\n  ],\n  \"total\": 1\n}\n",
+  "stderr": "",
+  "response": {
+    "executed": 1,
+    "failed_step": null,
+    "observation": {
+      "ok": true,
+      "state": {
+        "app_name": "Code",
+        "diff_counts": {
+          "added": 0,
+          "changed": 0,
+          "removed": 0
+        },
+        "element_count": 105,
+        "elements_complete": false,
+        "invalidated_snapshot_ids": [
+          "s0000001a"
+        ],
+        "pid": 13317,
+        "returned_element_count": 105,
+        "since": "s00000019",
+        "since_status": "no_change",
+        "snapshot_id": "s0000001b",
+        "timeout_ms": 10000,
+        "total_element_count": 105,
+        "tree_diff": "no change since s00000019. Rows and indices are as before; use snapshot_id s0000001b in element_tokens (s0000001b:N).",
+        "tree_format": "markdown",
+        "truncated": true,
+        "truncation_hint": "Tree truncated at max_elements=250 (9 more node(s) not shown). Pass a larger max_elements, or query/max_depth to reach the rest.",
+        "truncation_reason": "node_budget",
+        "ui_tree_revision": 1797128633901183,
+        "window_id": 24340,
+        "window_title": "[Extension Development Host] Visual Studio Code"
+      },
+      "summary": "no change since s00000019",
+      "tool": "get_window_state"
+    },
+    "ok": true,
+    "steps": [
+      {
+        "index": 0,
+        "message": "Sent, effect not verified: Performed AXPress on [153] AXButton \"Send\".",
+        "ok": true,
+        "target": {
+          "element": "[153] AXButton \"Send\"",
+          "window": {
+            "app": null,
+            "pid": 13317,
+            "title": null,
+            "window_id": 24340
+          }
+        },
+        "tool": "click"
+      }
+    ],
+    "total": 1
+  }
+}
