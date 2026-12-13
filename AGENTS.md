@@ -30,4 +30,6 @@ Do not combine the spec and implementation phases on one branch when this spec-f
 
 ## Opening a pull request
 
+CI runs locally only. Run `pnpm run ci:local` and record the tested commit, environment, results and any skipped checks in the PR before merge. Do not enable or dispatch GitHub Actions for CI, or wait for remote CI checks. Missing local results must not be reported as passing.
+
 Assign every pull request to the GitHub account signed in to the local `gh` CLI. Pass `--assignee @me` to `gh pr create`; `@me` resolves to that account, so no username is written into the repository. For a pull request that is already open, run `gh pr edit <number> --add-assignee @me`.

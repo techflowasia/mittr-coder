@@ -16,7 +16,7 @@ Press `F5` (`Fn+F5` on macOS) to start an Extension Development Host. The browse
 
 ## Checks before you open a pull request
 
-GitHub Actions does not run automatically on pull requests yet (it is manual-dispatch only), so run the local equivalent yourself:
+CI runs locally only. Do not dispatch GitHub Actions or wait for remote CI checks; run the repository checks yourself:
 
 ```sh
 pnpm run ci:local
