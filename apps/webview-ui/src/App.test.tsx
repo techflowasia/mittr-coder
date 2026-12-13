@@ -55,7 +55,7 @@ describe('App', () => {
 		expect(host.posted).toEqual([{ type: 'ready' }]);
 		await user.keyboard(' edited');
 		expect(box).toHaveValue('ทดสอบต่อ edited');
-		expect(host.posted.some((message) => message.type === 'send')).toBe(false);
+		expect(host.posted).not.toEqual(expect.arrayContaining([expect.objectContaining({ type: 'send' })]));
 	});
 	it('typing cancels an in-flight suggestion request before it has a result', async () => {
 		const host = fakeHost();
