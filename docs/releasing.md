@@ -32,7 +32,7 @@ Subsequent owner authorization selected **v0.11.5** and explicitly permitted com
    pnpm --filter @mittr/cli run package
    pnpm --filter mittr-coder exec vsce package --no-dependencies
    ```
-5. Commit release preparation, push the release branch, and open a PR to `develop` with `gh pr create --base develop --assignee @me`. Review all required checks; do not treat missing/disabled remote CI as a passing run. Merge only through the repository review process.
+5. Commit release preparation, push the release branch, and open a PR to `develop` with `gh pr create --base develop --assignee @me`. Review the recorded local CI results for the exact candidate commit; CI runs locally only, so do not dispatch or wait for GitHub Actions checks. Missing local results are not a passing run. Merge only through the repository review process.
 
 ## Verify the merged source and package both assets
 
@@ -84,4 +84,4 @@ Privately inject `OVSX_PAT` or `VSCE_PAT` into **one command's environment**. As
 4. Install that exact version from the Extensions view of a fresh Antigravity profile whose actual configured registry is Open VSX and whose API meets the package requirement. Do not change registry settings automatically. Record installed identity/version, activation and chat separately from local VSIX tests. General registry checks need not repeat an already passing initial sign-in certification; missing initial sign-in remains a support blocker.
 5. Persist exact-version metadata/download/release links, checksum comparisons, editor versions/API/platforms and results in `docs/verification/publish-extension-open-vsx.md` through a documentation commit/PR. Preserve failed/superseded records and pending checks. Only then update installation guidance to claim that exact version available. Check Marketplace separately at <https://marketplace.visualstudio.com/items?itemName=techflowasia.mittr-coder> and install in a clean profile.
 
-Keep published channels and artifacts intact. Package defects require a new authorized patch release. If a historical release bypassed a PR, retain its tag/assets and record the exception rather than rewriting history. Branch protection/remote billing are external prerequisites, not justification for bypassing review or claiming CI success.
+Keep published channels and artifacts intact. Package defects require a new authorized patch release. If a historical release bypassed a PR, retain its tag/assets and record the exception rather than rewriting history. Branch protection is an external prerequisite, not justification for bypassing review or claiming CI success. If it requires obsolete remote CI checks, ask a maintainer to reconcile the rule with local-only CI before merge.
