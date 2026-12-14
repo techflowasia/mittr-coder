@@ -1,0 +1,16 @@
+{
+  "action_count": 6,
+  "checkpoint_count": 13,
+  "linked_action_checkpoints": 12,
+  "initial_checkpoint": "0000",
+  "missing_files": [],
+  "continuous_sequences": true,
+  "thai_preserved": true,
+  "target_pid": 46964,
+  "target_window_id": 23434,
+  "all_actions_delivery_ok": true,
+  "all_results": "inconclusive",
+  "all_snapshots_elements_complete": false,
+  "main_requests": 1,
+  "suggestion_requests": 1
+}

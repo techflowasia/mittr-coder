@@ -1,0 +1,71 @@
+{
+  "checkpoints": [
+    {
+      "file": "raw-ax-0000.json",
+      "elements_complete": true,
+      "element_count": 668,
+      "nodes_pending": 0,
+      "screenshot": "screen-0000.png"
+    },
+    {
+      "file": "raw-ax-0001.json",
+      "elements_complete": true,
+      "element_count": 668,
+      "nodes_pending": 0,
+      "screenshot": "screen-0001.png"
+    },
+    {
+      "file": "raw-ax-0002.json",
+      "elements_complete": true,
+      "element_count": 668,
+      "nodes_pending": 0,
+      "screenshot": "screen-0002.png"
+    },
+    {
+      "file": "raw-ax-0003.json",
+      "elements_complete": true,
+      "element_count": 668,
+      "nodes_pending": 0,
+      "screenshot": "screen-0003.png"
+    },
+    {
+      "file": "raw-ax-0004.json",
+      "elements_complete": true,
+      "element_count": 668,
+      "nodes_pending": 0,
+      "screenshot": "screen-0004.png"
+    },
+    {
+      "file": "raw-ax-0005.json",
+      "elements_complete": true,
+      "element_count": 668,
+      "nodes_pending": 0,
+      "screenshot": "screen-0005.png"
+    },
+    {
+      "file": "raw-ax-0006.json",
+      "elements_complete": true,
+      "element_count": 668,
+      "nodes_pending": 0,
+      "screenshot": "screen-0006.png"
+    },
+    {
+      "file": "raw-ax-0007.json",
+      "elements_complete": true,
+      "element_count": 668,
+      "nodes_pending": 0,
+      "screenshot": "screen-0007.png"
+    },
+    {
+      "file": "raw-ax-0008.json",
+      "elements_complete": true,
+      "element_count": 664,
+      "nodes_pending": 0,
+      "screenshot": "screen-0008.png"
+    }
+  ],
+  "actions": 4,
+  "all_action_references_exist": true,
+  "completeness_verdict": "pass",
+  "keyboard_behavior_verdict": "inconclusive"
+}

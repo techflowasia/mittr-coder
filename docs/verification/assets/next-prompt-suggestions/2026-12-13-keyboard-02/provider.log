@@ -1,0 +1,3 @@
+fixture listening on loopback 18741
+{"request":1,"side":false,"model":"ui-verification-fixture"}
+{"request":2,"side":true,"model":"ui-verification-fixture"}

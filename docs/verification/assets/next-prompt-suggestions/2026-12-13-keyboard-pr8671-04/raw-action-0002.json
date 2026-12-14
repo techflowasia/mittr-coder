@@ -1,0 +1,34 @@
+{
+  "captured_at": "2026-12-13T09:03:57.269147+07:00",
+  "command": [
+    "/private/var/folders/hc/0x4n95jn2nd7xc37y7h4ckfc0000gn/T/opencode/pr8671-driver",
+    "call",
+    "run_steps",
+    "{\"pid\": 893, \"window_id\": 24135, \"session\": \"suggestions-evidence-2026-12-13-keyboard-pr8671-04\", \"delivery_mode\": \"foreground\", \"steps\": [{\"press_key\": {\"key\": \"tab\", \"modifiers\": [\"shift\"]}}]}"
+  ],
+  "returncode": 0,
+  "stdout": "{\n  \"executed\": 1,\n  \"failed_step\": null,\n  \"ok\": true,\n  \"steps\": [\n    {\n      \"index\": 0,\n      \"message\": \"Sent, effect not verified: Pressed tab on pid 893 (delivery_mode:foreground).\",\n      \"ok\": true,\n      \"target\": {\n        \"window\": {\n          \"app\": null,\n          \"pid\": 893,\n          \"title\": null,\n          \"window_id\": 24135\n        }\n      },\n      \"tool\": \"press_key\"\n    }\n  ],\n  \"total\": 1\n}\n",
+  "stderr": "",
+  "response": {
+    "executed": 1,
+    "failed_step": null,
+    "ok": true,
+    "steps": [
+      {
+        "index": 0,
+        "message": "Sent, effect not verified: Pressed tab on pid 893 (delivery_mode:foreground).",
+        "ok": true,
+        "target": {
+          "window": {
+            "app": null,
+            "pid": 893,
+            "title": null,
+            "window_id": 24135
+          }
+        },
+        "tool": "press_key"
+      }
+    ],
+    "total": 1
+  }
+}

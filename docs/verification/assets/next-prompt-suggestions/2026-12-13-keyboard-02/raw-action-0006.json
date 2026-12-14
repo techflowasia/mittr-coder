@@ -1,0 +1,34 @@
+{
+  "captured_at": "2026-12-13T03:04:04.197998+07:00",
+  "command": [
+    "cua-driver",
+    "call",
+    "run_steps",
+    "{\"pid\": 46964, \"window_id\": 23434, \"session\": \"suggestions-evidence-2026-12-13-keyboard-02\", \"delivery_mode\": \"foreground\", \"steps\": [{\"type_text\": {\"text\": \" edited\"}}]}"
+  ],
+  "returncode": 0,
+  "stdout": "{\n  \"executed\": 1,\n  \"failed_step\": null,\n  \"ok\": true,\n  \"steps\": [\n    {\n      \"index\": 0,\n      \"message\": \"📨 Sent (unverified) 7 char(s) via foreground keystrokes (0ms delay). — web-content surface (Chromium / WebKit / Electron): AXValue read-back is not independent proof that the renderer/DOM observed the input. For a browser tab use the `page` tool (it drives the DOM); for an embedded web view, re-type...\",\n      \"ok\": true,\n      \"target\": {\n        \"window\": {\n          \"app\": null,\n          \"pid\": 46964,\n          \"title\": null,\n          \"window_id\": 23434\n        }\n      },\n      \"tool\": \"type_text\"\n    }\n  ],\n  \"total\": 1\n}\n",
+  "stderr": "",
+  "response": {
+    "executed": 1,
+    "failed_step": null,
+    "ok": true,
+    "steps": [
+      {
+        "index": 0,
+        "message": "📨 Sent (unverified) 7 char(s) via foreground keystrokes (0ms delay). — web-content surface (Chromium / WebKit / Electron): AXValue read-back is not independent proof that the renderer/DOM observed the input. For a browser tab use the `page` tool (it drives the DOM); for an embedded web view, re-type...",
+        "ok": true,
+        "target": {
+          "window": {
+            "app": null,
+            "pid": 46964,
+            "title": null,
+            "window_id": 23434
+          }
+        },
+        "tool": "type_text"
+      }
+    ],
+    "total": 1
+  }
+}
