@@ -1,0 +1,34 @@
+{
+  "captured_at": "2026-12-13T09:04:21.497613+07:00",
+  "command": [
+    "/private/var/folders/hc/0x4n95jn2nd7xc37y7h4ckfc0000gn/T/opencode/pr8671-driver",
+    "call",
+    "run_steps",
+    "{\"pid\": 893, \"window_id\": 24135, \"session\": \"suggestions-evidence-2026-12-13-keyboard-pr8671-04\", \"delivery_mode\": \"foreground\", \"steps\": [{\"type_text\": {\"text\": \" edited\"}}]}"
+  ],
+  "returncode": 0,
+  "stdout": "{\n  \"executed\": 1,\n  \"failed_step\": null,\n  \"ok\": true,\n  \"steps\": [\n    {\n      \"index\": 0,\n      \"message\": \"📨 Sent (unverified) 7 char(s) via foreground keystrokes (0ms delay). — web-content surface (Chromium / WebKit / Electron): AXValue read-back is not independent proof that the renderer/DOM observed the input. For a browser tab use the `page` tool (it drives the DOM); for an embedded web view, re-type...\",\n      \"ok\": true,\n      \"target\": {\n        \"window\": {\n          \"app\": null,\n          \"pid\": 893,\n          \"title\": null,\n          \"window_id\": 24135\n        }\n      },\n      \"tool\": \"type_text\"\n    }\n  ],\n  \"total\": 1\n}\n",
+  "stderr": "",
+  "response": {
+    "executed": 1,
+    "failed_step": null,
+    "ok": true,
+    "steps": [
+      {
+        "index": 0,
+        "message": "📨 Sent (unverified) 7 char(s) via foreground keystrokes (0ms delay). — web-content surface (Chromium / WebKit / Electron): AXValue read-back is not independent proof that the renderer/DOM observed the input. For a browser tab use the `page` tool (it drives the DOM); for an embedded web view, re-type...",
+        "ok": true,
+        "target": {
+          "window": {
+            "app": null,
+            "pid": 893,
+            "title": null,
+            "window_id": 24135
+          }
+        },
+        "tool": "type_text"
+      }
+    ],
+    "total": 1
+  }
+}

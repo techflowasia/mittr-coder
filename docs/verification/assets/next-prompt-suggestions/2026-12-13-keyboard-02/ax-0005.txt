@@ -1,0 +1,208 @@
+{
+  "captured_at": "2026-12-13T03:04:01.384185+07:00",
+  "theme": "Default High Contrast",
+  "capture_parameters": {
+    "pid": 46964,
+    "window_id": 23434,
+    "session": "suggestions-evidence-2026-12-13-keyboard-02",
+    "tree_format": "both",
+    "max_elements": 2000,
+    "max_depth": 50,
+    "timeout_ms": 10000,
+    "include_screenshot": true,
+    "screenshot_out_file": "/private/var/folders/hc/0x4n95jn2nd7xc37y7h4ckfc0000gn/T/opencode/2026-12-13-keyboard-02/screen-0005.png"
+  },
+  "complete": false,
+  "truncated": false,
+  "degraded_reason": null,
+  "raw": "raw-ax-0005.json"
+}
+
+- [0] AXWindow "[Extension Development Host] Visual Studio Code" [actions=[raise]]
+  - AXGroup "[Extension Development Host] Visual Studio Code"
+    - [1] AXWebArea "[Extension Development Host] Visual Studio Code"
+      - [2] AXToolbar
+        - [3] AXButton (Go Back (⌃-)) [enabled=false actions=[press]]
+          - [4] AXStaticText = ""
+        - [5] AXButton (Go Forward (⌃⇧-)) [enabled=false actions=[press]]
+          - [6] AXStaticText = ""
+        - [7] AXToolbar (Agent Status) [actions=[press]]
+          - [8] AXButton (Open Quick Access) [actions=[press]]
+          - [9] AXButton "Toggle Chat" [actions=[press]]
+            - [10] AXButton (Toggle Chat) [actions=[press]]
+              - [11] AXStaticText = ""
+          - [12] AXPopUpButton (More Actions) [actions=[press]]
+      - [13] AXToolbar
+        - [14] AXButton (Open in Agents Window (⇧⌥⌘A)) [actions=[press]]
+        - [15] AXButton (Sign In) [actions=[press]]
+          - [16] AXStaticText = "Sign In"
+      - [17] AXToolbar (Title actions)
+        - [18] AXButton (Customize Layout...) [actions=[press]]
+          - [19] AXStaticText = ""
+        - [20] AXCheckBox (Toggle Primary Side Bar (⌘B)) [actions=[press]]
+          - [21] AXStaticText = ""
+        - [22] AXCheckBox (Toggle Panel (⌘J)) [actions=[press]]
+          - [23] AXStaticText = ""
+        - [24] AXCheckBox (Toggle Secondary Side Bar (⌥⌘B)) [actions=[press]]
+          - [25] AXStaticText = ""
+      - [26] AXTabGroup (Active View Switcher)
+        - [27] AXRadioButton "Explorer (⇧⌘E)" [actions=[press]]
+          - AXGroup (Explorer (⇧⌘E))
+            - [28] AXStaticText = ""
+        - [29] AXRadioButton "Search (⇧⌘F)" [actions=[press]]
+          - AXGroup (Search (⇧⌘F))
+            - [30] AXStaticText = ""
+        - [31] AXRadioButton "Source Control (⌃⇧G)" [actions=[press]]
+          - AXGroup (Source Control (⌃⇧G))
+            - [32] AXStaticText = ""
+        - [33] AXRadioButton "Run and Debug (⇧⌘D)" [actions=[press]]
+          - AXGroup (Run and Debug (⇧⌘D))
+            - [34] AXStaticText = ""
+        - [35] AXRadioButton "Extensions (⇧⌘X)" [actions=[press]]
+          - AXGroup (Extensions (⇧⌘X))
+            - [36] AXStaticText = ""
+        - [37] AXRadioButton (Mittr Code) [actions=[press]]
+          - AXGroup (Mittr Code)
+      - [38] AXToolbar (Manage)
+        - [39] AXPopUpButton (Accounts) [actions=[press]]
+          - AXGroup (Accounts)
+            - [40] AXStaticText = ""
+        - [41] AXPopUpButton (Manage) [actions=[press]]
+          - AXGroup (Manage)
+            - [42] AXStaticText = ""
+      - [43] AXHeading "Mittr Code: Chat" [actions=[press]]
+      - [45] AXToolbar (Mittr Code: Chat actions)
+      - [46] AXToolbar
+      - AXGroup (Editor Group 1 (empty))
+        - [47] AXToolbar
+        - [48] AXToolbar (Editor Shortcuts)
+          - [49] AXButton (Open Chat (Control+Command+I)) [actions=[press]]
+            - [50] AXStaticText = "Open Chat"
+            - [51] AXGroup (Control+Command+I) [actions=[press]]
+              - [52] AXStaticText = "⌃"
+              - [53] AXStaticText = "⌘"
+              - [54] AXStaticText = "I"
+          - [55] AXButton (Show All Commands (Shift+Command+P)) [actions=[press]]
+            - [56] AXStaticText = "Show All Commands"
+            - [57] AXGroup (Shift+Command+P) [actions=[press]]
+              - [58] AXStaticText = "⇧"
+              - [59] AXStaticText = "⌘"
+              - [60] AXStaticText = "P"
+          - [61] AXButton (Open Recent (Control+R)) [actions=[press]]
+            - [62] AXStaticText = "Open Recent"
+            - [63] AXGroup (Control+R) [actions=[press]]
+              - [64] AXStaticText = "⌃"
+              - [65] AXStaticText = "R"
+          - [66] AXButton (Open File or Folder (Command+O)) [actions=[press]]
+            - [67] AXStaticText = "Open File or Folder"
+            - [68] AXGroup (Command+O) [actions=[press]]
+              - [69] AXStaticText = "⌘"
+              - [70] AXStaticText = "O"
+          - [71] AXButton (New Untitled Text File (Command+N)) [actions=[press]]
+            - [72] AXStaticText = "New Untitled Text File"
+            - [73] AXGroup (Command+N) [actions=[press]]
+              - [74] AXStaticText = "⌘"
+              - [75] AXStaticText = "N"
+      - [76] AXTabGroup (Active View Switcher)
+        - [77] AXRadioButton "Chat (⌃⌘I)" [actions=[press]]
+          - AXGroup (Chat (⌃⌘I))
+            - [78] AXStaticText = "Chat"
+      - [79] AXToolbar (Chat actions)
+        - [80] AXButton (New Chat (⌘N)) [actions=[press]]
+        - [81] AXPopUpButton (New Chat) [actions=[press]]
+        - [82] AXPopUpButton (Views and More Actions...) [actions=[press]]
+      - [83] AXToolbar
+        - [84] AXCheckBox (Maximize Secondary Side Bar) [actions=[press]]
+          - [85] AXStaticText = ""
+        - [86] AXButton (Hide Secondary Side Bar (⌥⌘B)) [actions=[press]]
+          - [87] AXStaticText = ""
+      - [88] AXStaticText = ""
+      - [89] AXStaticText = "Build with Agent"
+      - [90] AXStaticText = "AI responses may be inaccurate"
+      - [91] AXLink (Generate Agent Instructions) [actions=[press]]
+        - [92] AXStaticText = "Generate Agent Instructions"
+      - [93] AXStaticText = "to onboard AI onto your codebase."
+      - AXGroup (Choose how you want to use Copilot.)
+        - [94] AXStaticText = "Choose how you want to use Copilot."
+        - [95] AXStaticText = "Sign in to use GitHub Copilot models, or add a model with your own API key."
+        - [96] AXButton (Choose how you want to use Copilot. Add Models) [actions=[press]]
+        - [97] AXButton (Choose how you want to use Copilot. Sign In) [actions=[press]]
+      - [98] AXTextArea = "Chat with Copilot" (Chat Input (Agent), edit files in your workspace. Press Enter to send out the request. Use ⌥F1 for Chat Accessibility Help.) [actions=[press]]
+        - [99] AXStaticText
+      - [100] AXStaticText = "Chat with Copilot"
+      - [101] AXToolbar
+        - [102] AXButton (Add Context...) [actions=[press]]
+          - [103] AXStaticText = ""
+        - [104] AXPopUpButton (Agent) [actions=[press]]
+          - [105] AXStaticText = ""
+          - [106] AXStaticText = "Agent"
+        - AXGroup (Models, sign in to use Copilot)
+          - [107] AXPopUpButton (Models, sign in to use Copilot) [actions=[press]]
+      - [108] AXToolbar
+        - [109] AXButton (Open Customizations) [actions=[press]]
+          - [110] AXStaticText = ""
+        - [111] AXCheckBox (Dictate (Speech to Text) (⌘I)) [actions=[press]]
+          - [112] AXStaticText = ""
+        - [113] AXButton (Send [⌥] Send to New Chat (⇧⌘Enter)) [enabled=false actions=[press]]
+          - [114] AXStaticText = ""
+      - [115] AXToolbar
+        - [116] AXPopUpButton (Copilot) [actions=[press]]
+          - [117] AXStaticText = ""
+          - [118] AXStaticText = "Copilot"
+        - AXGroup (Pick Mode and Permissions, Interactive, Manual permissions)
+          - [119] AXPopUpButton (Pick Mode, Interactive) [actions=[press]]
+        - [120] AXPopUpButton (Remote Connections: Off) [actions=[press]]
+      - [121] AXGroup (remote) [actions=[press]]
+        - [122] AXButton (remote) [actions=[press]]
+      - [123] AXGroup (No Problems) [actions=[press]]
+        - [124] AXButton (No Problems) [actions=[press]]
+          - [125] AXStaticText = ""
+          - [126] AXStaticText = "0"
+          - [127] AXStaticText = ""
+          - [128] AXStaticText = "0"
+      - [129] AXGroup (Notifications) [actions=[press]]
+        - [130] AXButton (Notifications) [actions=[press]]
+      - [131] AXGroup (Copilot status) [actions=[press]]
+        - [132] AXButton (Copilot status) [actions=[press]]
+      - [133] AXGroup (Screen Reader Optimized) [actions=[press]]
+        - [134] AXButton (Screen Reader Optimized) [actions=[press]]
+      - [135] AXStaticText = "Choose how you want to use Copilot.. Sign in to use GitHub Copilot models, or add a model with your own API key."
+      - [136] AXWebArea
+        - AXGroup (Chat)
+          - [137] AXWebArea "Mittr Code"
+            - [138] AXHeading "Mittr Code"
+            - [140] AXCheckBox (Settings) [help="Settings" actions=[press]]
+            - [141] AXCheckBox (History) [help="Show saved conversations" actions=[press]]
+            - [142] AXButton (New chat) [help="Start a new conversation" actions=[press]]
+            - [143] AXStaticText = "You"
+            - [144] AXStaticText = "ช่วยอธิบายขั้นตอนถัดไปและวิธีตรวจสอบผลการทดสอบให้ละเอียด"
+            - [146] AXStaticText = "This is a deterministic local UI verification reply. The application is ready for keyboard navigation, editable prompt selection, accessibility inspection, and dark, light, and high contrast theme checks. No external model service was contacted."
+            - AXGroup (Suggested next prompts)
+              - [147] AXButton "Run the tests and explain the results" [actions=[press]]
+              - [148] AXButton "ช่วยอธิบายขั้นตอนถัดไปและวิธีตรวจสอบผลการทดสอบให้ละเอียด" [actions=[press]]
+              - [149] AXButton "Review the change for accessibility" [actions=[press]]
+              - [150] AXButton (Dismiss suggestions) [help="Dismiss suggestions" actions=[press]]
+            - [151] AXStaticText = "Mention a file or start typing a message"
+            - [152] AXTextArea = "Message Mittr Code (Enter to send, Shift+Enter for a new line, @ to mention a file, / for a skill)" (Message) [actions=[press]]
+            - [153] AXPopUpButton (Mode) [actions=[press]]
+            - AXGroup (Provider and model)
+              - [154] AXStaticText = "Provider and model"
+              - [155] AXPopUpButton (Provider) [actions=[press]]
+              - [156] AXComboBox = "ui-verification-fixture" (Model) [actions=[press]]
+            - [157] AXButton "Send" [help="Send message" enabled=false actions=[press]]
+  - [158] AXButton [actions=[press]]
+  - [159] AXButton [help="this button also has an action to zoom the window" actions=[press,zoomwindow]]
+  - [160] AXButton [actions=[press]]
+- [161] AXMenuBar [actions=[cancel]] (menus collapsed: run an item with invoke_menu path, or pass query to search menu items)
+  - [162] AXMenuBarItem "Apple" [actions=[cancel,press,pick]]
+  - [163] AXMenuBarItem "Code" [actions=[cancel,press,pick]]
+  - [164] AXMenuBarItem "File" [actions=[cancel,press,pick]]
+  - [165] AXMenuBarItem "Edit" [actions=[cancel,press,pick]]
+  - [166] AXMenuBarItem "Selection" [actions=[cancel,press,pick]]
+  - [167] AXMenuBarItem "View" [actions=[cancel,press,pick]]
+  - [168] AXMenuBarItem "Go" [actions=[cancel,press,pick]]
+  - [169] AXMenuBarItem "Run" [actions=[cancel,press,pick]]
+  - [170] AXMenuBarItem "Terminal" [actions=[cancel,press,pick]]
+  - [171] AXMenuBarItem "Window" [actions=[cancel,press,pick]]
+  - [172] AXMenuBarItem "Help" [actions=[cancel,press,pick]]
+

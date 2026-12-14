@@ -1,0 +1,34 @@
+{
+  "captured_at": "2026-12-13T03:04:02.449421+07:00",
+  "command": [
+    "cua-driver",
+    "call",
+    "run_steps",
+    "{\"pid\": 46964, \"window_id\": 23434, \"session\": \"suggestions-evidence-2026-12-13-keyboard-02\", \"delivery_mode\": \"foreground\", \"steps\": [{\"press_key\": {\"key\": \"tab\", \"modifiers\": []}}]}"
+  ],
+  "returncode": 0,
+  "stdout": "{\n  \"executed\": 1,\n  \"failed_step\": null,\n  \"ok\": true,\n  \"steps\": [\n    {\n      \"index\": 0,\n      \"message\": \"Sent, effect not verified: Pressed tab on pid 46964 (delivery_mode:foreground).\",\n      \"ok\": true,\n      \"target\": {\n        \"window\": {\n          \"app\": null,\n          \"pid\": 46964,\n          \"title\": null,\n          \"window_id\": 23434\n        }\n      },\n      \"tool\": \"press_key\"\n    }\n  ],\n  \"total\": 1\n}\n",
+  "stderr": "",
+  "response": {
+    "executed": 1,
+    "failed_step": null,
+    "ok": true,
+    "steps": [
+      {
+        "index": 0,
+        "message": "Sent, effect not verified: Pressed tab on pid 46964 (delivery_mode:foreground).",
+        "ok": true,
+        "target": {
+          "window": {
+            "app": null,
+            "pid": 46964,
+            "title": null,
+            "window_id": 23434
+          }
+        },
+        "tool": "press_key"
+      }
+    ],
+    "total": 1
+  }
+}

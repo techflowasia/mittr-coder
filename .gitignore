@@ -5,6 +5,10 @@ node_modules
 .vscode-test/
 *.vsix
 *.tsbuildinfo
+
+# Python bytecode from the scripts/ helpers
+__pycache__/
+*.pyc
 .env
 .env.*
 !.env.example
