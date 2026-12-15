@@ -1,0 +1,27 @@
+{
+  "redactions": {
+    "Prawee Wongsa": {
+      "ax-*.txt": 2,
+      "raw-*.json": 12
+    },
+    "prawee.won": {
+      "ax-*.txt": 3,
+      "raw-*.json": 18,
+      "setup-voiceover-02.log": 1
+    },
+    "authorization-letter-30e7b69e-fca7-47de-ad09-5a7febbbfda9.pdf": {
+      "ax-*.txt": 2,
+      "raw-*.json": 12
+    },
+    "mittrtest": {
+      "setup-voiceover-02.log": 1
+    }
+  },
+  "omitted_screenshots": [],
+  "raw_decompressed_sha256": {
+    "raw-ax-0000.redacted.json.gz": "cc84923a42a9e8ab33537db3d236a302052d223191001351c36f8038bf1e9f12"
+  },
+  "redacted_original_sha256": {
+    "raw-ax-0000.redacted.json.gz": "1ff652c32034d70c9e1fcb8528ac49a521e06e441d84faa4a3b4e66b23796042"
+  }
+}

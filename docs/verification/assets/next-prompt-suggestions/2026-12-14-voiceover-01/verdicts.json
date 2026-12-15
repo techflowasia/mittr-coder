@@ -1,0 +1,13 @@
+{
+  "run_id": "2026-12-14-voiceover-01",
+  "note": "reviewer_decision is authoritative. The recorder only accepts pass/fail/inconclusive, so operator labels such as 'pass (nav)' were stored as inconclusive; keyboard.jsonl is kept unedited.",
+  "checkpoints": [
+    {
+      "checkpoint": "0000",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 595
+    }
+  ],
+  "actions": []
+}

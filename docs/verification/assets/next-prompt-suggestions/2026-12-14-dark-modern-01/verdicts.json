@@ -1,0 +1,416 @@
+{
+  "run_id": "2026-12-14-dark-modern-01",
+  "note": "reviewer_decision is authoritative. The recorder only accepts pass/fail/inconclusive, so operator labels such as 'pass (nav)' were stored as inconclusive; keyboard.jsonl is kept unedited.",
+  "checkpoints": [
+    {
+      "checkpoint": "0000",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 600
+    },
+    {
+      "checkpoint": "0001",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 600
+    },
+    {
+      "checkpoint": "0002",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 600
+    },
+    {
+      "checkpoint": "0003",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 600
+    },
+    {
+      "checkpoint": "0004",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 600
+    },
+    {
+      "checkpoint": "0005",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 600
+    },
+    {
+      "checkpoint": "0006",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 600
+    },
+    {
+      "checkpoint": "0007",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 600
+    },
+    {
+      "checkpoint": "0008",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 596
+    },
+    {
+      "checkpoint": "0009",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 596
+    },
+    {
+      "checkpoint": "0010",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 604
+    },
+    {
+      "checkpoint": "0011",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 604
+    },
+    {
+      "checkpoint": "0012",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 604
+    },
+    {
+      "checkpoint": "0013",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 604
+    },
+    {
+      "checkpoint": "0014",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 600
+    },
+    {
+      "checkpoint": "0015",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 600
+    },
+    {
+      "checkpoint": "0016",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 600
+    },
+    {
+      "checkpoint": "0017",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 600
+    },
+    {
+      "checkpoint": "0018",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 608
+    },
+    {
+      "checkpoint": "0019",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 608
+    },
+    {
+      "checkpoint": "0020",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 621
+    },
+    {
+      "checkpoint": "0021",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 618
+    },
+    {
+      "checkpoint": "0022",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 616
+    },
+    {
+      "checkpoint": "0023",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 616
+    },
+    {
+      "checkpoint": "0024",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 616
+    },
+    {
+      "checkpoint": "0025",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 616
+    },
+    {
+      "checkpoint": "0026",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 605
+    },
+    {
+      "checkpoint": "0027",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 605
+    },
+    {
+      "checkpoint": "0028",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 605
+    },
+    {
+      "checkpoint": "0029",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 602
+    },
+    {
+      "checkpoint": "0030",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 604
+    },
+    {
+      "checkpoint": "0031",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 607
+    },
+    {
+      "checkpoint": "0032",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 604
+    },
+    {
+      "checkpoint": "0033",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 604
+    },
+    {
+      "checkpoint": "0034",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 607
+    },
+    {
+      "checkpoint": "0035",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 607
+    },
+    {
+      "checkpoint": "0036",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 603
+    },
+    {
+      "checkpoint": "0037",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 600
+    },
+    {
+      "checkpoint": "0038",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 600
+    },
+    {
+      "checkpoint": "0039",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 603
+    },
+    {
+      "checkpoint": "0040",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 606
+    },
+    {
+      "checkpoint": "0041",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 606
+    },
+    {
+      "checkpoint": "0042",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 614
+    },
+    {
+      "checkpoint": "0043",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 614
+    },
+    {
+      "checkpoint": "0044",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 610
+    },
+    {
+      "checkpoint": "0045",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 610
+    },
+    {
+      "checkpoint": "0046",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 610
+    }
+  ],
+  "actions": [
+    {
+      "sequence": 1,
+      "role": "navigation",
+      "recorded_result": "pass",
+      "reviewer_decision": "pass"
+    },
+    {
+      "sequence": 2,
+      "role": "navigation",
+      "recorded_result": "pass",
+      "reviewer_decision": "pass"
+    },
+    {
+      "sequence": 3,
+      "role": "navigation",
+      "recorded_result": "pass",
+      "reviewer_decision": "pass"
+    },
+    {
+      "sequence": 4,
+      "role": "test",
+      "recorded_result": "pass",
+      "reviewer_decision": "pass"
+    },
+    {
+      "sequence": 5,
+      "role": "setup",
+      "recorded_result": "pass",
+      "reviewer_decision": "pass"
+    },
+    {
+      "sequence": 6,
+      "role": "navigation",
+      "recorded_result": "pass",
+      "reviewer_decision": "pass"
+    },
+    {
+      "sequence": 7,
+      "role": "test",
+      "recorded_result": "pass",
+      "reviewer_decision": "pass"
+    },
+    {
+      "sequence": 8,
+      "role": "setup",
+      "recorded_result": "pass",
+      "reviewer_decision": "pass"
+    },
+    {
+      "sequence": 9,
+      "role": "setup",
+      "recorded_result": "pass",
+      "reviewer_decision": "pass"
+    },
+    {
+      "sequence": 10,
+      "role": "navigation",
+      "recorded_result": "inconclusive",
+      "reviewer_decision": "inconclusive"
+    },
+    {
+      "sequence": 11,
+      "role": "navigation",
+      "recorded_result": "pass",
+      "reviewer_decision": "pass"
+    },
+    {
+      "sequence": 12,
+      "role": "navigation",
+      "recorded_result": "pass",
+      "reviewer_decision": "pass"
+    },
+    {
+      "sequence": 13,
+      "role": "navigation",
+      "recorded_result": "pass",
+      "reviewer_decision": "pass"
+    },
+    {
+      "sequence": 14,
+      "role": "navigation",
+      "recorded_result": "pass",
+      "reviewer_decision": "pass"
+    },
+    {
+      "sequence": 15,
+      "role": "test",
+      "recorded_result": "inconclusive",
+      "reviewer_decision": "inconclusive"
+    },
+    {
+      "sequence": 16,
+      "role": "navigation",
+      "recorded_result": "inconclusive",
+      "reviewer_decision": "inconclusive"
+    },
+    {
+      "sequence": 17,
+      "role": "test",
+      "recorded_result": "pass",
+      "reviewer_decision": "pass"
+    },
+    {
+      "sequence": 18,
+      "role": "setup",
+      "recorded_result": "pass",
+      "reviewer_decision": "pass"
+    },
+    {
+      "sequence": 19,
+      "role": "setup",
+      "recorded_result": "pass",
+      "reviewer_decision": "pass"
+    },
+    {
+      "sequence": 20,
+      "role": "test",
+      "recorded_result": "pass",
+      "reviewer_decision": "pass"
+    },
+    {
+      "sequence": 21,
+      "role": "test",
+      "recorded_result": "pass",
+      "reviewer_decision": "pass"
+    }
+  ]
+}

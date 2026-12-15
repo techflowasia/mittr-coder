@@ -97,3 +97,14 @@ into the composer, and typing appended ` edited`. All five raw states report
 `assets/next-prompt-suggestions/2026-12-13-keyboard-focus-05/` (merged in #183).
 That run supersedes the **inconclusive** keyboard verdict of the
 `2026-12-13-keyboard-pr8671-04` run; the `-04` files are unchanged.
+
+## Use on 2026-12-14 and 2026-12-15
+
+Nothing changed. The 2026-12-14 keyboard runs and the 2026-12-15 VoiceOver
+attempt used the same build (`0.61.4`, commit
+`fa89c90045447941e9f9ba12d416e5a97f663836`) from
+`/Users/prawee.won/Applications/CuaPR8671/CuaDriver.app`, the same daemon
+(PID 99763) on the private socket, and the same permissions (the preflight
+reported `accessibility: true` and `screen_recording: true`). The driver was not
+rebuilt, moved or re-granted. Results are in
+[Recorded keyboard evidence: 2026-12-14](next-prompt-suggestions.md#recorded-keyboard-evidence-2026-12-14).

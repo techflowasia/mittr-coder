@@ -1,0 +1,81 @@
+{
+  "redactions": {
+    "Prawee Wongsa": {
+      "ax-*.txt": 44,
+      "raw-*.json": 264
+    },
+    "prawee.won": {
+      "ax-*.txt": 66,
+      "raw-*.json": 396
+    },
+    "authorization-letter-30e7b69e-fca7-47de-ad09-5a7febbbfda9.pdf": {
+      "ax-*.txt": 44,
+      "raw-*.json": 264
+    }
+  },
+  "omitted_screenshots": [
+    "screen-0012.png",
+    "screen-0014.png",
+    "screen-0016.png",
+    "screen-0017.png",
+    "screen-0018.png"
+  ],
+  "raw_decompressed_sha256": {
+    "raw-action-0001.json.gz": "c9f67d3161b4acb6489f0fae7fbd21beee68cb74b6b2e258bea871085cab9cc0",
+    "raw-action-0002.json.gz": "a9bc9cb8f24634750180b013053768150a710c1fb783117cf6cf7a2541f24642",
+    "raw-action-0003.json.gz": "527755104d173b09e31fcb3475548ff56b269ad36d4e08b014bc840a19a12667",
+    "raw-action-0004.json.gz": "fc060ee9b8d2cd1b24e8dfb311251952c0fc4f0ede440593d67a3626f17644c6",
+    "raw-action-0005.json.gz": "ec983b7ad364460c8edf3e5d698b38dcd290163357966b106265d9bca176800b",
+    "raw-action-0006.json.gz": "18fd520d795c1b7017c6c5bd7bf31c2a5490050e5d59857b87bfbe6ec2b87ad1",
+    "raw-action-0007.json.gz": "59b6051167624c3c35553f01a4f53b236efdfb8081f5254050f3824125ad5ac3",
+    "raw-action-0008.json.gz": "c2f41ece8fefd8cfa8b59db44ebf6ef1b22077251a4fa1dc11398a5d6fd7c065",
+    "raw-action-0009.json.gz": "8d6bb69e5fc01e298571d2d80781220ec70180d6b53815b135648bd0c70fb43b",
+    "raw-action-0010.json.gz": "d391c894c0900c732417ea2d22d122b6e7e6f933c024db5923a6118c145fd950",
+    "raw-ax-0000.redacted.json.gz": "f593076549d5dba7b0295eb4618e1718806039d2dd5a37ff3feb2bf89c60b794",
+    "raw-ax-0001.redacted.json.gz": "fb92e28c03ff9b604f2bfbc9bc244ac88714066a14046867fbbaee6bbdd48cf5",
+    "raw-ax-0002.redacted.json.gz": "9c727a76e82fd06d1976b2a761fa48c66b42c577532a7faec96ca6260734d348",
+    "raw-ax-0003.redacted.json.gz": "28c3afa327f471cb809ab9389741ac7b56aaa151ffc8b91b30452d2acbcb1aa7",
+    "raw-ax-0004.redacted.json.gz": "7cc1c7de8177222fc493b11315e71f9cac942bd7bf390b25dd1056b69beea3ed",
+    "raw-ax-0005.redacted.json.gz": "150609a5be4801d747c772097e989999270a0b4bef86e445e0fa4df75f9df488",
+    "raw-ax-0006.redacted.json.gz": "9a899264129452f3e96f0244b73eb179315251d35ca0764c478921a1312e596e",
+    "raw-ax-0007.redacted.json.gz": "5321f2e00df260706572c33ff0f7dec4f6208a881131ac40ad151a0b68694463",
+    "raw-ax-0008.redacted.json.gz": "d09a379dff203f77fffbb3c8daff016e2bb872a02abc59fb9768a37f749698a3",
+    "raw-ax-0009.redacted.json.gz": "82346bad2416a91db1dd8efdaa3c284c3e2b306ceb610ce0100e5b8b7ad77630",
+    "raw-ax-0010.redacted.json.gz": "8b65bf73302cee506b5423b1f88c3ba231f7ca5763b7dea91ded2dd1f0dc3cf7",
+    "raw-ax-0011.redacted.json.gz": "5147c2e79a9b7d6fb94a8b4189c8f1cbbf9cf9cd4a9e52eb14b73e028fb548f3",
+    "raw-ax-0012.redacted.json.gz": "b7cd93416a5b2f7e5a6f97c499eaefe7c0171c221de3335cc0917662a2908d80",
+    "raw-ax-0013.redacted.json.gz": "3f3b4ec970acbece76732e22c2450d5f3e16ff53c98322c280831d57bd7dcdb3",
+    "raw-ax-0014.redacted.json.gz": "2ee92dbe8e9e6cb2c65b798047ad359699ff471acf64e73cdb9aa9aa6f3a7535",
+    "raw-ax-0015.redacted.json.gz": "dfbb1ee240fb7967dfd4014d39be2662ca443394ad6f7ca232b80e7edc1cf937",
+    "raw-ax-0016.redacted.json.gz": "c1f735b76ce2896ff541a7df29688ceefbff72d84a5446ce5a7100c48dea8eaa",
+    "raw-ax-0017.redacted.json.gz": "87e57f2c1f8854b740b3b3bad948d49b1036ac31baee99bd1f4ca57425d6625b",
+    "raw-ax-0018.redacted.json.gz": "0debffe6d826f6b9b0c89fcc3359bd6ffa20d0d792a4f5fd074d71b3e5714c92",
+    "raw-ax-0019.redacted.json.gz": "60de5203df1a3a2f8387fbb45656d679e671b8418835de2319d544ecece3497a",
+    "raw-ax-0020.redacted.json.gz": "ac63a661c50ca8117290795a2a3cf4339bdf5c4b41c28ff446b5f04a75f1cc76",
+    "raw-ax-0021.redacted.json.gz": "24aaeac433706248f3a21a730f61de15aa68234ae1c335801946f151d5c45023"
+  },
+  "redacted_original_sha256": {
+    "raw-ax-0000.redacted.json.gz": "9745b852282b4173ec3e8c255d398d2d6c4af705b502222f08330578d3677932",
+    "raw-ax-0001.redacted.json.gz": "decb438920c407f5473ddb0afe750eec4447dd878b5985ba6abf65a6ca068e13",
+    "raw-ax-0002.redacted.json.gz": "08b83e0f66fa182e5f2bb764bf0cd5cecc7ab906f51cf20ad5a3ed854a9753f6",
+    "raw-ax-0003.redacted.json.gz": "7fff5651d85e2696d592f65084f1a9c8e6ca036fa452924e3ba2465f5df3a02d",
+    "raw-ax-0004.redacted.json.gz": "24b27b86e2cfeb219fe23adb81d4cb325aebbad1b2c45bac9156a4f887927da9",
+    "raw-ax-0005.redacted.json.gz": "26dbe7cdb36635ebc8e155dd6910246bbf10fe341a77f1c60bdc4096eb693479",
+    "raw-ax-0006.redacted.json.gz": "8958ee97e25797f9bfb054ca843848003a60cef598eefe69a546c77bd95fa40e",
+    "raw-ax-0007.redacted.json.gz": "38d864c574c988d194636e89d675f9f5a7c897fe3fd5eb3a448b0160a35672e5",
+    "raw-ax-0008.redacted.json.gz": "7b7b5f8df9d8f28567b592dd15bd462164114157df1a435d47c4214bc7dbf8d9",
+    "raw-ax-0009.redacted.json.gz": "97bf993b9d83481b6c690de2215d532edc77e3de342a3cdc6e267efbb61e5f2e",
+    "raw-ax-0010.redacted.json.gz": "1f244fc3f57e2278e85b807b14fe0d85b76963fc2835d8f00a1c89122aa3a7ab",
+    "raw-ax-0011.redacted.json.gz": "73b7bbc23642a8731ccb72d5d9d30b34f96c5632cd1ebdded2232a9e26b803b7",
+    "raw-ax-0012.redacted.json.gz": "ed79d0577d944872240d23c76c6f839edcdc8b30fbb61dd2096779b694565743",
+    "raw-ax-0013.redacted.json.gz": "561a9631c2d990e09e87db0981b1377bf89bc556aa608738e5edba8530295b90",
+    "raw-ax-0014.redacted.json.gz": "ad639e2ba79fe7da02e0723194e2a175eb81a56c4b04aeabf80bc417d6897f4d",
+    "raw-ax-0015.redacted.json.gz": "faf2553b26084fafa4f90741d5343496b33cf28e43fea2495c00e438c67a0f52",
+    "raw-ax-0016.redacted.json.gz": "f4fa4d91b2b32b9e72c5abf1c66ed53a943bb0030a6580dd4ccc88c9adaf2411",
+    "raw-ax-0017.redacted.json.gz": "c9c6aae9d671793b13974ac41786ae05a9dc5146d0b8a2bf4e066de5af0878b7",
+    "raw-ax-0018.redacted.json.gz": "7d53aa68038d38b3f3207b2e4b65f670f0b92d25c84febd73c68c644790496bf",
+    "raw-ax-0019.redacted.json.gz": "413cf567d49558b3a6fd3abfec500fc32cbbbf5edea43d906834fee7feebf26d",
+    "raw-ax-0020.redacted.json.gz": "0ebe2c2fee564d1208f5970bc9ee0a3f962a20bed1b7168b1f7ad321d757a4d5",
+    "raw-ax-0021.redacted.json.gz": "974d2b2f57804a3b20005bf6b6c962ddc83d73410c83cd0f52e067578d96951d"
+  }
+}

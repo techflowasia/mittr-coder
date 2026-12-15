@@ -1,0 +1,200 @@
+{
+  "checkpoints": [
+    {
+      "checkpoint": "0000",
+      "file": "raw-ax-0000.redacted.json.gz",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 601,
+      "nodes_pending": 0,
+      "screenshot": "screen-0000.png"
+    },
+    {
+      "checkpoint": "0001",
+      "file": "raw-ax-0001.redacted.json.gz",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 601,
+      "nodes_pending": 0,
+      "screenshot": "screen-0001.png"
+    },
+    {
+      "checkpoint": "0002",
+      "file": "raw-ax-0002.redacted.json.gz",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 601,
+      "nodes_pending": 0,
+      "screenshot": "screen-0002.png"
+    },
+    {
+      "checkpoint": "0003",
+      "file": "raw-ax-0003.redacted.json.gz",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 597,
+      "nodes_pending": 0,
+      "screenshot": "screen-0003.png"
+    },
+    {
+      "checkpoint": "0004",
+      "file": "raw-ax-0004.redacted.json.gz",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 593,
+      "nodes_pending": 0,
+      "screenshot": "screen-0004.png"
+    },
+    {
+      "checkpoint": "0005",
+      "file": "raw-ax-0005.redacted.json.gz",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 599,
+      "nodes_pending": 0,
+      "screenshot": "screen-0005.png"
+    },
+    {
+      "checkpoint": "0006",
+      "file": "raw-ax-0006.redacted.json.gz",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 599,
+      "nodes_pending": 0,
+      "screenshot": "screen-0006.png"
+    },
+    {
+      "checkpoint": "0007",
+      "file": "raw-ax-0007.redacted.json.gz",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 599,
+      "nodes_pending": 0,
+      "screenshot": "screen-0007.png"
+    },
+    {
+      "checkpoint": "0008",
+      "file": "raw-ax-0008.redacted.json.gz",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 607,
+      "nodes_pending": 0,
+      "screenshot": "screen-0008.png"
+    },
+    {
+      "checkpoint": "0009",
+      "file": "raw-ax-0009.redacted.json.gz",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 607,
+      "nodes_pending": 0,
+      "screenshot": "screen-0009.png"
+    },
+    {
+      "checkpoint": "0010",
+      "file": "raw-ax-0010.redacted.json.gz",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 603,
+      "nodes_pending": 0,
+      "screenshot": "screen-0010.png"
+    },
+    {
+      "checkpoint": "0011",
+      "file": "raw-ax-0011.redacted.json.gz",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 603,
+      "nodes_pending": 0,
+      "screenshot": "screen-0011.png"
+    },
+    {
+      "checkpoint": "0012",
+      "file": "raw-ax-0012.redacted.json.gz",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 603,
+      "nodes_pending": 0,
+      "screenshot": null
+    }
+  ],
+  "actions": 6,
+  "action_references": [
+    {
+      "sequence": 1,
+      "role": "navigation",
+      "recorded_result": "inconclusive",
+      "reviewer_decision": "pass",
+      "before": "ax-0001.txt",
+      "after": "ax-0002.txt",
+      "driver_result": "raw-action-0001.json.gz",
+      "theme": "Default Light Modern",
+      "delivery_ok": true,
+      "references_exist": true
+    },
+    {
+      "sequence": 2,
+      "role": "test",
+      "recorded_result": "pass",
+      "reviewer_decision": "pass",
+      "before": "ax-0003.txt",
+      "after": "ax-0004.txt",
+      "driver_result": "raw-action-0002.json.gz",
+      "theme": "Default Light Modern",
+      "delivery_ok": true,
+      "references_exist": true
+    },
+    {
+      "sequence": 3,
+      "role": "probe",
+      "recorded_result": "inconclusive",
+      "reviewer_decision": "pass",
+      "before": "ax-0005.txt",
+      "after": "ax-0006.txt",
+      "driver_result": "raw-action-0003.json.gz",
+      "theme": "Default Light Modern",
+      "delivery_ok": true,
+      "references_exist": true
+    },
+    {
+      "sequence": 4,
+      "role": "setup",
+      "recorded_result": "inconclusive",
+      "reviewer_decision": "pass",
+      "before": "ax-0007.txt",
+      "after": "ax-0008.txt",
+      "driver_result": "raw-action-0004.json.gz",
+      "theme": "Default Light Modern",
+      "delivery_ok": true,
+      "references_exist": true
+    },
+    {
+      "sequence": 5,
+      "role": "test",
+      "recorded_result": "pass",
+      "reviewer_decision": "pass",
+      "before": "ax-0009.txt",
+      "after": "ax-0010.txt",
+      "driver_result": "raw-action-0005.json.gz",
+      "theme": "Default Light Modern",
+      "delivery_ok": true,
+      "references_exist": true
+    },
+    {
+      "sequence": 6,
+      "role": "test",
+      "recorded_result": "pass",
+      "reviewer_decision": "pass",
+      "before": "ax-0011.txt",
+      "after": "ax-0012.txt",
+      "driver_result": "raw-action-0006.json.gz",
+      "theme": "Default Light Modern",
+      "delivery_ok": true,
+      "references_exist": true
+    }
+  ],
+  "continuous_sequence": true,
+  "all_action_references_exist": true,
+  "completeness_verdict": "pass",
+  "keyboard_behavior_verdict": "pass"
+}

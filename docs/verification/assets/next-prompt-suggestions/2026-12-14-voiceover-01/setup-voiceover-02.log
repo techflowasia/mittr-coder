@@ -1,0 +1,6 @@
+2026-12-15T07:38:04+0700 voiceover-02 setup: fresh profile k/c2 (settings.json from k/c, Dark Modern). External display appears detached (Chrome moved to built-in). Note: a curl /v1/models at 07:37 added one fixture line. VoiceOver off (no process).
+2026-12-15T07:38:04+0700 Run C launch voiceover-02
+2026-12-15T07:38:39+0700 launched pid 77806 window 29519; frame 1529x983@(182,34); only built-in display attached
+2026-12-15T08:22:50+0700 after user said VoiceOver on and audible: no VoiceOver process for any user; launchctl gui/<uid>/com.apple.VoiceOver state=not running, job state=exited; voiceOverOnOffKey=0; frontmost MittrCraft; host 77806 alive (window 29519 behind MittrCraft/Chrome/mittr-pm); two console sessions ([redacted-user], [redacted-second-account]); recorder not started
+2026-12-15T08:42:25+0700 user reports VoiceOver still speaking; machine check 08:42: no VoiceOver process (ps -axww, 1204 processes, all users), only scrod 33520/BrailleTranslationService 33521 from 2026-12-14 17:54:42; voiceOverOnOffKey=0. Mismatch unresolved; recorder not started
+2026-12-15T08:44:32+0700 user chose: record Run C VoiceOver as not verified. Host 77806 closed (SIGTERM). VoiceOver state AFTER: no VoiceOver process, voiceOverOnOffKey=0; VoiceOver prefs unchanged vs before copies
