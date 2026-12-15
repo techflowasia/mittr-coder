@@ -37,7 +37,9 @@
 - [x] 6.1 Extend the opt-in live test: with a responder that approves, the assistant reads a secret-looking fixture file and the answer contains a marker only that file has; with a responder that rejects, the marker never appears anywhere the UI can see; run it with `MITTR_LIVE=1` for both `anthropic` and `openai-compatible`
 - [x] 6.2 Update `docs/architecture.md` (Phase 2 status, tool table with `ask_user` done, the approval flow and its safeguards in the security section), the extension README (approval and privacy note), and the CHANGELOG; verify that the names and behavior match the code and `package.json`
 - [x] 6.3 Run `pnpm run check-types`, `pnpm run lint`, and `pnpm test` from the repo root; verify all pass
-- [ ] 6.4 Manual check in the Extension Development Host: ask the assistant to read `.env` and see the card (path, provider and host, Reject focused, message box off); approve and see the content used; reject and see the Declined card; have the assistant ask a question and answer it, pick a suggestion, and decline; press Stop while a request waits; hide and show the tab while waiting; check the tab title count and the notification when another tab is in front; verify each step behaves as the specs describe and record the result in the PR description
+- [x] 6.4 Manual check in the Extension Development Host: ask the assistant to read `.env` and see the card (path, provider and host, Reject focused, message box off); approve and see the content used; reject and see the Declined card; have the assistant ask a question and answer it, pick a suggestion, and decline; press Stop while a request waits; hide and show the tab while waiting; check the tab title count and the notification when another tab is in front; verify each step behaves as the specs describe and record the result in the PR description
+
+  [F5 results, 2026-12-15](../../../../docs/verification/archived-manual-checks.md#tool-approval-64--pass-for-the-current-sidebar-ui): the current sidebar uses an Activity Bar badge for the count. Observed `1` and a notification for a request arriving while hidden.
 
 ## Workflow follow-up
 
