@@ -4,7 +4,7 @@ import * as net from 'net';
 import * as path from 'path';
 import type { Browser, Page } from 'playwright-core';
 import { WEB_DIR } from '@mittr/server';
-import { browserPolicy, launchBrowser, watchedPage, type WatchedPage } from './browser-rig';
+import { browserPolicy, launchBrowser, monitorBrowser, watchedPage, type WatchedPage } from './browser-rig';
 import { startCli, startServer, workspace, type LiveCli, type Reply, type SeenRequest, type Workspace } from './e2e-rig';
 
 const policy = browserPolicy(process.env);
@@ -14,9 +14,10 @@ if (policy === 'skip') {
 const edit = { name: 'edit_file', args: { path: 'src/a.ts', search: 'a = 1', replace: 'a = 2' } };
 const WAIT = { timeout: 15_000 };
 
-(policy === 'skip' ? suite.skip : suite)('The web page in a real browser (headless Chrome against mittr serve)', function () {
+(policy === 'skip' ? suite.skip : suite)('The web page in a real browser (headless Chromium against mittr serve)', function () {
 	this.timeout(60_000);
 	let browser: Browser;
+	let closeBrowser: (() => Promise<void>) | undefined;
 	let ws: Workspace;
 	let provider: Awaited<ReturnType<typeof startServer>>;
 	let scenario: (request: SeenRequest, count: number) => Reply;
@@ -32,9 +33,10 @@ const WAIT = { timeout: 15_000 };
 			throw new Error(`The web page is not built (${WEB_DIR}/index.html is missing). Run pnpm run build:ui first; pnpm test does it for you.`);
 		}
 		browser = await launchBrowser();
+		closeBrowser = monitorBrowser(browser);
 	});
 	suiteTeardown(async () => {
-		await browser?.close();
+		await closeBrowser?.();
 	});
 	setup(async () => {
 		scenario = () => ({ text: ['Hello ', 'from the fake model'] });
@@ -294,9 +296,10 @@ const WAIT = { timeout: 15_000 };
 	});
 });
 
-(policy === 'skip' ? suite.skip : suite)('The web page at the width of a sidebar (headless Chrome)', function () {
+(policy === 'skip' ? suite.skip : suite)('The web page at the width of a sidebar (headless Chromium)', function () {
 	this.timeout(60_000);
 	let browser: Browser;
+	let closeBrowser: (() => Promise<void>) | undefined;
 	let ws: Workspace;
 	let provider: Awaited<ReturnType<typeof startServer>>;
 	let scenario: (request: SeenRequest, count: number) => Reply;
@@ -315,9 +318,10 @@ const WAIT = { timeout: 15_000 };
 			throw new Error(`The web page is not built (${WEB_DIR}/index.html is missing). Run pnpm run build:ui first; pnpm test does it for you.`);
 		}
 		browser = await launchBrowser();
+		closeBrowser = monitorBrowser(browser);
 	});
 	suiteTeardown(async () => {
-		await browser?.close();
+		await closeBrowser?.();
 	});
 	setup(async () => {
 		scenario = () => ({ text: ['Hello ', 'from the fake model'] });

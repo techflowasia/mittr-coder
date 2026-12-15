@@ -2,15 +2,15 @@
 
 ## 1. Browser selection and lifecycle
 
-- [ ] 1.1 Update `packages/cli/src/test/browser-rig.ts` to launch the pinned full Chromium headlessly. Test the selected channel and verify both suites run without system Chrome, downloads or fallback.
-- [ ] 1.2 Distinguish missing binaries from other startup failures. Test missing and stale caches with system Chrome present, and simulate a launch failure. Check the installation command and phase-specific guidance.
-- [ ] 1.3 Track disconnects in both suites. Use fake browser events to test early disconnect (including after the last page closes), normal teardown, preservation of the first error and diagnostics that omit tokens and page content.
-- [ ] 1.4 Reject `MITTR_SKIP_BROWSER=1` at the root `ci:local` entry point. Test the command with `CI` unset and verify a nonzero exit naming the forbidden skip. Test direct runs for a visible local skip and refusal under `CI=true`. Keep the real `mittr serve` checks, fake provider, isolated contexts and existing assertions.
+- [x] 1.1 Update `packages/cli/src/test/browser-rig.ts` to launch the pinned full Chromium headlessly. Test the selected channel and verify both suites run without system Chrome, downloads or fallback.
+- [x] 1.2 Distinguish missing binaries from other startup failures. Test missing and stale caches with system Chrome present, and simulate a launch failure. Check the installation command and phase-specific guidance.
+- [x] 1.3 Track disconnects in both suites. Use fake browser events to test early disconnect (including after the last page closes), normal teardown, preservation of the first error and diagnostics that omit tokens and page content.
+- [x] 1.4 Reject `MITTR_SKIP_BROWSER=1` at the root `ci:local` entry point. Test the command with `CI` unset and verify a nonzero exit naming the forbidden skip. Test direct runs for a visible local skip and refusal under `CI=true`. Keep the real `mittr serve` checks, fake provider, isolated contexts and existing assertions.
 
 ## 2. Contributor setup
 
-- [ ] 2.1 Update `README.md` and `docs/architecture.md` for explicit installation, Linux dependencies, cache reuse, upgrades and troubleshooting. Verify the documented commands from a fresh cache and rerun offline with that cache.
-- [ ] 2.2 Run `pnpm run compile` and `pnpm test` before marking implementation tasks complete. Confirm browser binaries and development dependencies stay out of shipped artifacts.
+- [x] 2.1 Update `README.md` and `docs/architecture.md` for explicit installation, Linux dependencies, cache reuse, upgrades and troubleshooting. Verify the documented commands from a fresh cache and rerun offline with that cache.
+- [x] 2.2 Run `pnpm run compile` and `pnpm test` before marking implementation tasks complete. Confirm browser binaries and development dependencies stay out of shipped artifacts.
 
 ## 3. Pre-merge verification
 

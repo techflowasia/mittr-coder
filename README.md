@@ -80,6 +80,7 @@ Reload the editor after installation. Extensions are installed for the current u
 
 ```sh
 pnpm install
+pnpm --filter @mittr/cli exec playwright-core install --no-shell chromium
 pnpm run compile   # build libs and the webview UI, then type check, lint and bundle the extension
 pnpm test          # build libs and the web page, then run all tests (the host logic runs under plain mocha; only the VS Code adapters need a VS Code instance)
 ```
@@ -149,7 +150,15 @@ This route is expected to work because it is the Linux build, but the project ha
 
 CI runs locally only; GitHub Actions is not used for CI, including manual dispatch. Run `pnpm install --frozen-lockfile` and `pnpm run ci:local` on macOS or Linux. The extension tests need a display; on headless Linux, use Xvfb (`xvfb-run --auto-servernum pnpm run ci:local`). Also run `node packages/cli/scripts/smoke.js` under Node 22 as well as Node 24. This checks builds, types, lint, tests, OpenSpec, and the CLI package. Record the tested commit, platform, Node version, results and any skipped checks in the PR before merge; absent GitHub checks are not a test result. Live tests need provider keys and stay opt-in (`MITTR_LIVE=1`, see `.env.example`).
 
-The browser tests (`packages/cli/src/test/browser.e2e.test.ts`) open the web page in a headless Chrome against `mittr serve` with a fake provider. They need Google Chrome installed (they fail with a message if it is not found; `MITTR_SKIP_BROWSER=1` skips them loudly on your machine, and CI refuses that setting). Chrome runs with a fresh profile and no window; nothing is downloaded.
+Before `pnpm test` or `pnpm run ci:local`, install full Chromium once after dependency installation and again after a Playwright revision change:
+
+```sh
+pnpm --filter @mittr/cli exec playwright-core install --no-shell chromium
+```
+
+On Linux, add `--with-deps` before `chromium` if system libraries are missing and you are authorized to install them. If using `PLAYWRIGHT_BROWSERS_PATH`, export the same directory for setup and testing. With the matching revision cached, browser tests need only loopback access: they use a fresh profile against `mittr serve` with a fake provider. They never download browsers or fall back to system Chrome.
+
+For a missing revision, rerun installation. For launch errors or early disconnects, check permissions and libraries, then inspect `DEBUG=pw:browser` locally. Compare each launch PID with its exit code and signal; do not post raw logs. Direct local tests allow `MITTR_SKIP_BROWSER=1` with a visible notice. CI and `ci:local` refuse it.
 
 ## Spec-driven workflow (OpenSpec)
 
