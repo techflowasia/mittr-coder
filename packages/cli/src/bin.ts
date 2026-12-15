@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 import { main } from './run';
 
-// eslint-disable-next-line @typescript-eslint/no-require-imports
 const version: string = (require('../package.json') as { version: string }).version;
 
 main(process.argv.slice(2), {
