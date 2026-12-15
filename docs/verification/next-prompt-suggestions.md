@@ -244,3 +244,21 @@ Invalid attempts are kept with their evidence and stay `inconclusive`: Dark Mode
 **Observation, not a finding:** in Dark Modern, after the setup send in action 9, focus was not in Message (`screen-0019`). It was in Message after the other five recorded setup sends (Dark Modern actions 5 and 19; Light Modern `light-modern-01` actions 5 and 9 and `light-modern-02` action 4), so it was not reproduced. The window may have lost focus to another app at that moment. It is recorded in [`focus-finding.md`](assets/next-prompt-suggestions/2026-12-14-dark-modern-01/focus-finding.md) and does not open a separate change. Open one if it is seen again.
 
 Bundles (each with `README.md`, `review.md`, `verdicts.json`, `linkage-audit.json` and `sha256.json`): [`2026-12-14-dark-modern-01`](assets/next-prompt-suggestions/2026-12-14-dark-modern-01/README.md), [`2026-12-14-light-modern-01`](assets/next-prompt-suggestions/2026-12-14-light-modern-01/README.md), [`2026-12-14-light-modern-02`](assets/next-prompt-suggestions/2026-12-14-light-modern-02/README.md), [`2026-12-14-voiceover-01`](assets/next-prompt-suggestions/2026-12-14-voiceover-01/README.md). Raw driver responses are gzipped. The operator's name, account names and one personal file name from the macOS menu bar were redacted; each README lists the redactions and the screenshots not kept.
+
+### Post-merge OpenSpec verification of `add-suggestion-keyboard-evidence`
+
+Evidence PR [#186](https://github.com/techflowasia/mittr-coder/pull/186) merged on 2026-12-15 at 02:05:57Z. Verification ran on updated `develop` (`385dc81`), on the separate `docs/archive-add-suggestion-keyboard-evidence` branch.
+
+| Dimension | Result |
+| --- | --- |
+| Completeness | 28/28 tracked tasks complete. Spec checks not applicable: the change declares `skip_specs: true` and has no delta specs. |
+| Correctness | Not applicable for requirements (none added, modified, removed or renamed). Each of the five proposal paths has a result: four **verified** in Dark and Light Modern with linked bundles, VoiceOver **not verified** with the attempts and the reason. |
+| Coherence | Design followed: isolated PR #8671 driver with no fallback (decision 1), one fresh launch and bundle per theme with Run C on Dark Modern (2), reviewer decisions in `verdicts.json` with `keyboard.jsonl` unedited (5), "not verified" accepted for VoiceOver (6), gzipped raw files with `sha256.json` of decompressed content and about 20.3 MB in total (7), old "not covered" lines rewritten in place (8). No change under `apps/`, `packages/`, `openspec/specs/`, `scripts/` or `docs/architecture.md`. |
+
+Checks on `385dc81`: the bundle check (every hash, every README and review link, completeness of all 83 checkpoints) reported no problems; `python3 scripts/capture-suggestions-evidence.test.py` passed; `openspec validate add-suggestion-keyboard-evidence --strict` passed. `pnpm run ci:local` passed on `fb6489b` before the merge (recorded in #186); this archive changes only documentation and OpenSpec files.
+
+- **Critical: 0. Warning: 0.**
+- **Suggestion: 1.** Tasks 4.2 and 4.3 are ticked although they were not carried out, because VoiceOver never ran; the note under section 4 of `tasks.md` says so. A later VoiceOver session needs its own change.
+- **Not verified, by design:** VoiceOver spoken output. Default High Contrast was not repeated for these paths (decision 2).
+
+Final assessment: no critical issues or warnings; one suggestion. Ready for archive. Archived to `openspec/changes/archive/2026-12-15-add-suggestion-keyboard-evidence/` (schema `spec-driven`, no spec sync).
