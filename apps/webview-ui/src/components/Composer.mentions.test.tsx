@@ -41,12 +41,23 @@ describe('mentionToken', () => {
 });
 
 describe('Composer: the @ picker', () => {
-	it('opens when @ is typed, asks the host after a short pause for what was typed, and only for the latest text', async () => {
-		const { search, box } = setup();
-		await userEvent.type(box(), '@ma');
-		await waitFor(() => expect(search).toHaveBeenCalled());
-		expect(search).toHaveBeenCalledTimes(1);
-		expect(search.mock.calls[0]).toEqual([1, 'ma']);
+	it('opens when @ is typed, asks the host after a short pause for what was typed, and only for the latest text', () => {
+		vi.useFakeTimers();
+		try {
+			const { search, box } = setup();
+			fireEvent.change(box(), { target: { value: '@' } });
+			fireEvent.change(box(), { target: { value: '@m' } });
+			vi.advanceTimersByTime(60);
+			fireEvent.change(box(), { target: { value: '@ma' } });
+			// The original 80 ms deadline has passed, but the new one has not.
+			vi.advanceTimersByTime(40);
+			expect(search).not.toHaveBeenCalled();
+			vi.advanceTimersByTime(40);
+			expect(search).toHaveBeenCalledTimes(1);
+			expect(search.mock.calls[0]).toEqual([1, 'ma']);
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 
 	it('shows the matches in a listbox, with the combobox roles and the first option active', async () => {
@@ -160,8 +171,7 @@ describe('Composer: the @ picker', () => {
 	it('an @ at the start of a new line opens the picker', async () => {
 		const { box, search } = setup();
 		await userEvent.type(box(), 'hello{Shift>}{Enter}{/Shift}@ap');
-		await waitFor(() => expect(search).toHaveBeenCalled());
-		expect(search.mock.calls.at(-1)?.[1]).toBe('ap');
+		await waitFor(() => expect(search.mock.calls.at(-1)?.[1]).toBe('ap'));
 	});
 
 	it('Enter sends when the picker is closed, as before', async () => {
