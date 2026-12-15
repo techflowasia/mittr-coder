@@ -1,0 +1,8 @@
+2026-12-14T17:53:17+0700 VoiceOver state BEFORE: off (com.apple.universalaccess voiceOverOnOffKey=0; no VoiceOver process); SCRDisplayTextEnabled=true (caption panel); no custom speech rate/voice keys in default.plist; prefs copied to vo-*-before.plist
+2026-12-14T17:53:22+0700 Run C launch (fresh profile k/c, Dark Modern settings.json copied from k/a)
+2026-12-14T17:53:43+0700 launched: pid 30934 window 29302 (1440x900@135,104); note: mittr-pm window 26972 is on screen again (behind test window)
+2026-12-14T17:54:12+0700 recorder start: output /private/var/folders/hc/0x4n95jn2nd7xc37y7h4ckfc0000gn/T/opencode/k/runs/2026-12-14-voiceover-01
+2026-12-14T17:54:37+0700 VoiceOver turned ON via 'open /System/Library/CoreServices/VoiceOver.app' (user agreed)
+2026-12-14T18:28:22+0700 first attempt (open VoiceOver.app, PID 33079) exited on its own within seconds; user turned VoiceOver on manually (Cmd+F5) and confirmed
+2026-12-14T18:28:50+0700 check after user confirmed VoiceOver on: no VoiceOver process (only scrod 33520 + BrailleTranslationService 33521, started 17:54:42); voiceOverOnOffKey=0; test host 30934 gone (extension host 31143 exited 18:19:54, main process exited); no recorder actions taken; frontmost MittrCraft
+2026-12-15T07:37:53+0700 voiceover-01 recorder quit (only ax-0000, no actions); user asked to retry as voiceover-02

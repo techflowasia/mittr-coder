@@ -1,0 +1,200 @@
+{
+  "run_id": "2026-12-14-light-modern-01",
+  "note": "reviewer_decision is authoritative. The recorder only accepts pass/fail/inconclusive, so operator labels such as 'pass (nav)' were stored as inconclusive; keyboard.jsonl is kept unedited.",
+  "checkpoints": [
+    {
+      "checkpoint": "0000",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 599
+    },
+    {
+      "checkpoint": "0001",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 599
+    },
+    {
+      "checkpoint": "0002",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 599
+    },
+    {
+      "checkpoint": "0003",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 599
+    },
+    {
+      "checkpoint": "0004",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 599
+    },
+    {
+      "checkpoint": "0005",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 599
+    },
+    {
+      "checkpoint": "0006",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 599
+    },
+    {
+      "checkpoint": "0007",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 599
+    },
+    {
+      "checkpoint": "0008",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 599
+    },
+    {
+      "checkpoint": "0009",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 595
+    },
+    {
+      "checkpoint": "0010",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 595
+    },
+    {
+      "checkpoint": "0011",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 603
+    },
+    {
+      "checkpoint": "0012",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 603
+    },
+    {
+      "checkpoint": "0013",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 603
+    },
+    {
+      "checkpoint": "0014",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 603
+    },
+    {
+      "checkpoint": "0015",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 599
+    },
+    {
+      "checkpoint": "0016",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 599
+    },
+    {
+      "checkpoint": "0017",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 599
+    },
+    {
+      "checkpoint": "0018",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 601
+    },
+    {
+      "checkpoint": "0019",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 603
+    },
+    {
+      "checkpoint": "0020",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 602
+    },
+    {
+      "checkpoint": "0021",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 598
+    }
+  ],
+  "actions": [
+    {
+      "sequence": 1,
+      "role": "navigation",
+      "recorded_result": "pass",
+      "reviewer_decision": "pass"
+    },
+    {
+      "sequence": 2,
+      "role": "navigation",
+      "recorded_result": "inconclusive",
+      "reviewer_decision": "pass"
+    },
+    {
+      "sequence": 3,
+      "role": "navigation",
+      "recorded_result": "inconclusive",
+      "reviewer_decision": "pass"
+    },
+    {
+      "sequence": 4,
+      "role": "test",
+      "recorded_result": "pass",
+      "reviewer_decision": "pass"
+    },
+    {
+      "sequence": 5,
+      "role": "setup",
+      "recorded_result": "inconclusive",
+      "reviewer_decision": "pass"
+    },
+    {
+      "sequence": 6,
+      "role": "navigation",
+      "recorded_result": "inconclusive",
+      "reviewer_decision": "pass"
+    },
+    {
+      "sequence": 7,
+      "role": "test",
+      "recorded_result": "pass",
+      "reviewer_decision": "pass"
+    },
+    {
+      "sequence": 8,
+      "role": "probe",
+      "recorded_result": "inconclusive",
+      "reviewer_decision": "pass"
+    },
+    {
+      "sequence": 9,
+      "role": "setup",
+      "recorded_result": "inconclusive",
+      "reviewer_decision": "pass"
+    },
+    {
+      "sequence": 10,
+      "role": "navigation",
+      "recorded_result": "inconclusive",
+      "reviewer_decision": "inconclusive"
+    }
+  ]
+}

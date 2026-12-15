@@ -1,0 +1,38 @@
+{
+  "run_id": "2026-12-14-light-modern-02",
+  "theme": "Default Light Modern",
+  "vscode_version": "1.150.0 (c1c08d4bc39acf595a956a93846b9cd257d466af)",
+  "extension_version": "0.12.0",
+  "source_commit": "0aef0e90fe452f828cd7fd68ca0773d351d10fbc",
+  "window_size": "1529x983 requested at (182,34) on the built-in display (set_window_frame; driver reported 1528x983)",
+  "accessibility_settings": {
+    "editor.accessibilitySupport": "on",
+    "source": "profile settings.json, set explicitly"
+  },
+  "provider": "loopback fixture kbd-evidence/fixture-provider.cjs on 127.0.0.1:18741; request log with timestamps and side flag",
+  "suggestions": [
+    "Run the tests and explain the results",
+    "ช่วยอธิบายขั้นตอนถัดไปและวิธีตรวจสอบผลการทดสอบให้ละเอียด",
+    "Review the change for accessibility"
+  ],
+  "initial_composer": "empty",
+  "profile_extras": {
+    "chat.disableAIFeatures": true,
+    "workbench.secondarySideBar.defaultVisibility": "hidden",
+    "reason": "keep VS Code's own Copilot chat panel from taking focus"
+  },
+  "driver": {
+    "path": "~/Applications/CuaPR8671/CuaDriver.app",
+    "version": "0.61.4",
+    "socket": "pr8671.sock"
+  },
+  "desktop": "Do Not Disturb on (user-set); external display PM161Q J attached (reattached during light-modern-01); test window on built-in display; mittr-pm VS Code minimized and LINE hidden (with the user's permission); Microsoft Teams quit on its own during light-modern-01",
+  "test_window": {
+    "pid": 98122,
+    "window_id": 29171,
+    "title": "[Extension Development Host] workspace"
+  },
+  "launch": "k/b2/launch.sh: same as light-modern-01 with a fresh isolated profile k/b2 (same settings.json)",
+  "setup": "setup.log: chat view already open at launch; typed 'Setup turn one', Return",
+  "continues": "2026-12-14-light-modern-01: that host's window disappeared at about 17:15-17:17 after Teams took focus (action 10 inconclusive); host exited. This run repeats Paths 2b and 3 (and re-checks Path 1/2 only if time allows) in Light Modern."
+}

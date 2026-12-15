@@ -1,0 +1,19 @@
+{
+  "checkpoints": [
+    {
+      "checkpoint": "0000",
+      "file": "raw-ax-0000.redacted.json.gz",
+      "elements_complete": true,
+      "truncated": false,
+      "element_count": 595,
+      "nodes_pending": 0,
+      "screenshot": "screen-0000.png"
+    }
+  ],
+  "actions": 0,
+  "action_references": [],
+  "continuous_sequence": true,
+  "all_action_references_exist": true,
+  "completeness_verdict": "pass",
+  "keyboard_behavior_verdict": "not run"
+}

@@ -74,3 +74,14 @@ path; it does not conclusively isolate every cause of earlier delivery failures.
   original trailing blank lines in nine files; raw evidence was not normalized.
 
 VoiceOver speech and terminal-focus transitions were not tested in this run.
+
+## Later recorded runs: 2026-12-14
+
+The paths this run did not cover were recorded on 2026-12-14 with the same driver build (0.61.4), source commit `0aef0e9`, in Dark Modern and Light Modern. All 83 checkpoints report `elements_complete: true` and `truncated: false`. The verdicts match [Recorded keyboard evidence: 2026-12-14](next-prompt-suggestions.md#recorded-keyboard-evidence-2026-12-14):
+
+- Thai suggestion selected with Space: **verified** in both themes.
+- Dismiss with Space and with Enter: **verified** in both themes; focus returns to Message and no request is sent.
+- Typing while the bar is shown: **verified** in both themes; the bar hides and the typed text stays as one draft.
+- VoiceOver announcements: **not verified**. VoiceOver never ran in the test session; see the [Run C review](assets/next-prompt-suggestions/2026-12-14-voiceover-01/review.md).
+
+Bundles: [`2026-12-14-dark-modern-01`](assets/next-prompt-suggestions/2026-12-14-dark-modern-01/README.md), [`2026-12-14-light-modern-01`](assets/next-prompt-suggestions/2026-12-14-light-modern-01/README.md), [`2026-12-14-light-modern-02`](assets/next-prompt-suggestions/2026-12-14-light-modern-02/README.md), [`2026-12-14-voiceover-01`](assets/next-prompt-suggestions/2026-12-14-voiceover-01/README.md). Terminal-focus transitions remain untested.
