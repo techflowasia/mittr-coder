@@ -53,7 +53,7 @@ Evidence is written outside the repository first (the recorder refuses an existi
 
 - [x] 7.1 Tear down: close the test windows, stop the fixture, remove the temporary profile and driver sessions, confirm VoiceOver and any Do Not Disturb change are back to their prior state. Verify by `git status --short` showing only the intended files, with the 53 untracked `keyboard-full-03` files still left out, and no running fixture process.
 - [x] 7.2 Run `openspec validate add-suggestion-keyboard-evidence --strict` and `openspec validate --strict --all`. Verify by both exiting 0.
-- [ ] 7.3 Run `pnpm run ci:local` and record the tested commit, the environment, the results and any skipped checks in the pull request, as `AGENTS.md` requires. Verify by exit 0 and the record present in the PR description. A check that did not run is reported as not run.
+- [x] 7.3 Run `pnpm run ci:local` and record the tested commit, the environment, the results and any skipped checks in the pull request, as `AGENTS.md` requires. Verify by exit 0 and the record present in the PR description. A check that did not run is reported as not run.
 
 ## Workflow follow-up
 
