@@ -6,11 +6,15 @@ After Workspace Trust cleared, F5 from `manual (Workspace)` opened `[Extension D
 
 ### Edit tools 5.4 — PASS
 
+![Mittr Code shows the proposed change from before to after in check.txt, with Reject and Approve buttons.](assets/manual-2026-12-15-edit.png)
+
 - [Edit card](assets/manual-2026-12-15-edit.png): `check.txt`, red `- before`, green `+ after`, focus outline on Reject. One Return attempt left the card pending; clicking Reject showed Declined and disk stayed `before`. Approve on a fresh request wrote `after`. Hiding and reopening the sidebar preserved a pending edit.
 - A search for absent text returned a not-found error without an approval card. An approved creation produced `new.txt` containing `created`. Writing `.env` was refused and its dummy content remained intact.
 - Saving `before changed` during approval caused the subsequent write to be refused; disk retained that edit. Separately, approving an edit to the dirty buffer `before UNSAVED` produced `after UNSAVED` in the editor while disk still held `before changed`.
 
 ### Tool approval 6.4 — PASS for the current sidebar UI
+
+![Mittr Code asks permission to read .env and send its contents to the local provider at 127.0.0.1:18746.](assets/manual-2026-12-15-read.png)
 
 - [Read card](assets/manual-2026-12-15-read.png): `.env`, OpenAI-compatible destination and port, Reject focus outline, disabled composer. Approve returned the dummy `DEMO=SUNRISE`; separate Reject and Stop attempts showed Declined and Cancelled respectively.
 - `ask_user` returned the selected `Blue`, typed `Green`, and Declined for Don't answer on separate turns.
