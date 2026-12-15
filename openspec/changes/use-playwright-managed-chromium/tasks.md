@@ -16,6 +16,6 @@
 
 Use one implementation commit across all four combinations. For each, use a separate temporary browser cache and record the managed executable and every browser PID with its exit code and signal for the probe and all three runs. Follow [the evidence rules](design.md#collecting-evidence): even with green Mocha results, an abnormal exit fails verification and missing evidence blocks approval. Record failed attempts before rerunning.
 
-- [ ] 3.1 On native macOS ARM64 with Node 22 and 24, perform the 60-second probe and three consecutive full browser runs per version per `design.md`. Capture display state and investigate any nonzero teardown, especially the prior Node 24 exit 2.
+- [x] 3.1 On native macOS ARM64 with Node 22 and 24, perform the 60-second probe and three consecutive full browser runs per version per `design.md`. Capture display state and investigate any nonzero teardown, especially the prior Node 24 exit 2.
 - [ ] 3.2 On a second, native Linux x86_64 host with Node 22 and 24, verify architecture, libraries and sandbox compatibility and repeat the same checks. Keep ARM64 Docker results separate.
 - [ ] 3.3 Run `pnpm run ci:local` with browsers enabled, plus CLI smoke on Node 22 and 24. Record the commit, environment, versions, durations, test counts, skips, exits and failures in the implementation PR. Require the complete four-combination matrix with no skipped browser tests, unexpected disconnects or abnormal exits before merging the default switch.
