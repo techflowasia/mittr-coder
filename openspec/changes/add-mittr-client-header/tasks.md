@@ -11,4 +11,4 @@
 - [x] 2.1 Wire exchange, refresh and catalog. Test each request and retry with fake session ports, including environment changes during sign-in. Verify browser start and callback URLs remain unchanged.
 - [x] 2.2 Wire the Mittr gateway in the provider factory. Verify streaming chat, cancellation, condensing, sub-agent requests and a 401 refresh/replay with a fake gateway. Check the exact header count, body and authorization on each attempt.
 - [x] 2.3 Verify Anthropic and custom OpenAI-compatible requests omit the identity even on matching path prefixes. Confirm existing CLI and server provider restrictions.
-- [ ] 2.4 Update `docs/sign-in-api.md` and `docs/architecture.md`. Confirm canonical endpoint assumptions, run `pnpm run compile`, `pnpm test`, strict OpenSpec validation and local CI; record tested source and limitations in the implementation PR.
+- [x] 2.4 Update `docs/sign-in-api.md` and `docs/architecture.md`. Confirm canonical endpoint assumptions, run `pnpm run compile`, `pnpm test`, strict OpenSpec validation and local CI; record tested source and limitations in the implementation PR.
