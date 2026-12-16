@@ -102,6 +102,7 @@ suite('Mittr sign-in', () => {
 		assert.deepStrictEqual(outcome, { kind: 'signed_in', displayName: 'Somchai J.' });
 		const [call] = ctx.server.callsTo('/auth/desktop/exchange');
 		assert.strictEqual(call.url, `${DEV}/auth/desktop/exchange`);
+		assert.strictEqual(call.client, 'mittr-coder/1.2.3');
 		assert.deepStrictEqual(call.body, { code: 'one-time-code', code_verifier: ctx.crypto.verifiers[0], redirect_uri: REDIRECT });
 		const stored = JSON.parse(ctx.secrets.store.get(MITTR_SESSION_SECRET) ?? '{}');
 		assert.strictEqual(stored.accessToken, 'access-1');
@@ -284,6 +285,7 @@ suite('Mittr session refresh', () => {
 		const [call] = ctx.server.callsTo('/auth/desktop/refresh');
 		assert.deepStrictEqual(call.body, { refresh_token: 'refresh-1' });
 		assert.strictEqual(call.url, `${DEV}/auth/desktop/refresh`);
+		assert.strictEqual(call.client, 'mittr-coder/1.2.3');
 		const stored = JSON.parse(ctx.secrets.store.get(MITTR_SESSION_SECRET) ?? '{}');
 		assert.strictEqual(stored.accessToken, 'access-2');
 		assert.strictEqual(stored.refreshToken, 'refresh-2');
@@ -550,6 +552,7 @@ suite('Where the token goes', () => {
 		ctx.state.environment = 'prod';
 		await ctx.session.completeSignIn('code');
 		assert.strictEqual(ctx.server.callsTo('/auth/desktop/exchange')[0].url, `${DEV}/auth/desktop/exchange`);
+		assert.strictEqual(ctx.server.callsTo('/auth/desktop/exchange')[0].client, 'mittr-coder/1.2.3');
 		assert.deepStrictEqual(await ctx.session.status(), { signedIn: false }, 'it was stored for dev, and prod is chosen now');
 	});
 

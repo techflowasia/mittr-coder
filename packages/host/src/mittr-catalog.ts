@@ -112,7 +112,9 @@ export class MittrCatalog {
 	}
 
 	private async fetchList(generation: number, sessionGeneration: number): Promise<CatalogResult> {
-		const url = `${MITTR_ORIGINS[this.deps.environment()]}/desktop/catalog`;
+		const environment = this.deps.environment();
+		const url = `${MITTR_ORIGINS[environment]}/desktop/catalog`;
+		const request = this.deps.session.apiFetch(environment, this.deps.fetch);
 		for (let attempt = 0; ; attempt++) {
 			let token: string;
 			try {
@@ -131,7 +133,7 @@ export class MittrCatalog {
 			}
 			let response: Response;
 			try {
-				response = await this.deps.fetch(url, {
+				response = await request(url, {
 					headers: { authorization: `Bearer ${token}`, accept: 'application/json' },
 					signal: AbortSignal.timeout(20_000),
 				});

@@ -16,6 +16,14 @@ contract only; server deployment and configuration are not covered here.
 Everything below is relative to that origin. Note: the desktop auth routes
 have **no** `/api` prefix.
 
+### Mittr Coder client header
+
+The editor sends `X-Mittr-Client: mittr-coder/0.12.0` (example) on direct requests to
+`/auth/desktop/*`, `/desktop/*` and `/v1/*`, including every retry. The value is the
+installed extension's `name/version`. It is informational, never a credential;
+older clients may omit it. Serve the documented endpoints directly: the editor
+rejects HTTP redirects for API calls. Browser sign-in and callback URLs are unchanged.
+
 ## 1. Sign-in (OAuth-style authorization code + PKCE)
 
 ```

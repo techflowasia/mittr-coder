@@ -47,12 +47,13 @@ async function resolveMittr(model: string, deps: ProviderFactoryDeps): Promise<R
 		return { ok: false, issue: { kind: 'missing_model' } };
 	}
 	try {
+		const environment = mittr.environment();
 		const provider = createOpenAICompatibleProvider({
-			baseUrl: mittrGatewayUrl(mittr.environment()),
+			baseUrl: mittrGatewayUrl(environment),
 			apiKey: () => mittr.session.accessToken(),
 			onUnauthorized: (rejected) => mittr.session.renewAfterRejection(rejected),
 			env: {},
-			fetch: deps.fetch,
+			fetch: mittr.session.apiFetch(environment, deps.fetch),
 		});
 		// The adapter removes the tokens its requests used from its own errors, so there is no key to redact here.
 		return { ok: true, provider, apiKey: undefined };

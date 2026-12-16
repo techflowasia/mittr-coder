@@ -1,6 +1,6 @@
 import * as assert from 'assert';
-import { ProviderError, ToolRegistry, createReadTools } from '@mittr/core';
-import { FakeFileSystem, FakeProvider, mockFetch, type FakeStep } from '@mittr/core/testing';
+import { ProviderError, ToolRegistry, createDelegateTool, createReadTools, summarize } from '@mittr/core';
+import { CollectingEventSink, FakeFileSystem, FakeProvider, mockFetch, type FakeStep } from '@mittr/core/testing';
 import { TOOL_SYSTEM_PROMPT } from '../agent-config';
 import type { PanelState, TranscriptItem } from '@mittr/protocol';
 import { ChatController, type ControllerDeps } from '../controller';
@@ -71,6 +71,38 @@ const until = async <T>(read: () => T | undefined, ms = 1500): Promise<T> => {
 };
 
 suite('Mittr provider setup', () => {
+	test('summary and delegated research use the identified gateway and propagate cancellation', async () => {
+		const ctx = makeSession();
+		storeSession(ctx.secrets, { access: 'a1', refresh: 'r1', expiresAt: ctx.clock.now() + 3_600_000 });
+		const controller = new AbortController();
+		const calls: RequestInit[] = [];
+		const result = await resolveProvider('mittr', 'm', {
+			settings: new FakeSettings(), keys: new KeyStore(ctx.secrets),
+			mittr: { session: ctx.session, environment: () => 'dev' }, env: {},
+			fetch: async (_, init) => {
+				calls.push(init!);
+				return new Response('data: {"choices":[{"delta":{"content":"Summary"}}]}\n\ndata: [DONE]\n\n');
+			},
+		});
+		assert.ok(result.ok);
+		const { provider } = result;
+		const { signal } = controller;
+		assert.ok((await summarize(provider, 'm', [{ id: '1', role: 'user', content: 'Hello' }], 4000, signal)).ok);
+		const child = createDelegateTool({ provider, model: 'm', tools: new ToolRegistry(), events: new CollectingEventSink() });
+		const prepared = child.prepare({ task: 'Find tests' });
+		assert.ok(prepared.ok);
+		await prepared.invocation.run({ signal, callId: 'child' });
+		assert.strictEqual(calls.length, 2);
+		controller.abort();
+		for (const call of calls) {
+			const headers = new Headers(call.headers);
+			assert.strictEqual(headers.get('x-mittr-client'), 'mittr-coder/1.2.3');
+			assert.strictEqual(headers.get('authorization'), 'Bearer a1');
+			assert.ok(call.signal?.aborted);
+			assert.strictEqual(JSON.parse(String(call.body)).stream, true);
+		}
+	});
+
 	test('suggestion side request refreshes an expiring token and preserves session on network failure', async () => {
 		const ctx = makeSession();
 		storeSession(ctx.secrets, { access: 'a1', refresh: 'r1', expiresAt: ctx.clock.now() + 3_600_000 });
@@ -84,6 +116,7 @@ suite('Mittr provider setup', () => {
 		ctx.server.reply('/auth/desktop/refresh', tokenReply(ctx.clock, { access: 'a2', refresh: 'r2' }));
 		assert.deepStrictEqual(await suggest(resolved.provider, suggestionRequest('mittr-fast', 'Hi', 'Reply'), new AbortController().signal), ['Run tests']);
 		assert.strictEqual(mock.calls[0].headers.authorization, 'Bearer a2');
+		assert.strictEqual(mock.calls[0].headers['x-mittr-client'], 'mittr-coder/1.2.3');
 		assert.strictEqual(mock.calls[0].url, 'https://api-dev.mittr.asia/v1/chat/completions');
 		storeSession(ctx.secrets, { access: 'a2', refresh: 'r2', expiresAt: ctx.clock.now() + 1 });
 		ctx.server.reply('/auth/desktop/refresh', 'network-error');
@@ -151,6 +184,7 @@ suite('Mittr provider setup', () => {
 		storeSession(ctx.secrets, { access: 'access-1', refresh: 'refresh-1', expiresAt: ctx.clock.now() + 3_600_000 });
 		ctx.server.reply('/auth/desktop/refresh', tokenReply(ctx.clock, { access: 'access-2', refresh: 'refresh-2' }));
 		const seen: Array<string | undefined> = [];
+		const bodies: unknown[] = [];
 		const result = await resolveProvider('mittr', 'm', {
 			settings: new FakeSettings(),
 			keys: new KeyStore(new FakeSecrets()),
@@ -159,6 +193,8 @@ suite('Mittr provider setup', () => {
 			fetch: async (url, init) => {
 				const authorization = (init?.headers as Record<string, string>).authorization;
 				seen.push(authorization);
+				assert.strictEqual(new Headers(init?.headers).get('x-mittr-client'), 'mittr-coder/1.2.3');
+				bodies.push(init?.body);
 				return authorization === 'Bearer access-1' ? new Response('{}', { status: 401 }) : new Response('data: [DONE]\n\n', { status: 200 });
 			},
 		});
@@ -167,6 +203,8 @@ suite('Mittr provider setup', () => {
 			// consume
 		}
 		assert.deepStrictEqual(seen, ['Bearer access-1', 'Bearer access-2']);
+		assert.ok(bodies[0]);
+		assert.strictEqual(bodies[0], bodies[1]);
 	});
 });
 

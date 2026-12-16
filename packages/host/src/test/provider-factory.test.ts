@@ -39,6 +39,7 @@ suite('Provider factory', () => {
 		await drain(result.provider.stream({ model: 'm1', messages: [] }, new AbortController().signal));
 		assert.ok(mock.calls[0].url.startsWith('https://proxy.example.com'));
 		assert.strictEqual(mock.calls[0].headers['x-api-key'], 'sk-ant-1');
+		assert.strictEqual(new Headers(mock.calls[0].headers).has('X-Mittr-Client'), false);
 	});
 
 	test('missing model is reported', async () => {
@@ -71,6 +72,7 @@ suite('Provider factory', () => {
 		assert.ok(result.ok);
 		await drain(result.provider.stream({ model: 'm1', messages: [] }, new AbortController().signal));
 		assert.strictEqual(mock.calls[0].headers['authorization'], undefined);
+		assert.strictEqual(new Headers(mock.calls[0].headers).has('X-Mittr-Client'), false);
 	});
 
 	test('an insecure base URL is reported as an error, not as missing', async () => {

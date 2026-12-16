@@ -4,12 +4,20 @@ import { settingsAdapter } from '../vscode-adapters';
 import { ChatViewProvider } from '../chat-view';
 import type { MittrWiring } from '../mittr-auth';
 import type { KeyStore } from '@mittr/host';
-import { AUTH_CALLBACK_PATH, SIGN_IN_COMMAND, SIGN_OUT_COMMAND, browserAdapter, currentEnvironment, parseAuthCallback, redirectUriFor } from '../mittr-auth';
+import { AUTH_CALLBACK_PATH, SIGN_IN_COMMAND, SIGN_OUT_COMMAND, browserAdapter, currentEnvironment, mittrClient, parseAuthCallback, redirectUriFor } from '../mittr-auth';
 
 suite('Mittr sign-in in the editor', function () {
 	this.timeout(15_000);
 	const extension = () => vscode.extensions.all.find((e) => e.packageJSON?.name === 'mittr-coder')!;
 	const manifest = () => extension().packageJSON;
+
+	test('the API identity uses only the installed name and release', () => {
+		assert.strictEqual(mittrClient(manifest()), `mittr-coder/${manifest().version}`);
+		for (const version of ['0.12.0', '0.12.1']) {
+			const metadata = { name: 'mittr-coder', version, displayName: 'Other', workspace: 'private', user: 'private' };
+			assert.strictEqual(mittrClient(metadata), `mittr-coder/${version}`);
+		}
+	});
 
 	test('the manifest has a publisher and the redirect address is built from it', () => {
 		assert.strictEqual(manifest().publisher, 'techflowasia');

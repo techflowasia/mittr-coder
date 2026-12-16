@@ -108,6 +108,7 @@ suite('Mittr model catalog', () => {
 			ctx.server.callsTo(CATALOG).map((c) => c.authorization),
 			['Bearer access-1', 'Bearer access-2']
 		);
+		assert.deepStrictEqual(ctx.server.calls.map((c) => c.client), Array(3).fill('mittr-coder/1.2.3'));
 
 		const refused = setup();
 		refused.server.reply(CATALOG, { status: 401 });
