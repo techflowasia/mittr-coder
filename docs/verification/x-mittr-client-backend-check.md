@@ -107,13 +107,16 @@ jq -c 'select(.event=="mittr_client_check" and .at >= "START" and .at <= "END")
   | {at, method, path, status, client, requestId}' app.log
 ```
 
-For a Caddy log, project the fields instead of printing whole entries:
+For a Caddy log, project the fields instead of printing whole entries. Caddy's `ts` is Unix seconds, so give the window as epoch seconds (`date -u -d 'START' +%s` on Linux, `date -j -u -f '%Y-%m-%dT%H:%M:%SZ' 'START' +%s` on macOS):
 
 ```sh
-jq -c 'select(.request.uri | test("^/(v1|desktop|auth/desktop)/"))
-  | {ts, method: .request.method, path: (.request.uri | split("?")[0]),
+jq -c --argjson from START_EPOCH --argjson to END_EPOCH \
+  'select(.ts >= $from and .ts <= $to and (.request.uri | test("^/(v1|desktop|auth/desktop)/")))
+  | {at: (.ts | todate), method: .request.method, path: (.request.uri | split("?")[0]),
      status, client: (.request.headers["X-Mittr-Client"] // null)}' access.log
 ```
+
+Caddy records each header as an array: a correct request shows `["mittr-coder/0.12.0"]`. Two elements, or one element containing a comma, means a duplicate.
 
 ## 4. Expected result
 
