@@ -8,11 +8,12 @@ You need Node.js 22 or newer and pnpm (the version is pinned in `package.json` u
 
 ```sh
 pnpm install
+pnpm --filter @mittr/cli exec playwright-core install --no-shell chromium
 pnpm run compile   # build the libraries and webview, type-check, lint, bundle the extension
 pnpm test          # build, then run all tests
 ```
 
-Press `F5` (`Fn+F5` on macOS) to start an Extension Development Host. The browser tests need Google Chrome; set `MITTR_SKIP_BROWSER=1` to skip them.
+Press `F5` (`Fn+F5` on macOS) to start an Extension Development Host. Browser tests use Playwright-managed Chromium. See the [README](README.md) for setup and troubleshooting. Only direct local test runs allow `MITTR_SKIP_BROWSER=1`.
 
 ## Checks before you open a pull request
 
