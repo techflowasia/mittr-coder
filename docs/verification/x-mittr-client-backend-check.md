@@ -1,0 +1,164 @@
+# X-Mittr-Client backend log check
+
+Purpose: confirm on the Mittr backend that the editor's `X-Mittr-Client` header arrives, without storing tokens, codes, prompts or personal data.
+
+Change: `add-mittr-client-header` (spec #194, implementation #195, archive #196). Source: `develop` at `50b79d7` or later. Release v0.12.0 does **not** contain this change, so it sends no header.
+
+Status: **pending** — no backend result recorded yet.
+
+## Roles
+
+| Role | Does |
+|---|---|
+| Editor tester | Builds and runs the extension, signs in, triggers requests, notes times |
+| Backend operator | Has log access for the chosen environment; runs the query and records the result |
+
+Use `dev` (`https://api-dev.mittr.asia`) and a test account with no customer data. Repeat on `prod` only if the team needs production evidence.
+
+## What may be logged
+
+Log or record only these fields for the check:
+
+| Field | Example |
+|---|---|
+| UTC timestamp | `2026-12-17T03:12:40Z` |
+| Method | `POST` |
+| Path, **without query string** | `/v1/chat/completions` |
+| Status | `200` |
+| `X-Mittr-Client` value | `mittr-coder/0.12.0` |
+| `x-request-id` (response) | `req_…` |
+
+Never log, copy, screenshot or paste into a ticket:
+
+- `Authorization`, `Cookie`, `Proxy-Authorization` or `Set-Cookie` values
+- Query strings (`/auth/desktop/start` carries `code_challenge` and `redirect_uri`; the callback carries `code`)
+- Request or response bodies (the exchange body has `code` and `code_verifier`, refresh has the refresh token, chat has prompts)
+- Account email, name, user ID or IP address
+
+If the existing logs already hold these fields, query the existing logs and output only the allowed fields. Do not add a header-dump logger.
+
+## 1. Backend preparation
+
+Check whether current logs already record the `X-Mittr-Client` request header. If they do, skip to step 2.
+
+If not, add temporary allowlist logging on `dev` only, before the backend handlers, recording exactly the fields above. Example for Node middleware:
+
+```ts
+// Temporary: remove after the check. Records an allowlist only; never headers in bulk.
+app.use((req, res, next) => {
+  res.on('finish', () => {
+    if (!/^\/(v1|desktop|auth\/desktop)\//.test(req.path)) return;
+    console.log(JSON.stringify({
+      event: 'mittr_client_check',
+      at: new Date().toISOString(),
+      method: req.method,
+      path: req.path, // no query string
+      status: res.statusCode,
+      client: req.get('x-mittr-client') ?? null,
+      requestId: res.get('x-request-id') ?? null,
+    }));
+  });
+  next();
+});
+```
+
+For a Caddy access log, keep credential redaction on (the default `log_credentials false`) and drop query strings, for example:
+
+```caddyfile
+log {
+  format filter {
+    wrap json
+    fields {
+      request>uri query {
+        delete code
+        delete code_challenge
+        delete redirect_uri
+        delete state
+      }
+      request>remote_ip delete
+      request>client_ip delete
+    }
+  }
+}
+```
+
+A Caddy log still holds every other request header. When using it, filter the output with the query in step 3 and share only that output.
+
+Record who enabled the temporary logging and when it must be removed.
+
+## 2. Editor test
+
+1. Check out `develop` (record the commit) and build: `pnpm install && pnpm run compile`.
+2. Run the extension in an Extension Development Host (F5), or package and install a VSIX: `pnpm --filter mittr-coder exec vsce package --no-dependencies`. The version shown is still `0.12.0`; the header value is the installed manifest `name/version`.
+3. In **user** settings set `mittrCoder.mittr.environment` to `dev` and `mittrCoder.provider` to `mittr`.
+4. Note the UTC start time. Run **Mittr Code: Sign Out** if already signed in, then **Mittr Code: Sign In** and finish the browser sign-in with the test account.
+5. Open the chat, choose a model from the catalog and send a harmless message such as `Reply with OK`.
+6. Optional: open a long enough conversation to trigger condensing, or ask for a sub-agent task; both use `/v1/chat/completions`.
+7. Note the UTC end time. Do not share the editor's Output channel, tokens or screenshots containing account details.
+
+Token refresh (`/auth/desktop/refresh`) happens near expiry. Check it opportunistically in the same logs later; it is not required for a pass.
+
+## 3. Log query
+
+Filter the window between start and end, for the paths below, and print only the allowed fields. Example with JSON lines:
+
+```sh
+jq -c 'select(.event=="mittr_client_check" and .at >= "START" and .at <= "END")
+  | {at, method, path, status, client, requestId}' app.log
+```
+
+For a Caddy log, project the fields instead of printing whole entries. Caddy's `ts` is Unix seconds, so give the window as epoch seconds (`date -u -d 'START' +%s` on Linux, `date -j -u -f '%Y-%m-%dT%H:%M:%SZ' 'START' +%s` on macOS):
+
+```sh
+jq -c --argjson from START_EPOCH --argjson to END_EPOCH \
+  'select(.ts >= $from and .ts <= $to and (.request.uri | test("^/(v1|desktop|auth/desktop)/")))
+  | {at: (.ts | todate), method: .request.method, path: (.request.uri | split("?")[0]),
+     status, client: (.request.headers["X-Mittr-Client"] // null)}' access.log
+```
+
+Caddy records each header as an array: a correct request shows `["mittr-coder/0.12.0"]`. Two elements, or one element containing a comma, means a duplicate.
+
+## 4. Expected result
+
+| Request | Expected `X-Mittr-Client` |
+|---|---|
+| `POST /auth/desktop/exchange` | `mittr-coder/0.12.0`, exactly one value |
+| `GET /desktop/catalog` | `mittr-coder/0.12.0` |
+| `POST /v1/chat/completions` (chat, retries, condensing, sub-agent) | `mittr-coder/0.12.0` |
+| `POST /auth/desktop/refresh` (if seen) | `mittr-coder/0.12.0` |
+| `GET /auth/desktop/start`, callback (browser) | absent — browser navigation is out of scope |
+
+Also expect:
+
+- No `3xx` responses on the direct API routes. The editor rejects API redirects, so a redirect shows up as a failed request.
+- A single value, not `mittr-coder/0.12.0, mittr-coder/0.12.0`.
+- Requests from v0.12.0 or other clients have no header and still succeed.
+
+Pass: exchange, catalog and at least one chat completion in the window carry the expected value, and the browser routes do not.
+
+## 5. Clean up
+
+1. Remove the temporary logging and confirm removal.
+2. Delete any exported log extract after recording the result.
+3. Sign out of the test account in the Development Host if it is no longer needed.
+
+## 6. Result record
+
+Fill in and keep only this table:
+
+| Item | Value |
+|---|---|
+| Date (UTC) and window | |
+| Environment | dev / prod |
+| Editor source commit | |
+| Install method | Development Host / VSIX |
+| Log source | application / Caddy / other |
+| exchange | present / absent / not seen |
+| catalog | present / absent / not seen |
+| chat completions (count) | |
+| refresh | present / absent / not seen |
+| browser start/callback | absent / present |
+| Duplicate values or 3xx | none / details |
+| Temporary logging removed | yes, by whom, when |
+| Result | pass / fail |
+| Checked by | |
