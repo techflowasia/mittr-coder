@@ -61,10 +61,15 @@ function log(message: string): void {
 	output.appendLine(`${new Date().toISOString()} ${message}`);
 }
 
+export function mittrClient({ name, version }: { name: string; version: string }): string {
+	return `${name}/${version}`;
+}
+
 /** The sign-in for this window. All windows share the secret and one lock file in the global storage folder. */
 export function createMittrWiring(context: vscode.ExtensionContext): MittrWiring {
 	const fetchFn: FetchFn = (input, init) => fetch(input, init);
 	const session = new MittrSession({
+		client: mittrClient(context.extension.packageJSON),
 		secrets: secretsAdapter(context.secrets),
 		fetch: fetchFn,
 		clock: systemClock,

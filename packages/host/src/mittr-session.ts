@@ -1,5 +1,6 @@
 import { ProviderError, type FetchFn } from '@mittr/core';
 import { MITTR_ORIGINS, type MittrEnvironment } from './mittr-environment';
+import { mittrFetch } from './mittr-fetch';
 import type { BrowserPort, ClockPort, CryptoPort, LockPort, SecretsPort } from './ports';
 
 /** The one secret that holds the session. Both tokens, the expiry and the name live here and nowhere else. */
@@ -17,6 +18,7 @@ const REQUEST_TIMEOUT_MS = 20_000;
 const MAX_CODE_LENGTH = 2048;
 
 export interface MittrSessionDeps {
+	client: string;
 	secrets: SecretsPort;
 	fetch: FetchFn;
 	clock: ClockPort;
@@ -112,6 +114,11 @@ export class MittrSession {
 
 	constructor(private readonly deps: MittrSessionDeps) {}
 
+	/** Bind requests to the environment used to construct their URL, even across retries. */
+	apiFetch(environment: MittrEnvironment, transport = this.deps.fetch): FetchFn {
+		return mittrFetch(MITTR_ORIGINS[environment], this.deps.client, transport);
+	}
+
 	/** Opens the browser at the Mittr sign-in. A newer attempt replaces an older one: only it can be completed. */
 	async startSignIn(): Promise<SignInStart> {
 		const environment = this.deps.environment();
@@ -169,7 +176,7 @@ export class MittrSession {
 		const endpoint = `${MITTR_ORIGINS[attempt.environment]}/auth/desktop/exchange`;
 		let response: Response;
 		try {
-			response = await this.deps.fetch(endpoint, {
+			response = await this.apiFetch(attempt.environment)(endpoint, {
 				method: 'POST',
 				headers: { 'content-type': 'application/json' },
 				body: JSON.stringify({ code, code_verifier: attempt.verifier, redirect_uri: attempt.redirectUri }),
@@ -304,7 +311,7 @@ export class MittrSession {
 	private async callRefresh(current: Stored): Promise<Stored> {
 		let response: Response;
 		try {
-			response = await this.deps.fetch(`${MITTR_ORIGINS[current.environment]}/auth/desktop/refresh`, {
+			response = await this.apiFetch(current.environment)(`${MITTR_ORIGINS[current.environment]}/auth/desktop/refresh`, {
 				method: 'POST',
 				headers: { 'content-type': 'application/json' },
 				body: JSON.stringify({ refresh_token: current.refreshToken }),

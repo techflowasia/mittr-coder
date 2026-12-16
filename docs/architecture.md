@@ -290,6 +290,12 @@ Phases 1–2 are the MVP, and they are complete: a single-agent assistant that r
 
 ## 10. Request for the Mittr team (sign-in from the editor)
 
+At activation the editor supplies the installed manifest `name/version` to `MittrSession`.
+Its `apiFetch` binds exchange, refresh, catalog and the Mittr gateway to the request's
+environment and sets `X-Mittr-Client` once per attempt. Direct API redirects fail
+even within an origin. Browser navigation and configurable provider transports bypass
+this wrapper. See [the wire contract](sign-in-api.md#mittr-coder-client-header).
+
 `/auth/desktop/start` refuses a `redirect_uri` that is not on the allowlist (`400 desktop_redirect_not_allowed`), and the match is exact. The extension builds the address as `<editor scheme>://techflowasia.mittr-coder/auth/callback`, where the scheme is the editor's own (`vscode.env.uriScheme`), so there must be one entry per editor people use:
 
 | Editor | Entry to add |

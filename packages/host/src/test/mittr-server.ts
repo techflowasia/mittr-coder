@@ -4,6 +4,7 @@ import type { MittrEnvironment } from '../mittr-environment';
 import { FakeBrowser, FakeClock, FakeCrypto, FakeLock, FakeSecrets } from './fakes';
 
 export interface RecordedCall {
+	client: string | null;
 	url: string;
 	path: string;
 	method: string;
@@ -36,6 +37,7 @@ export class FakeMittrServer {
 		const url = new URL(input);
 		const headers = (init?.headers ?? {}) as Record<string, string>;
 		const call: RecordedCall = {
+			client: new Headers(init?.headers).get('X-Mittr-Client'),
 			url: input,
 			path: url.pathname,
 			method: init?.method ?? 'GET',
@@ -83,6 +85,7 @@ export function makeSession(overrides: Partial<MittrSessionDeps> = {}) {
 	const server = new FakeMittrServer();
 	const state = { environment: 'dev' as MittrEnvironment, changes: 0 };
 	const session = new MittrSession({
+		client: 'mittr-coder/1.2.3',
 		secrets,
 		fetch: server.fetch,
 		clock,
