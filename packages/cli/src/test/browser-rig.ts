@@ -1,4 +1,5 @@
-import { chromium, type Browser, type BrowserContext, type LaunchOptions, type Page } from 'playwright-core';
+import { existsSync } from 'fs';
+import { chromium, type Browser, type BrowserContext, type Page } from 'playwright-core';
 
 export type BrowserPolicy = 'run' | 'skip' | 'refuse';
 
@@ -10,15 +11,38 @@ export function browserPolicy(env: NodeJS.ProcessEnv): BrowserPolicy {
 	return env.CI ? 'refuse' : 'skip';
 }
 
-export const NO_CHROME = 'Chrome was not found. Install Google Chrome, or set MITTR_SKIP_BROWSER=1 to skip the browser tests (not allowed in CI).';
+const install = 'pnpm --filter @mittr/cli exec playwright-core install --no-shell chromium';
+const platform = `${process.platform}/${process.arch}, Node ${process.version}`;
 
-/** Starts the installed Chrome, headless, with a fresh profile; a missing Chrome is explained, not hidden. */
-export async function launchBrowser(options: LaunchOptions = {}): Promise<Browser> {
-	try {
-		return await chromium.launch({ channel: 'chrome', headless: true, ...options });
-	} catch (error) {
-		throw new Error(`${NO_CHROME}\n(${error instanceof Error ? error.message.split('\n')[0] : String(error)})`);
+/** Never substitute a system browser or expose raw launch logs in CI. */
+export async function launchBrowser(engine: Pick<typeof chromium, 'launch' | 'executablePath'> = chromium): Promise<Browser> {
+	if (!existsSync(engine.executablePath())) {
+		throw new Error(`Managed Chromium missing (${platform}). Run ${install}. For local tests only, MITTR_SKIP_BROWSER=1 skips browser checks.`);
 	}
+	try {
+		return await engine.launch({ channel: 'chromium', headless: true });
+	} catch {
+		throw new Error(`Managed Chromium launch failed (${platform}). Check system libraries and permissions, run ${install} and inspect DEBUG=pw:browser locally.`);
+	}
+}
+
+/** Report a late disconnect in a separate Mocha hook, preserving any test failure. */
+export function monitorBrowser(browser: Pick<Browser, 'version' | 'isConnected' | 'close'> & {
+	once(event: 'disconnected', listener: () => void): void;
+}): () => Promise<void> {
+	const version = browser.version();
+	let closing = false;
+	let disconnected = false;
+	browser.once('disconnected', () => {
+		disconnected = !closing;
+	});
+	return async () => {
+		if (disconnected || !browser.isConnected()) {
+			throw new Error(`Chromium ${version} disconnected before teardown (${platform}). Inspect DEBUG=pw:browser locally.`);
+		}
+		closing = true;
+		await browser.close();
+	};
 }
 
 export interface WatchedPage {
