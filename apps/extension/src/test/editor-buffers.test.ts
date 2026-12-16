@@ -6,12 +6,45 @@ import * as vscode from 'vscode';
 import { EditorBuffers } from '../vscode-adapters';
 
 /**
- * Runs one undo in the editor showing `document`. `undo` acts on whatever widget has focus, and VS Code's own
- * chat view may take the focus while the test runs (it then undoes in the chat input and leaves the document
- * alone). So focus is re-established, and a run that left the text unchanged is repeated. A run that changed the
- * text is never repeated, so a second undo step would still be caught by the caller's assertion.
+ * Gives the test window operating-system focus and waits until VS Code reports it. `focusWindow` returns before
+ * the operating system has moved the focus (measured 40-190 ms later on macOS), and until then the editor ignores
+ * `undo`. Resolves false if the focus never arrives, for example on a locked screen or a sleeping display.
+ */
+async function focusTestWindow(): Promise<boolean> {
+	if (vscode.window.state.focused) {
+		return true;
+	}
+	const focused = new Promise<boolean>((resolve) => {
+		const timer = setTimeout(() => {
+			subscription.dispose();
+			resolve(false);
+		}, 5_000);
+		const subscription = vscode.window.onDidChangeWindowState((state) => {
+			if (state.focused) {
+				clearTimeout(timer);
+				subscription.dispose();
+				resolve(true);
+			}
+		});
+	});
+	await vscode.commands.executeCommand('workbench.action.focusWindow');
+	return vscode.window.state.focused || focused;
+}
+
+/**
+ * Runs one undo in the editor showing `document`. `undo` acts on whatever widget has focus, and only while the
+ * window itself has operating-system focus, which a test window started in the background does not have at
+ * first. So the window is focused and the focus awaited before anything else; without it the test fails with
+ * that reason rather than a misleading text mismatch. VS Code's own chat view may also take the focus (it then
+ * undoes in the chat input and leaves the document alone), so the editor is focused on each attempt and a run
+ * that left the text unchanged is repeated. A run that changed the text is never repeated, so a second undo step
+ * would still be caught by the caller's assertion.
  */
 async function undoInEditor(document: vscode.TextDocument): Promise<void> {
+	assert.ok(
+		await focusTestWindow(),
+		'The VS Code test window never got operating-system focus (is the screen locked or the display asleep?), so `undo` cannot reach the editor.',
+	);
 	for (let attempt = 0; attempt < 10; attempt++) {
 		await vscode.window.showTextDocument(document, { preserveFocus: false });
 		await vscode.commands.executeCommand('workbench.action.focusActiveEditorGroup');
