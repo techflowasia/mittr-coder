@@ -1,6 +1,37 @@
 # Open VSX preparation and compatibility evidence
 
+## v0.13.0 tag, GitHub Release, Open VSX and Marketplace publication — 2026-12-17 (maintainer-authorized)
+
+The maintainer authorized each step separately: the tag and GitHub Release, then the Open VSX upload (token through the private card), then said they would upload to the Marketplace themselves. Every published file is the VSIX accepted in the section below. All times UTC.
+
+**Preflight.** `git ls-remote --tags origin 'v0.13.0*'` returned nothing and `gh release view v0.13.0` returned "release not found". Merge commit `080445f64f88d3b38e2d020990895c9861cd7c40` is contained in `origin/develop`. Both staged files still matched `SHA256SUMS`; the VSIX's embedded `package.json` reads `techflowasia mittr-coder 0.13.0` and the CLI tarball's `mittr 0.13.0`.
+
+**Tag.** Annotated tag `v0.13.0` (tag object `968a5a7e39ed44a9b266fa2f759febc967003dc1`, message "Mittr Coder v0.13.0", 14:25:33) on `080445f`. `git cat-file -t v0.13.0` printed `tag` and `v0.13.0^{commit}` equalled the merge commit before pushing; only that tag was pushed, and the remote peels it to `080445f`.
+
+**GitHub Release.** `gh release create v0.13.0 <staged VSIX> <staged tarball> --verify-tag --title "Mittr Coder v0.13.0" --notes-file <notes>`, published 14:25:44, not a draft or pre-release, marked Latest: <https://github.com/techflowasia/mittr-coder/releases/tag/v0.13.0>. The notes are the CHANGELOG `0.13.0` section verbatim, followed by an "Acceptance of this exact VSIX" section summarising the Stable and Insiders results, the Insiders workspace-trust behaviour, the unconfirmed backend header check and what was not tested, linking to this file at `e550157`. The published body equals the notes file apart from a trailing newline. Both assets were downloaded again into a separate directory:
+
+| Asset | Bytes | SHA-256 (GitHub digest and download) |
+|---|---:|---|
+| `mittr-coder-0.13.0.vsix` | 234212 | `0ae2c7328089e4bd28bf3ef12db65bb346e5efcab3659ae27853c29a5bcaa3bf` |
+| `mittr-0.13.0.tgz` | 258655 | `9a1edba5b564aeea2b3b0279a5e566e41de2be08684e4351089ec9d29a90747b` |
+
+**Open VSX preflight and upload.** `GET /api/techflowasia/mittr-coder/0.13.0` returned `Extension not found: techflowasia.mittr-coder 0.13.0` (an explicit not-found); the namespace had 0.12.0 and earlier. The maintainer entered the token on a private card; it was injected into one command's environment only, was not remembered, and the assistant never saw it. Command: `pnpm --filter mittr-coder exec ovsx publish <staged VSIX> --registryUrl https://open-vsx.org` with `ovsx` 1.4.0 (no rebuild), exit 0, output "Published techflowasia.mittr-coder v0.13.0".
+
+**Open VSX verification.** The exact-version endpoint returned the version on the 13th poll, 10 seconds apart (about two minutes of indexing delay). Metadata: namespace `techflowasia`, name `mittr-coder`, version `0.13.0`, timestamp 2026-12-17T14:28:22Z, `preRelease: false`, `deprecated: false`, `downloadable: true`, `verified: true`, target platform `universal`, engine `^1.107.0`, license MIT. The VSIX downloaded from the metadata-provided URL (`…/0.13.0/file/techflowasia.mittr-coder-0.13.0.vsix`) is 234212 bytes with SHA-256 `0ae2c732…aa3bf`, equal to the registry's own `.sha256` file and `cmp`-identical to the Release asset; embedded version `0.13.0`. `/latest` returned 0.13.0, and the version list reads 0.13.0, 0.12.0, 0.11.7.
+
+**Marketplace upload (by the maintainer).** The assistant copied the staged VSIX unchanged to the maintainer's Downloads folder (hash checked after copying) and uploaded nothing; no `VSCE_PAT` was entered in this session. The assistant did not see the upload or the account used; what follows is what the public gallery shows. When the assistant first checked, at 14:43:46, the version was already listed.
+
+**Marketplace verification (public gallery).** The extension query lists 0.13.0 with `lastUpdated` 2026-12-17T14:40:32Z (flag `validated`), then 0.12.0 and 0.11.7. Publisher `techflowasia` (flag `verified`), extension flags `validated, public`, engine `^1.107.0`, pricing Free. The VSIX at the version's `Microsoft.VisualStudio.Services.VSIXPackage` asset URL from the query is 234212 bytes with SHA-256 `0ae2c732…aa3bf`, `cmp`-identical to the Release asset. The `…/vspackage` URL for 0.13.0 serves it gzip-wrapped (233831 bytes on the wire) with the same SHA-256 after `gunzip`; the same URL for 0.99.0 returned 404.
+
+**Clean-profile installs from the registries (command line).** Each used a new `--user-data-dir` and `--extensions-dir` and no local file. This is `--install-extension`; the editors were not launched, so activation, sign-in and chat were not checked for these installs.
+- *VS Code 1.151.0 from the Marketplace:* `code --install-extension techflowasia.mittr-coder` (no version given) installed v0.13.0; `--list-extensions --show-versions` read `techflowasia.mittr-coder@0.13.0`; `extensions.json` source `gallery`. `dist/extension.js`, `dist/webview/index.js`, `dist/webview/index.css`, `media/icon.png` and `media/mittr.svg` are `cmp`-identical to the Marketplace VSIX; `package.json` differs only by the `__metadata` block the editor adds.
+- *Antigravity IDE 2.10.0 (API 1.107.0, commit `e712547946e22d9e25f4b8d2c262da5f6862ac8b`) from Open VSX:* its `product.json` gallery is `https://open-vsx.org/vscode/gallery` and was not changed. `antigravity-ide --install-extension techflowasia.mittr-coder` (no version given) installed v0.13.0 from the gallery. `dist/extension.js`, `dist/webview/index.js` and `dist/webview/index.css` are `cmp`-identical to the Open VSX VSIX; `package.json` differs only by `__metadata`.
+
+**Not done.** No Extensions-view install, sign-in, chat or approval check on a registry-installed copy in any editor (the Stable and Insiders acceptance below used the same file from the local VSIX). No Windows or Linux. No remote CI. The Marketplace upload itself was not observed. Backend confirmation of `X-Mittr-Client` is still pending (#198).
+
 ## v0.13.0 merged-source packaging and exact-artifact acceptance — 2026-12-17 (candidate; no tag, release or publication)
+
+The tag, GitHub Release and registry uploads came later the same day; see the section above.
 
 v0.13.0 is a minor release: optional Suggested next prompts (#180, keyboard selection verified in #183), the `X-Mittr-Client` header on direct Mittr requests with redirects refused (#195), and the 16×16 gear on the setup banner's **Open settings** button (#178). This section records the candidate packages built from the merged release PR and their acceptance in VS Code Stable and Insiders. Nothing was tagged, uploaded or published.
 
