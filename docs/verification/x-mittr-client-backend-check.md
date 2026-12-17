@@ -2,9 +2,9 @@
 
 Purpose: confirm on the Mittr backend that the editor's `X-Mittr-Client` header arrives, without storing tokens, codes, prompts or personal data.
 
-Change: `add-mittr-client-header` (spec #194, implementation #195, archive #196). Source: `develop` at `50b79d7` or later. Release v0.12.0 does **not** contain this change, so it sends no header.
+Change: `add-mittr-client-header` (spec #194, implementation #195, archive #196). First released in **v0.13.0** (2026-12-17); use the published v0.13.0 VSIX, or `develop` at `080445f` or later. Release v0.12.0 and earlier do **not** contain this change, so they send no header.
 
-Status: **pending** — no backend result recorded yet.
+Status: **pending** — no backend result recorded yet. Client-side only: sign-in with v0.13.0 succeeded on `prod` in VS Code 1.151.0 and Insiders 1.152.0-insider on 2026-12-17 (see `publish-extension-open-vsx.md`); that does not show the header in backend logs.
 
 ## Roles
 
@@ -25,7 +25,7 @@ Log or record only these fields for the check:
 | Method | `POST` |
 | Path, **without query string** | `/v1/chat/completions` |
 | Status | `200` |
-| `X-Mittr-Client` value | `mittr-coder/0.12.0` |
+| `X-Mittr-Client` value | `mittr-coder/0.13.0` |
 | `x-request-id` (response) | `req_…` |
 
 Never log, copy, screenshot or paste into a ticket:
@@ -89,7 +89,7 @@ Record who enabled the temporary logging and when it must be removed.
 ## 2. Editor test
 
 1. Check out `develop` (record the commit) and build: `pnpm install && pnpm run compile`.
-2. Run the extension in an Extension Development Host (F5), or package and install a VSIX: `pnpm --filter mittr-coder exec vsce package --no-dependencies`. The version shown is still `0.12.0`; the header value is the installed manifest `name/version`.
+2. Run the extension in an Extension Development Host (F5), or package and install a VSIX: `pnpm --filter mittr-coder exec vsce package --no-dependencies`. The version shown is `0.13.0`; the header value is the installed manifest `name/version`. Installing the published v0.13.0 from Open VSX or the Marketplace sends the same value.
 3. In **user** settings set `mittrCoder.mittr.environment` to `dev` and `mittrCoder.provider` to `mittr`.
 4. Note the UTC start time. Run **Mittr Code: Sign Out** if already signed in, then **Mittr Code: Sign In** and finish the browser sign-in with the test account.
 5. Open the chat, choose a model from the catalog and send a harmless message such as `Reply with OK`.
@@ -116,22 +116,23 @@ jq -c --argjson from START_EPOCH --argjson to END_EPOCH \
      status, client: (.request.headers["X-Mittr-Client"] // null)}' access.log
 ```
 
-Caddy records each header as an array: a correct request shows `["mittr-coder/0.12.0"]`. Two elements, or one element containing a comma, means a duplicate.
+Caddy records each header as an array: a correct request shows `["mittr-coder/0.13.0"]`. Two elements, or one element containing a comma, means a duplicate.
 
 ## 4. Expected result
 
 | Request | Expected `X-Mittr-Client` |
 |---|---|
-| `POST /auth/desktop/exchange` | `mittr-coder/0.12.0`, exactly one value |
-| `GET /desktop/catalog` | `mittr-coder/0.12.0` |
-| `POST /v1/chat/completions` (chat, retries, condensing, sub-agent) | `mittr-coder/0.12.0` |
-| `POST /auth/desktop/refresh` (if seen) | `mittr-coder/0.12.0` |
+| `POST /auth/desktop/exchange` | `mittr-coder/0.13.0`, exactly one value |
+| `GET /desktop/catalog` | `mittr-coder/0.13.0` |
+| `POST /v1/chat/completions` (chat, retries, condensing, sub-agent) | `mittr-coder/0.13.0` |
+| `POST /auth/desktop/refresh` (if seen) | `mittr-coder/0.13.0` |
 | `GET /auth/desktop/start`, callback (browser) | absent — browser navigation is out of scope |
 
 Also expect:
 
 - No `3xx` responses on the direct API routes. The editor rejects API redirects, so a redirect shows up as a failed request.
-- A single value, not `mittr-coder/0.12.0, mittr-coder/0.12.0`.
+- A single value, not `mittr-coder/0.13.0, mittr-coder/0.13.0`.
+- A later version sends its own version (for example `mittr-coder/0.13.1`); record the value actually seen.
 - Requests from v0.12.0 or other clients have no header and still succeed.
 
 Pass: exchange, catalog and at least one chat completion in the window carry the expected value, and the browser routes do not.
