@@ -65,6 +65,8 @@ export interface DiagnosticItem {
 	path: string;
 	line: number;
 	column: number;
+	/** 1-based last line of the problem's range, when the host knows it. Missing means the range ends on `line`. */
+	endLine?: number;
 	severity: 'error' | 'warning' | 'info' | 'hint';
 	message: string;
 	source?: string;

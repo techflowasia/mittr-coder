@@ -1,4 +1,4 @@
-import { ChatSession, ProviderError, createAskUserTool, normalizeMaxSteps, createDelegateTool, defaultIdGenerator, isSecretFileName, type ApprovalPort, type EventSink, type FileSystemPort, type IdGenerator, type LLMChunk, type LLMProvider, type Tool, type ToolRegistry } from '@mittr/core';
+import { ChatSession, ProviderError, createAskUserTool, normalizeMaxSteps, createDelegateTool, defaultIdGenerator, isSecretFileName, type ApprovalPort, type DiagnosticItem, type EventSink, type FileSystemPort, type IdGenerator, type LLMChunk, type LLMProvider, type Tool, type ToolRegistry } from '@mittr/core';
 import type { MittrCatalog } from './mittr-catalog';
 import { CUT_OFF_NOTICE, EDITOR_ONLY_NOTICE, NO_MODELS_NOTICE, describeGatewayFailure } from './mittr-messages';
 import type { MittrSession, SignInOutcome } from './mittr-session';
@@ -8,6 +8,7 @@ import { MAX_MENTIONS, attachMentions, checkMention, rankPaths } from './mention
 import { attachSkill, composeSkill, listSkills } from './skills';
 import { createLoadSkillTool } from './skills-tool';
 import { suggest, suggestionRequest } from './suggest';
+import { QUICK_ACTIONS, pinContext, type PinnedContext, type QuickActionId } from './quick-actions';
 import { AUTO_APPROVE_MESSAGE_LIMIT, AUTO_APPROVE_OFF, AutoApprovePolicy, AutoApprovingPort, type AutoApproveSettings } from './auto-approve';
 import {
 	applyToolEvent,
@@ -17,6 +18,7 @@ import {
 	parseWebviewMessage,
 	usesApiKey,
 	type AgentEvent,
+	type ContextChip,
 	type HistoryMessage,
 	type PanelState,
 	type ProviderId,
@@ -44,7 +46,7 @@ import { KeyStore, redactKey } from './keys';
 import { PendingInteractions } from './pending';
 import { captureRecovery, reviewRecovery, type ApprovalRecoveryDeps, type RecoveryEntry } from './approval-recovery';
 import type { ApprovalRequest, SettingKey, SettingValue, SettingsValues, SettingsView, ToolCall } from '@mittr/protocol';
-import type { ConfirmPort, EditorPort, FileListPort, LogPort, PanelPort, SetupActionsPort, SettingsPort, SettingsStorePort } from './ports';
+import type { ConfirmPort, EditorPort, EditorSnapshot, FileListPort, LogPort, PanelPort, SetupActionsPort, SettingsPort, SettingsStorePort } from './ports';
 import { resolveProvider, type ProviderFactoryDeps, type ResolvedProvider } from './provider-factory';
 
 export interface ControllerDeps {
@@ -180,6 +182,11 @@ export class ChatController {
 	private undoNote: string | undefined;
 	/** Why the last mention was refused, shown with the context notice. */
 	private mentionNotice: string | undefined;
+	/** What an editor quick action captured, sent with the next message instead of the live file and selection. */
+	private pinned: PinnedContext | undefined;
+	/** The quick action waiting for the page to confirm that it filled the message box. Only one at a time. */
+	private pendingFill: { id: number; action: QuickActionId; pinned: PinnedContext; settle: (outcome: QuickActionOutcome) => void } | undefined;
+	private fillSeq = 0;
 	/** A message is being started (the provider and mentions are being resolved): a second send is ignored. It ends when `running` begins. */
 	private starting = false;
 	/** Counts calls to `send`, so a late call cannot clear the guard of a newer one. */
@@ -278,6 +285,11 @@ export class ChatController {
 					}
 				}
 				await this.pushSnapshot();
+				// A quick action that ran before this page loaded (or before it was reloaded) is offered to it now. Only the
+				// newest one is kept, and the page applies an id at most once.
+				if (this.pendingFill && !this.disposed) {
+					this.deps.panel.post({ type: 'fill_draft', id: this.pendingFill.id, text: this.pendingFillText(this.pendingFill) });
+				}
 				return;
 			case 'send':
 				await this.send(message.text);
@@ -391,6 +403,15 @@ export class ChatController {
 			case 'undo_changes':
 				await this.undoChanges(message.id);
 				return;
+			case 'draft_fill_result':
+				await this.onDraftFillResult(message.id, message.applied);
+				return;
+			case 'pinned_remove':
+				if (this.pinned) {
+					this.pinned = message.kind === 'selection' ? undefined : { selection: this.pinned.selection };
+					await this.pushState();
+				}
+				return;
 			case 'auto_approve':
 				// Pausing only ever makes the tab ask more; resuming returns to what the user's settings say.
 				this.policy.paused = message.paused;
@@ -418,6 +439,8 @@ export class ChatController {
 	}
 
 	dispose(): void {
+		this.pendingFill?.settle({ ok: false, reason: 'The chat is closed.' });
+		this.pendingFill = undefined;
 		this.clearSuggestions();
 		this.disposed = true;
 		void this.deps.mcp?.dispose();
@@ -560,7 +583,12 @@ export class ChatController {
 		this.settingsOpen = false;
 		this.historyError = undefined;
 
-		const context = buildAttachments(offerContext(this.deps.editor.current()), this.toggles);
+		// A quick action's captured selection (and problems) replaces the live file and selection, and is used once.
+		const pinned = this.pinned;
+		this.pinned = undefined;
+		const context = pinned
+			? [pinned.selection, ...(pinned.problems ? [pinned.problems] : [])].map(({ count: _count, ...a }: Attachment & { count?: number }) => a)
+			: buildAttachments(offerContext(this.deps.editor.current()), this.toggles);
 		// The files the user chose are read here, on the host, through the same file system as the tools; each one is
 		// checked again, and one that cannot be attached is reported, not sent.
 		const mentioned = this.deps.mentions && this.mentions.length > 0 ? await attachMentions(this.mentions, this.deps.mentions.fs, context) : { attachments: [], notices: [] as string[] };
@@ -1059,6 +1087,7 @@ export class ChatController {
 		this.historyError = undefined;
 		this.mentions = [];
 		this.mentionNotice = undefined;
+		this.pinned = undefined;
 		this.skill = undefined;
 		this.skillNotice = undefined;
 		this.mode = 'code';
@@ -1443,6 +1472,7 @@ export class ChatController {
 		);
 		this.conversationId = conversation.id;
 		this.createdAt = conversation.createdAt;
+		this.pinned = undefined;
 		this.title = conversation.title;
 		this.mode = conversation.mode ?? 'code';
 		this.clearCheckpoints();
@@ -1515,6 +1545,79 @@ export class ChatController {
 		await this.pushState();
 	}
 
+	/**
+	 * An editor quick action: checks the captured editor state, asks the page to fill the empty message box with the
+	 * action's prompt, and pins the captured selection only when the page confirms it did. It never sends, answers a
+	 * request, or changes the mode, the model or a setting. Resolves with what happened, so the editor can say why not.
+	 */
+	async quickAction(request: QuickActionRequest): Promise<QuickActionOutcome> {
+		const started = await this.startQuickAction(request);
+		return started.ok ? started.outcome : started;
+	}
+
+	/**
+	 * The first half of `quickAction`: checks, and when it can go ahead asks the page to fill the box. Resolves at once
+	 * with a refusal, or with `outcome`, which settles when the page answers. The editor opens the chat only when it
+	 * goes ahead, so a refused action changes nothing on screen.
+	 */
+	async startQuickAction(request: QuickActionRequest): Promise<{ ok: true; outcome: Promise<QuickActionOutcome> } | { ok: false; reason: string }> {
+		await this.initialization;
+		if (this.disposed) {
+			return { ok: false, reason: 'The chat is closed.' };
+		}
+		const selection = request.snapshot?.selection;
+		const offer = offerContext(request.snapshot);
+		if (!request.snapshot || !selection || selection.text === '') {
+			return { ok: false, reason: 'Select some code first.' };
+		}
+		if (offer.path === undefined) {
+			return { ok: false, reason: offer.notice ?? 'This document cannot be attached.' };
+		}
+		// A waiting request is checked first: a reply is also running then, but answering is what the person has to do.
+		if (this.interactions.current()) {
+			return { ok: false, reason: 'Answer the waiting request in the chat first.' };
+		}
+		if (this.running || this.starting) {
+			return { ok: false, reason: 'Wait for the reply to finish, or stop it, before using a Mittr Code action.' };
+		}
+		const action = QUICK_ACTIONS[request.action];
+		const pinned = pinContext(
+			{ path: offer.path, text: selection.text, startLine: selection.startLine, endLine: selection.endLine },
+			action.problems ? (request.problems ?? []) : undefined
+		);
+		// A newer action replaces one the page has not answered yet.
+		this.pendingFill?.settle({ ok: false, reason: 'A newer Mittr Code action replaced this one.' });
+		const id = ++this.fillSeq;
+		const outcome = new Promise<QuickActionOutcome>((resolve) => {
+			this.pendingFill = { id, action: request.action, pinned, settle: resolve };
+		});
+		this.deps.panel.post({ type: 'fill_draft', id, text: action.prompt });
+		return { ok: true, outcome };
+	}
+
+	private pendingFillText(fill: NonNullable<ChatController['pendingFill']>): string {
+		return QUICK_ACTIONS[fill.action].prompt;
+	}
+
+	private async onDraftFillResult(id: number, applied: boolean): Promise<void> {
+		const fill = this.pendingFill;
+		if (!fill || fill.id !== id) {
+			return;
+		}
+		this.pendingFill = undefined;
+		// The page filled the box, but a reply or a request may have started meanwhile: then nothing is pinned.
+		if (!applied || this.running || this.starting || this.interactions.current()) {
+			fill.settle({ ok: false, reason: applied ? 'The chat became busy, so nothing was attached.' : 'The message box is not empty, or the chat is waiting for an answer.' });
+			return;
+		}
+		this.pinned = fill.pinned;
+		this.clearSuggestions();
+		this.historyOpen = false;
+		this.settingsOpen = false;
+		await this.pushState();
+		fill.settle({ ok: true });
+	}
+
 	private async buildState(): Promise<PanelState> {
 		// Await first, then copy everything synchronously, so no delta can land between the copy and the post.
 		const entries = this.historyOpen && this.savingOn() && this.deps.history ? await this.deps.history.store.list().catch(() => []) : [];
@@ -1538,8 +1641,8 @@ export class ChatController {
 			providers,
 			...(this.deps.mittr ? { mittrModels: this.deps.mittr.catalog.models().map(({ alias, label }) => ({ alias, label })) } : {}),
 			setupIssue: this.setupIssue,
-			chips: buildChips(offer, this.toggles),
-			contextNotice: [offer.notice, this.mentionNotice, this.skillNotice].filter((n): n is string => !!n).join(' ') || undefined,
+			chips: this.pinned ? pinnedChips(this.pinned) : buildChips(offer, this.toggles),
+			contextNotice: [this.pinned ? undefined : offer.notice, this.mentionNotice, this.skillNotice].filter((n): n is string => !!n).join(' ') || undefined,
 			mentions: [...this.mentions],
 			...(this.skill !== undefined ? { skill: { name: this.skill } } : {}),
 			mode: this.mode,
@@ -1564,4 +1667,24 @@ export class ChatController {
 			this.deps.panel.post({ type: 'snapshot', state });
 		}
 	}
+}
+
+export type QuickActionOutcome = { ok: true } | { ok: false; reason: string };
+
+export interface QuickActionRequest {
+	action: QuickActionId;
+	/** The editor the command ran in, as it was then. */
+	snapshot: EditorSnapshot | undefined;
+	/** What the editor reports for that file; only Fix uses it. */
+	problems?: readonly DiagnosticItem[];
+}
+
+function pinnedChips(pinned: PinnedContext): ContextChip[] {
+	const { selection, problems } = pinned;
+	return [
+		{ kind: 'pinned_selection', path: selection.path, startLine: selection.startLine, endLine: selection.endLine, truncated: selection.truncated, enabled: true },
+		...(problems
+			? [{ kind: 'problems' as const, path: problems.path, startLine: problems.startLine, endLine: problems.endLine, count: problems.count, truncated: problems.truncated, enabled: true }]
+			: []),
+	];
 }

@@ -12,6 +12,7 @@ export * from './mittr-catalog';
 export { EDITOR_ONLY_NOTICE } from './mittr-messages';
 export * from './context';
 export * from './mentions';
+export * from './quick-actions';
 export * from './skills';
 export * from './file-lister';
 export * from './modes';

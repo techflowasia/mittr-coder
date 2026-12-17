@@ -84,6 +84,10 @@ const valid: WebviewToHost[] = [
 	{ type: 'skill_add', name: 'a' },
 	{ type: 'skill_remove' },
 	{ type: 'undo_changes', id: 'cp-1' },
+	{ type: 'draft_fill_result', id: 0, applied: true },
+	{ type: 'draft_fill_result', id: 7, applied: false },
+	{ type: 'pinned_remove', kind: 'selection' },
+	{ type: 'pinned_remove', kind: 'problems' },
 ];
 
 for (const message of valid) {
@@ -185,6 +189,16 @@ const invalid: Array<[string, unknown]> = [
 	['undo_changes without an id', { type: 'undo_changes' }],
 	['undo_changes with an empty id', { type: 'undo_changes', id: '' }],
 	['undo_changes with a number id', { type: 'undo_changes', id: 3 }],
+	['draft_fill_result without an id', { type: 'draft_fill_result', applied: true }],
+	['draft_fill_result with a string id', { type: 'draft_fill_result', id: '1', applied: true }],
+	['draft_fill_result with a negative id', { type: 'draft_fill_result', id: -1, applied: true }],
+	['draft_fill_result with a fractional id', { type: 'draft_fill_result', id: 1.5, applied: true }],
+	['draft_fill_result with an infinite id', { type: 'draft_fill_result', id: Infinity, applied: true }],
+	['draft_fill_result without applied', { type: 'draft_fill_result', id: 1 }],
+	['draft_fill_result with a string applied', { type: 'draft_fill_result', id: 1, applied: 'true' }],
+	['pinned_remove without a kind', { type: 'pinned_remove' }],
+	['pinned_remove with an unknown kind', { type: 'pinned_remove', kind: 'file' }],
+	['pinned_remove with a pinned_selection kind', { type: 'pinned_remove', kind: 'pinned_selection' }],
 ];
 
 for (const [name, raw] of invalid) {
@@ -467,6 +481,14 @@ test('mention messages keep only their known fields', () => {
 	assert.deepStrictEqual(parseWebviewMessage({ type: 'mention_add', path: 'a.ts', content: 'secret' }), { type: 'mention_add', path: 'a.ts' });
 	assert.deepStrictEqual(parseWebviewMessage({ type: 'mention_remove', path: 'a.ts', all: true }), { type: 'mention_remove', path: 'a.ts' });
 	assert.deepStrictEqual(parseWebviewMessage({ type: 'undo_changes', id: 'cp-1', force: true }), { type: 'undo_changes', id: 'cp-1' });
+});
+
+test('quick-action messages keep only their known fields', () => {
+	assert.deepStrictEqual(
+		parseWebviewMessage({ type: 'draft_fill_result', id: 3, applied: true, text: 'injected', send: true }),
+		{ type: 'draft_fill_result', id: 3, applied: true }
+	);
+	assert.deepStrictEqual(parseWebviewMessage({ type: 'pinned_remove', kind: 'problems', path: '.env', all: true }), { type: 'pinned_remove', kind: 'problems' });
 });
 
 test('skill messages keep only their known fields', () => {

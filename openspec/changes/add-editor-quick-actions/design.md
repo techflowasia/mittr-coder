@@ -85,7 +85,7 @@ Non-goals: see the proposal's out-of-scope list.
 - **Why not (b) or (c):** (b) adds traffic and a race on every keystroke. (c) briefly shows a chip that may vanish.
 - **Ids:** they are increasing numbers. The page ignores an id that is not newer than the last one it handled, and the controller ignores a result for any id other than its single outstanding one. A result that never comes (the view is disposed) leaves nothing pinned.
 - **Busy check:** the controller first refuses when a reply is running or starting, or when `PanelState.pending` is set. The page's "box is off" check is a second guard.
-- **Page not loaded:** `ChatViewProvider` keeps the latest unsent fill and posts it after the page's first `ready`/`snapshot`. Only one is kept, so the newest action wins.
+- **Page not loaded:** the controller keeps the latest unanswered fill and posts it again right after the snapshot that answers the page's `ready`. That covers a chat the action itself opened and a page that reloads. Only one is kept, so the newest action wins, and the page applies an id at most once.
 - **Fill result:** a refused fill returns a reason to the extension ("The message box is not empty." or "Answer the waiting request first."), which shows it.
 
 ### D7. How pinned context relates to the live chips

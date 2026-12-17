@@ -11,6 +11,13 @@ describe('styles', () => {
 		expect(css).toContain('var(--vscode-font-family)');
 	});
 
+	it('a pinned chip is outlined in the theme\'s colour and, like every chip, wraps instead of widening the page', () => {
+		const rule = (selector: string) => css.slice(css.indexOf(`${selector} {`), css.indexOf('}', css.indexOf(`${selector} {`)));
+		expect(rule('.chip.pinned')).toContain('var(--vscode-focusBorder)');
+		expect(rule('.chip')).toContain('max-width: 100%');
+		expect(rule('.chip-label')).toContain('overflow-wrap: anywhere');
+	});
+
 	it('load nothing remote', () => {
 		expect(css).not.toMatch(/https?:\/\//);
 		expect(css).not.toMatch(/@import/);

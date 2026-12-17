@@ -2,6 +2,8 @@ import * as vscode from 'vscode';
 import {
 	CLEAR_API_KEY_COMMAND,
 	ChatViewProvider,
+	EXPLAIN_SELECTION_COMMAND,
+	FIX_SELECTION_COMMAND,
 	OPEN_CHAT_COMMAND,
 	SET_API_KEY_COMMAND,
 	VIEW_ID,
@@ -13,7 +15,7 @@ import { keyPrompt, onSecretChanged, secretsAdapter } from './vscode-adapters';
 import { startChat } from './chat-startup';
 
 export const HELLO_WORLD_COMMAND = 'mittr-coder.hello';
-export { CLEAR_API_KEY_COMMAND, OPEN_CHAT_COMMAND, SET_API_KEY_COMMAND, SIGN_IN_COMMAND, SIGN_OUT_COMMAND };
+export { CLEAR_API_KEY_COMMAND, EXPLAIN_SELECTION_COMMAND, FIX_SELECTION_COMMAND, OPEN_CHAT_COMMAND, SET_API_KEY_COMMAND, SIGN_IN_COMMAND, SIGN_OUT_COMMAND };
 
 // Called when the extension is activated (first time a command is executed)
 export interface ExtensionApi {
@@ -56,6 +58,10 @@ export function activate(context: vscode.ExtensionContext): ExtensionApi {
 			vscode.window.showInformationMessage(`Hello ${name} from Mittr Coder!`);
 		}),
 		vscode.commands.registerCommand(OPEN_CHAT_COMMAND, () => chat.focus()),
+		// Editor quick actions: the editor they ran in is captured as it is now. Nothing is sent until the user sends.
+		// A plain command, not a text-editor command, so no (empty) edit is ever applied to the document.
+		vscode.commands.registerCommand(EXPLAIN_SELECTION_COMMAND, (target?: unknown) => chat.quickAction('explain', invokingEditor(target))),
+		vscode.commands.registerCommand(FIX_SELECTION_COMMAND, (target?: unknown) => chat.quickAction('fix', invokingEditor(target))),
 		vscode.commands.registerCommand(SET_API_KEY_COMMAND, async () => {
 			await runSetKeyFlow(keys, keyPrompt);
 			chat.refresh();
@@ -72,6 +78,20 @@ export function activate(context: vscode.ExtensionContext): ExtensionApi {
 		log: (message, error) => console.error(message, error),
 	});
 	return { chatView: chat.state() };
+}
+
+/**
+ * The editor a quick action was run in. The editor's right-click menu passes the document's URI; the Command Palette
+ * passes nothing. The active editor is used when it shows that document (or when nothing was passed), otherwise a
+ * visible editor that does.
+ */
+export function invokingEditor(target: unknown): vscode.TextEditor | undefined {
+	const active = vscode.window.activeTextEditor;
+	if (!(target instanceof vscode.Uri)) {
+		return active;
+	}
+	const same = (e: vscode.TextEditor) => e.document.uri.toString() === target.toString();
+	return active && same(active) ? active : vscode.window.visibleTextEditors.find(same);
 }
 
 // Called when the extension is deactivated

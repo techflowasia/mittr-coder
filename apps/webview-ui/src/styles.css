@@ -896,6 +896,12 @@ button:disabled {
 	text-decoration: line-through;
 }
 
+/* Captured by an editor quick action: outlined so it reads as fixed, not following the editor. */
+.chip.pinned {
+	outline: 1px solid var(--vscode-focusBorder);
+	outline-offset: -1px;
+}
+
 .chip button {
 	background: none;
 	color: inherit;

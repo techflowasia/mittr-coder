@@ -61,8 +61,53 @@
       {
         "command": "mittr-coder.signOut",
         "title": "Mittr Code: Sign Out"
+      },
+      {
+        "command": "mittr-coder.explainSelection",
+        "title": "Explain Selection",
+        "category": "Mittr Code"
+      },
+      {
+        "command": "mittr-coder.fixSelection",
+        "title": "Fix Selection",
+        "category": "Mittr Code"
       }
     ],
+    "submenus": [
+      {
+        "id": "mittr.editorActions",
+        "label": "Mittr Code"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "submenu": "mittr.editorActions",
+          "when": "editorTextFocus && editorHasSelection",
+          "group": "mittr@1"
+        }
+      ],
+      "mittr.editorActions": [
+        {
+          "command": "mittr-coder.explainSelection",
+          "group": "mittr@1"
+        },
+        {
+          "command": "mittr-coder.fixSelection",
+          "group": "mittr@2"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "mittr-coder.explainSelection",
+          "when": "editorTextFocus && editorHasSelection"
+        },
+        {
+          "command": "mittr-coder.fixSelection",
+          "when": "editorTextFocus && editorHasSelection"
+        }
+      ]
+    },
     "viewsContainers": {
       "activitybar": [
         {
