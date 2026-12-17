@@ -1,5 +1,7 @@
 # Releasing Mittr Coder
 
+**Next candidate: v0.13.0** (release PR #201 merged as `080445f`; packaged and accepted on VS Code Stable 1.151.0 and Insiders 1.152.0-insider, 2026-12-17; not tagged, released or published), see [its packaging and acceptance record](verification/publish-extension-open-vsx.md#v0130-merged-source-packaging-and-exact-artifact-acceptance--2026-12-17-candidate-no-tag-release-or-publication).
+
 **Latest release: v0.12.0** (GitHub Release, Open VSX and the Visual Studio Marketplace, 2026-12-11). The v0.12.0 evidence is in [publish-extension-open-vsx.md](verification/publish-extension-open-vsx.md#v0120-tag-and-github-release--2026-12-11-maintainer-authorized) and [its Open VSX and Marketplace section](verification/publish-extension-open-vsx.md#v0120-open-vsx-and-marketplace-publication--2026-12-11-maintainer-authorized). The v0.11.6 evidence is in [publish-extension-open-vsx.md](verification/publish-extension-open-vsx.md); the 0.11.4 and 0.11.5 sections below are historical records of earlier decisions. The procedure sections apply to any future release.
 
 ## Authorization boundary

@@ -1,5 +1,63 @@
 # Open VSX preparation and compatibility evidence
 
+## v0.13.0 merged-source packaging and exact-artifact acceptance — 2026-12-17 (candidate; no tag, release or publication)
+
+v0.13.0 is a minor release: optional Suggested next prompts (#180, keyboard selection verified in #183), the `X-Mittr-Client` header on direct Mittr requests with redirects refused (#195), and the 16×16 gear on the setup banner's **Open settings** button (#178). This section records the candidate packages built from the merged release PR and their acceptance in VS Code Stable and Insiders. Nothing was tagged, uploaded or published.
+
+**Source.** Release PR #201 (`release/v0.13.0` into `develop`, merged by the maintainer at 2026-12-17T11:05:52Z) has merge commit `080445f64f88d3b38e2d020990895c9861cd7c40`, contained in `origin/develop`. Its tree is identical to the reviewed PR head `3a86c03`. Packaged from a clean detached worktree of exactly that commit outside the source checkout: `git status` was empty before and after building, and the worktree was removed afterwards. Platform Darwin arm64, Node v24.21.0, pnpm 12.21.0, `pnpm install --frozen-lockfile`.
+
+**Commands.** `pnpm run compile`, `pnpm run build:libs`, `pnpm run build:ui`, `pnpm --filter @mittr/cli run package`, `pnpm --filter mittr-coder run package`, then `vsce package --no-dependencies` in `apps/extension`. All exited 0.
+
+| Asset | Bytes | SHA-256 |
+|---|---:|---|
+| `mittr-coder-0.13.0.vsix` | 234212 | `0ae2c7328089e4bd28bf3ef12db65bb346e5efcab3659ae27853c29a5bcaa3bf` |
+| `mittr-0.13.0.tgz` (CLI) | 258655 | `9a1edba5b564aeea2b3b0279a5e566e41de2be08684e4351089ec9d29a90747b` |
+
+Both files are staged outside the repository in `v0.13.0-artifacts/` of the assistant's temporary directory, with a `SHA256SUMS` file; they were rehashed after the worktree was removed. A temporary path is not a durable backup; a rebuild is a different candidate unless its hash is identical. A preliminary VSIX built before the merge from the release branch (`5ae49da2…a966e3`) differs from this one only in `changelog.md` (the CHANGELOG wording fix in `3a86c03`) and must not be treated as this file. The CLI tarball is byte-identical to the preliminary one.
+
+**VSIX inspection.** Identity `techflowasia.mittr-coder`, version `0.13.0`, engine `^1.107.0`, license MIT (`LICENSE.txt`, Techflow), main `./dist/extension.js`, icon `media/icon.png`, repository `https://github.com/techflowasia/mittr-coder.git`, activation `onUri` and `onStartupFinished`. 11 files: manifest and content types, `LICENSE.txt`, `changelog.md`, `readme.md`, `package.json`, `media/icon.png`, `media/mittr.svg`, `dist/extension.js` (217327 bytes), `dist/webview/index.js` (402794) and `index.css` (22117). No `node_modules`. `dist/extension.js`, `dist/webview/index.js` and `package.json` contain no `OVSX_PAT`, `VSCE_PAT`, `open-vsx`, `ghp_` or `sk-ant` text; `open-vsx` appears only in `readme.md` and `changelog.md`. `dist/extension.js` contains `X-Mittr-Client` and `redirect:"error"`; the manifest declares `mittrCoder.suggestions.enabled`; the embedded changelog has the dated `0.13.0` section with its acceptance limitations.
+
+**CLI tarball inspection.** `mittr` `0.13.0`, `private: true`, license `UNLICENSED` (unchanged), engines `node >=22`, no dependencies or scripts; contents `README.md`, `package.json`, `bin/mittr.js` and `web/` (`index.html`, `index.js`, `index.css`). No `OVSX_PAT`, `VSCE_PAT`, `ghp_` or `sk-ant` text in `bin/mittr.js` or `web/index.js`.
+
+**CLI runs.** `pnpm --filter @mittr/cli run smoke` passed on Node 22.23.1 and on Node 24.21.0. The unpacked tarball's `bin/mittr.js --version` printed `mittr 0.13.0` on both. Other platforms and runtimes were not run.
+
+**Local checks on the merge commit's worktree.** The worktree had no cached test editor, so the main checkout's VS Code 1.151.0 test install was linked into it (a link, removed afterwards; the worktree status stayed clean), as for v0.12.0. Extension tests therefore ran on VS Code 1.151.0.
+- `pnpm run ci:local` run 1 **exited 1**: the extension suite printed 5 passing tests (Webview HTML, the first Settings page store test), then nothing for about six minutes until the test editor's extension host exited with `Exit code: 1`. No failing test was named. All other stages that ran passed (distribution 6, protocol 177, core 520, host 889 with 22 pending, server 51, CLI 216 with 3 pending). The cause was not found.
+- Three separate `vscode-test` runs in the same worktree then each passed 89/89.
+- `pnpm run ci:local` run 2 **passed** with no stages skipped: host 889 (22 pending), server 51, extension 89, CLI 216 (3 pending), OpenSpec 32/32, packaging and smoke. The two staged files still matched their hashes afterwards.
+- On the release branch head `3a86c03` before merge, `ci:local` passed on its first run (recorded on #201). Remote CI is disabled in this repository and was not run.
+
+### Acceptance of the staged VSIX (VS Code Stable and Insiders) — 2026-12-17
+
+One attempt per editor, macOS arm64, following [v0.11.6-acceptance-checklist.md](v0.11.6-acceptance-checklist.md) sections 2.1–2.5. The editors were run one at a time. The maintainer did the browser sign-in, model choice, the messages and every Reject/Approve click; the assistant never approved anything. **The assistant could not see the screen** (no screen-capture or desktop-control permission), so every result below comes from files and logs read by the assistant, not from what was drawn.
+
+**Method.** Each editor used its own new `--user-data-dir`, `--extensions-dir` and empty workspace under `/tmp/m13-20261217T125312Z/` (a profile first created under the assistant's temporary directory could not start: VS Code refused its IPC socket path as longer than 103 characters; it was emptied and the VSIX reinstalled at the shorter path, so no install from the long path was used). Profile settings turned off editor and extension auto-update and telemetry and the start page; nothing else was changed. The VSIX hash was checked before each install and at each launch. It was installed without `--force`; `--list-extensions --show-versions` read `techflowasia.mittr-coder@0.13.0`, `extensions.json` recorded `source: vsix`, and the 8 content files of each installed copy are byte-identical (`cmp`) to the VSIX. A watcher polled the workspace and the extension's `pending-approvals` files every 50 ms and logged in UTC when each appeared or disappeared.
+
+| Editor | Build | Result |
+|---|---|---|
+| VS Code Insiders | 1.152.0-insider `b0f8bd86f70cc8f5d3be4ccd232147f61a5a20b9` | PASS (2.1–2.5) |
+| VS Code Stable | 1.151.0 `b0a88f1ae0e77a6c2f8c67a67ff4f514ab307a97` | PASS (2.1–2.5) |
+
+**Insiders.** Mittr did not activate in the first two windows: the extension host log showed no activation for Mittr, and none for the built-in `TypeScriptTeam.jsts-chat-features`, which also uses `onStartupFinished` and declares no untrusted-workspace support. The workspace was not in Insiders' trusted list (`~/.vscode-insiders-shared`), whereas Stable's workspace was in Stable's. Insiders 1.152 keeps workspace trust in shared storage outside the profile. Also ruled out from the logs and the editor source: a disabled-extension entry, a Sessions/Agents window, the new `deferredStartupFinishedActivation` setting (default off) and missing dependencies. After the maintainer trusted the workspace, both activated within 0.03 s of each other (21:06:56 UTC+7). This is the editor's normal workspace-trust behaviour, unchanged since v0.12.0 (neither declares `capabilities.untrustedWorkspaces`); it is not a Mittr defect.
+
+| Check (UTC) | Insiders | Stable |
+|---|---|---|
+| Activation | after workspace trust, no Mittr error | 14:13:09, 3 s after the window opened (workspace trusted in an earlier window of the same profile), no Mittr error |
+| Sign-in (Mittr Output) | `starting on prod (redirect_uri vscode-insiders://techflowasia.mittr-coder/auth/callback)` 14:08:31.555; `signed in on prod` 14:08:40.306 | `starting on prod (redirect_uri vscode://techflowasia.mittr-coder/auth/callback)` 14:13:12.370; `signed in on prod` 14:13:21.380 |
+| Catalog and model | a model was chosen and answered | a model was chosen and answered |
+| Reply to `What is 2+2? Reply with the number only. Do not use tools.` | `4` | `4` |
+| Reject: create `acceptance.txt` | pending approval 14:09:28, gone 14:09:30; tool state `declined`; no file | pending approval 14:14:44, gone 14:14:45; tool state `declined`; no file |
+| Approve: same request again | pending approval 14:09:47; file appeared 14:09:48; tool state `done` | pending approval 14:14:50; file appeared 14:14:51; tool state `done` |
+| `acceptance.txt` | `MITTR_V0130_insiders`, 20 bytes, no trailing newline, SHA-256 `f2ee055681f56cd28119aec6b4d97f93c792018c85bcac45bbbab1ac3b31a75e` | `MITTR_V0130_stable`, 18 bytes, no trailing newline, SHA-256 `1cfcbf2eebc02530c68818b60afc84d5a79d97436224e8b39540796a7f90bbc6` |
+
+The approval and reply results were read from the saved conversation file and the watcher log, independently of the chat text. In both editors the Mittr Output channel, the extension host log and the renderer log contained no token, authorization code, `code_verifier`, `access_token`, `refresh_token` or `sk-ant` pattern, and no Mittr error, warning or failure. The session is stored only in the editor's secret storage.
+
+Sign-in with a real Mittr account succeeded in both editors, so the production server accepted the sign-in exchange with the `X-Mittr-Client` header and without following redirects. This is client-side evidence only: the header's arrival in backend logs is still unconfirmed (`x-mittr-client-backend-check.md`, #198).
+
+**Not recorded or not tested.** The name of the chosen model (not in the logs or settings read). Antigravity, Windows and Linux. Suggested next prompts, the **Open settings** gear and Settings-page edits were not exercised in these runs. Commands under the approval gate, auto-approve and multi-turn conversations beyond these steps were not tested. The CLI was not exercised against a real model.
+
+**Not done / still required.** No tag, GitHub Release or registry upload. Each needs separate maintainer permission, and the staged files must still match the hashes above when it happens. The README CLI tarball hash is left to be recorded at release.
+
 ## v0.12.0 Open VSX and Marketplace publication — 2026-12-11 (maintainer-authorized)
 
 The maintainer asked for v0.12.0 on Open VSX and the Visual Studio Marketplace and said the tokens would come through the private card. The assistant uploaded to Open VSX; the Marketplace upload was done by the maintainer. All times UTC.
