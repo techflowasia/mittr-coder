@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Documentation
+
+- The `X-Mittr-Client` check is recorded as client-verified by maintainer decision: the header is sent and production accepts the requests, but its arrival in backend logs was not checked (`docs/verification/x-mittr-client-backend-check.md`).
+
 ## [0.13.0] - 2026-12-17
 
 ### Added

@@ -4,7 +4,7 @@ Purpose: confirm on the Mittr backend that the editor's `X-Mittr-Client` header 
 
 Change: `add-mittr-client-header` (spec #194, implementation #195, archive #196). First released in **v0.13.0** (2026-12-17); use the published v0.13.0 VSIX, or `develop` at `080445f` or later. Release v0.12.0 and earlier do **not** contain this change, so they send no header.
 
-Status: **pending** — no backend result recorded yet. Client-side only: sign-in with v0.13.0 succeeded on `prod` in VS Code 1.151.0 and Insiders 1.152.0-insider on 2026-12-17 (see `publish-extension-open-vsx.md`); that does not show the header in backend logs.
+Status: **client-verified; backend not checked (owner decision, 2026-12-18)**. The maintainer decided to close #198 without a backend log check: Mittr works normally in the released v0.13.0, and the backend does not use this header. The header's arrival in backend logs is **not confirmed**; this is not a pass under the criteria below. See [Owner decision record](#owner-decision-record--2026-12-18). The procedure below stays valid if the team wants backend evidence later.
 
 ## Roles
 
@@ -163,3 +163,21 @@ Fill in and keep only this table:
 | Temporary logging removed | yes, by whom, when |
 | Result | pass / fail |
 | Checked by | |
+
+## Owner decision record — 2026-12-18
+
+No backend result was recorded: the table above is intentionally left blank, and no backend log was read. The assistant had no access to the backend servers or logs. On 2026-12-18 the maintainer chose to record the check as client-verified and close #198.
+
+Evidence on the client side only:
+
+| Item | Evidence |
+|---|---|
+| Header code | `mittrFetch` (`packages/host/src/mittr-fetch.ts`) sets one `X-Mittr-Client` value on requests to `/v1/`, `/desktop/` and `/auth/desktop/` of the configured Mittr origin, refuses other destinations and sends `redirect: 'error'` |
+| Automated tests | `mittr-fetch.test.ts` (one value, caller headers kept, no redirect follow), `mittr-session.test.ts` (exchange and refresh), `mittr-catalog.test.ts` (catalog), `mittr-wiring.test.ts` (chat completions); part of `ci:local`, which passed on the release commit |
+| Released build | `mittr-coder-0.13.0.vsix` (SHA-256 `0ae2c7328089e4bd28bf3ef12db65bb346e5efcab3659ae27853c29a5bcaa3bf`); its `dist/extension.js` contains `X-Mittr-Client` and `redirect:"error"` |
+| Production use | On 2026-12-17, sign-in on `prod`, the model catalog and chat replies succeeded with that VSIX in VS Code 1.151.0 (14:12:30–14:15:30 UTC) and Insiders 1.152.0-insider (14:08:00–14:10:30 UTC); see `publish-extension-open-vsx.md` |
+| Maintainer report | Mittr works normally with v0.13.0 (2026-12-18) |
+
+What this shows: the client sends the header, and the production server accepts these requests without a redirect. What it does not show: that the header reaches the backend application unchanged, that it is single-valued there, or that browser routes lack it. A proxy that dropped or duplicated the header would not change any of the observations above, because the backend does not use it.
+
+If a backend log check is done later, fill in the table in section 6, set Status to its result, and keep this record.
