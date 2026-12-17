@@ -15,7 +15,7 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/).
 
 ### Fixed
 
-- The Settings gear in the top bar is drawn at 16×16 like the other icon buttons, instead of at a different size.
+- The gear on the **Open settings** button (shown when a model name or base URL is missing) is drawn at 16×16 like the other button icons, instead of larger. Every icon in the chat now carries the shared icon style, so icons inside buttons keep a 16×16 size and do not shrink.
 
 ### Acceptance limitations
 
