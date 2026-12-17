@@ -6,9 +6,23 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-17
+
 ### Added
 
 - Optional **Suggested next prompts** in the editor chat. Enable in Settings → Behavior (off by default). Up to three buttons fill an editable draft and never send it. Each eligible completed reply uses an extra request to the same provider and model, with only the latest message and reply. Typing, navigation and model changes discard stale suggestions.
+- Requests the editor sends directly to the Mittr server (sign-in exchange and refresh, the model catalog and chat completions, including retries, conversation condensing and sub-agents) carry an `X-Mittr-Client: mittr-coder/<version>` header taken from the installed extension. It identifies the client only; it is not a credential and carries no account data. Browser sign-in pages and other providers are unchanged. These direct requests no longer follow HTTP redirects.
+
+### Fixed
+
+- The gear on the **Open settings** button (shown when a model name or base URL is missing) is drawn at 16×16 like the other button icons, instead of larger. Every icon in the chat now carries the shared icon style, so icons inside buttons keep a 16×16 size and do not shrink.
+
+### Acceptance limitations
+
+- Acceptance results recorded for 0.12.0 apply only to that exact artifact. 0.13.0 is a different artifact and is not certified by them until its own exact-artifact acceptance record exists; see `docs/verification/publish-extension-open-vsx.md`.
+- That the Mittr backend receives the `X-Mittr-Client` header has not been confirmed in its logs; the check is documented in `docs/verification/x-mittr-client-backend-check.md` and its status is pending.
+- Automated extension tests ran on macOS Apple Silicon. Linux was checked only in Docker (ARM64 native and x86_64 emulated); Windows and native Linux x86_64 were not tested. The CLI web page browser tests still fail occasionally for an unknown cause; a failure now prints a diagnostic report.
+- The earlier accepted limitations (independent confirmation of the production callback policy, expanded security evidence and a formal replacement-build disposition) still apply. No complete Antigravity or exhaustive security certification is claimed.
 
 ## [0.12.0] - 2026-12-11
 
