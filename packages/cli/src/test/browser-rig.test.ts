@@ -1,6 +1,6 @@
 import * as assert from 'assert';
 import { EventEmitter } from 'events';
-import { browserPolicy, launchBrowser, monitorBrowser } from './browser-rig';
+import { browserPolicy, describeFailure, launchBrowser, monitorBrowser, redactTokens, type WatchedPage } from './browser-rig';
 
 suite('The browser tests: running and skipping', () => {
 	test('they run by default, skip only when asked for, and a skip is refused in CI', () => {
@@ -56,5 +56,49 @@ suite('The browser tests: running and skipping', () => {
 
 	test('the disconnect caused by closing the suite browser is expected', async () => {
 		await monitorBrowser(new FakeBrowser())();
+	});
+});
+
+suite('The browser tests: failure reports', () => {
+	test('tokens are removed from a report, in an address fragment, a query or free text', () => {
+		const token = 'A'.repeat(43);
+		const text = redactTokens(`http://127.0.0.1:4100/#token=${token} and /api/x?token=${token}&a=1, "token=${token}"`);
+		assert.ok(!text.includes(token), text);
+		assert.strictEqual(text, 'http://127.0.0.1:4100/#token=[redacted] and /api/x?token=[redacted]&a=1, "token=[redacted]"');
+	});
+
+	test('a report names the test, the machine and each page, and holds no token', async () => {
+		const token = 'B'.repeat(43);
+		const page = {
+			isClosed: () => false,
+			viewportSize: () => ({ width: 320, height: 700 }),
+			url: () => `http://127.0.0.1:4100/#token=${token}`,
+			evaluate: async () => ({ ready: 'complete', visible: 'visible', focus: true, width: 320, scroll: 320 }),
+		};
+		const closed = { isClosed: () => true };
+		const report = await describeFailure({
+			test: '320px: the history list fits',
+			durationMs: 1234,
+			pages: [
+				{ page, api: ['/api/events', `/api/x?token=${token}`], errors: [], outside: [] } as unknown as WatchedPage,
+				{ page: closed, api: [], errors: ['console: boom'], outside: ['http://example.com/'] } as unknown as WatchedPage,
+			],
+			serverStderr: `mittr serve listens on this computer only\nopen http://127.0.0.1:4100/#token=${token}\n`,
+			modelRequests: 2,
+		});
+		assert.ok(!report.includes(token), report);
+		assert.match(report, /^Browser test failed: 320px: the history list fits after 1234 ms\n/);
+		assert.match(report, /machine: .*load .*CPUs.*screen locked: (true|false|unknown)/);
+		assert.match(report, /fake model requests: 2/);
+		assert.match(report, /page 1: url http:\/\/127\.0\.0\.1:4100\/#token=\[redacted\], viewport 320x700, \{"ready":"complete","visible":"visible","focus":true,"width":320,"scroll":320\}/);
+		assert.match(report, /api calls \(2\): \/api\/events \/api\/x\?token=\[redacted\]/);
+		assert.match(report, /page 2: closed\n.*\n  errors: \["console: boom"\]; outside requests: 1/);
+		assert.match(report, /server stderr \(last lines\): .*listens on this computer only.*token=\[redacted\]/);
+	});
+
+	test('a page that cannot be read is reported, not thrown', async () => {
+		const page = { isClosed: () => false, viewportSize: () => null, url: () => 'about:blank', evaluate: async () => { throw new Error('Target crashed\nstack'); } };
+		const report = await describeFailure({ test: 't', pages: [{ page, api: [], errors: [], outside: [] } as unknown as WatchedPage], modelRequests: 0 });
+		assert.match(report, /page 1: url about:blank, viewport default, \{"unavailable":"Target crashed"\}/);
 	});
 });

@@ -1,4 +1,6 @@
+import { execFileSync } from 'child_process';
 import { existsSync } from 'fs';
+import * as os from 'os';
 import { chromium, type Browser, type BrowserContext, type Page } from 'playwright-core';
 
 export type BrowserPolicy = 'run' | 'skip' | 'refuse';
@@ -106,4 +108,62 @@ export async function watchedPage(browser: Browser, origin: string, options: { c
 		close: () => context.close(),
 	};
 	return watched;
+}
+
+/** Replaces server tokens (base64url after `token=`, in an address fragment, a query or free text) so a report never holds one. */
+export function redactTokens(text: string): string {
+	return text.replace(/token=[A-Za-z0-9_-]+/g, 'token=[redacted]');
+}
+
+/** Whether the macOS screen is locked; undefined elsewhere or when it cannot be read. */
+function screenLocked(): boolean | undefined {
+	if (process.platform !== 'darwin') {
+		return undefined;
+	}
+	try {
+		const out = execFileSync('ioreg', ['-n', 'Root', '-d1', '-a'], { encoding: 'utf8', timeout: 2_000 });
+		const match = /<key>CGSSessionScreenIsLocked<\/key>\s*<(true|false)\/>/.exec(out);
+		return match ? match[1] === 'true' : false;
+	} catch {
+		return undefined;
+	}
+}
+
+export interface FailureFacts {
+	test: string;
+	durationMs?: number;
+	pages: WatchedPage[];
+	/** What the server printed on standard error, if a server was started. */
+	serverStderr?: string;
+	/** How many requests the fake model received. */
+	modelRequests: number;
+}
+
+/**
+ * A short, token-free description of the machine and the pages at the moment a browser test failed, so an
+ * intermittent failure can be told apart from a slow or sleeping machine without running it again.
+ */
+export async function describeFailure(facts: FailureFacts): Promise<string> {
+	const lines = [
+		`Browser test failed: ${facts.test}${facts.durationMs === undefined ? '' : ` after ${facts.durationMs} ms`}`,
+		`machine: ${platform}, load ${os.loadavg().map((n) => n.toFixed(1)).join(' ')}, ${os.cpus().length} CPUs, free ${Math.round(os.freemem() / 2 ** 20)} MiB, screen locked: ${screenLocked() ?? 'unknown'}`,
+		`fake model requests: ${facts.modelRequests}`,
+	];
+	for (const [index, watched] of facts.pages.entries()) {
+		let state = 'closed';
+		if (!watched.page.isClosed()) {
+			const viewport = watched.page.viewportSize();
+			const page = (await watched.page
+				.evaluate(`({ ready: document.readyState, visible: document.visibilityState, focus: document.hasFocus(), width: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth })`)
+				.catch((error: Error) => ({ unavailable: error.message.split('\n')[0] }))) as Record<string, unknown>;
+			state = `url ${watched.page.url()}, viewport ${viewport ? `${viewport.width}x${viewport.height}` : 'default'}, ${JSON.stringify(page)}`;
+		}
+		lines.push(`page ${index + 1}: ${state}`);
+		lines.push(`  api calls (${watched.api.length}): ${watched.api.slice(-10).join(' ')}`);
+		lines.push(`  errors: ${JSON.stringify(watched.errors.slice(-5))}; outside requests: ${watched.outside.length}`);
+	}
+	if (facts.serverStderr !== undefined) {
+		lines.push(`server stderr (last lines): ${JSON.stringify(facts.serverStderr.trim().split('\n').slice(-5))}`);
+	}
+	return redactTokens(lines.join('\n'));
 }
