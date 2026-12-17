@@ -4,7 +4,7 @@ import * as net from 'net';
 import * as path from 'path';
 import type { Browser, Page } from 'playwright-core';
 import { WEB_DIR } from '@mittr/server';
-import { browserPolicy, describeFailure, launchBrowser, monitorBrowser, watchedPage, type WatchedPage } from './browser-rig';
+import { browserPolicy, launchBrowser, monitorBrowser, reportIfFailed, watchedPage, type WatchedPage } from './browser-rig';
 import { startCli, startServer, workspace, type LiveCli, type Reply, type SeenRequest, type Workspace } from './e2e-rig';
 
 const policy = browserPolicy(process.env);
@@ -45,10 +45,7 @@ const WAIT = { timeout: 15_000 };
 		ws.writeConfig({});
 	});
 	teardown(async function () {
-		const current = this.currentTest;
-		if (current?.state === 'failed') {
-			console.error(await describeFailure({ test: current.fullTitle(), durationMs: current.duration, pages, serverStderr: cli?.stderr(), modelRequests: provider.seen.length }));
-		}
+		await reportIfFailed(this.currentTest, () => ({ pages, serverStderr: cli?.stderr(), modelRequests: provider.seen.length }));
 		await Promise.all(pages.splice(0).map((p) => p.close().catch(() => undefined)));
 		cli?.child.kill('SIGKILL');
 		cli = undefined;
@@ -340,10 +337,7 @@ const WAIT = { timeout: 15_000 };
 		fs.writeFileSync(path.join(ws.work, '.agents', 'skills', skillName, 'SKILL.md'), `---\nname: ${skillName}\ndescription: ${LONG_WORD} and a description that goes on and on for far more than one line of the window\n---\n\nSteps.\n`);
 	});
 	teardown(async function () {
-		const current = this.currentTest;
-		if (current?.state === 'failed') {
-			console.error(await describeFailure({ test: current.fullTitle(), durationMs: current.duration, pages, serverStderr: cli?.stderr(), modelRequests: provider.seen.length }));
-		}
+		await reportIfFailed(this.currentTest, () => ({ pages, serverStderr: cli?.stderr(), modelRequests: provider.seen.length }));
 		await Promise.all(pages.splice(0).map((p) => p.close().catch(() => undefined)));
 		cli?.child.kill('SIGKILL');
 		cli = undefined;

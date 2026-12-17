@@ -1,6 +1,6 @@
 import * as assert from 'assert';
 import { EventEmitter } from 'events';
-import { browserPolicy, describeFailure, launchBrowser, monitorBrowser, redactTokens, type WatchedPage } from './browser-rig';
+import { browserPolicy, describeFailure, launchBrowser, monitorBrowser, redactTokens, reportIfFailed, type WatchedPage } from './browser-rig';
 
 suite('The browser tests: running and skipping', () => {
 	test('they run by default, skip only when asked for, and a skip is refused in CI', () => {
@@ -100,5 +100,29 @@ suite('The browser tests: failure reports', () => {
 		const page = { isClosed: () => false, viewportSize: () => null, url: () => 'about:blank', evaluate: async () => { throw new Error('Target crashed\nstack'); } };
 		const report = await describeFailure({ test: 't', pages: [{ page, api: [], errors: [], outside: [] } as unknown as WatchedPage], modelRequests: 0 });
 		assert.match(report, /page 1: url about:blank, viewport default, \{"unavailable":"Target crashed"\}/);
+	});
+
+	test('a frozen page does not hold up the report', async function () {
+		this.timeout(6_000);
+		const page = { isClosed: () => false, viewportSize: () => null, url: () => 'about:blank', evaluate: () => new Promise(() => undefined) };
+		const started = Date.now();
+		const report = await describeFailure({ test: 't', pages: [{ page, api: [], errors: [], outside: [] } as unknown as WatchedPage], modelRequests: 0 });
+		assert.ok(Date.now() - started < 4_000, `took ${Date.now() - started} ms`);
+		assert.match(report, /\{"unavailable":"no answer within 2000 ms"\}/);
+	});
+
+	test('only a failed test is reported, and a report that cannot be made is printed instead of thrown', async () => {
+		const printed: string[] = [];
+		const test = (state: string) => ({ state, fullTitle: () => 'suite t', duration: 5 });
+		const print = (text: string) => { printed.push(text); };
+		const unreachable = (why: string) => (): { pages: WatchedPage[]; modelRequests: number } => assert.fail(why);
+		await reportIfFailed(test('passed'), unreachable('not asked for a passing test'), print);
+		await reportIfFailed(undefined, unreachable('not asked without a test'), print);
+		assert.deepStrictEqual(printed, []);
+		const token = 'C'.repeat(43);
+		await reportIfFailed(test('failed'), (): { pages: WatchedPage[]; modelRequests: number } => { throw new Error(`no server at #token=${token}\nstack`); }, print);
+		assert.deepStrictEqual(printed, ['Browser test failed: suite t (the failure report could not be made: no server at #token=[redacted])']);
+		await reportIfFailed(test('failed'), () => ({ pages: [], modelRequests: 3 }), print);
+		assert.match(printed[1], /^Browser test failed: suite t after 5 ms\n[\s\S]*fake model requests: 3$/);
 	});
 });

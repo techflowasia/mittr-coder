@@ -129,6 +129,8 @@ function screenLocked(): boolean | undefined {
 	}
 }
 
+const PAGE_STATE_TIMEOUT_MS = 2_000;
+
 export interface FailureFacts {
 	test: string;
 	durationMs?: number;
@@ -153,9 +155,16 @@ export async function describeFailure(facts: FailureFacts): Promise<string> {
 		let state = 'closed';
 		if (!watched.page.isClosed()) {
 			const viewport = watched.page.viewportSize();
-			const page = (await watched.page
-				.evaluate(`({ ready: document.readyState, visible: document.visibilityState, focus: document.hasFocus(), width: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth })`)
-				.catch((error: Error) => ({ unavailable: error.message.split('\n')[0] }))) as Record<string, unknown>;
+			// A frozen page never answers, and `evaluate` has no timeout of its own: give up after a moment.
+			let timer: NodeJS.Timeout | undefined;
+			const page = (await Promise.race([
+				watched.page
+					.evaluate(`({ ready: document.readyState, visible: document.visibilityState, focus: document.hasFocus(), width: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth })`)
+					.catch((error: Error) => ({ unavailable: error.message.split('\n')[0] })),
+				new Promise((resolve) => {
+					timer = setTimeout(() => resolve({ unavailable: `no answer within ${PAGE_STATE_TIMEOUT_MS} ms` }), PAGE_STATE_TIMEOUT_MS);
+				}),
+			]).finally(() => clearTimeout(timer))) as Record<string, unknown>;
 			state = `url ${watched.page.url()}, viewport ${viewport ? `${viewport.width}x${viewport.height}` : 'default'}, ${JSON.stringify(page)}`;
 		}
 		lines.push(`page ${index + 1}: ${state}`);
@@ -166,4 +175,19 @@ export async function describeFailure(facts: FailureFacts): Promise<string> {
 		lines.push(`server stderr (last lines): ${JSON.stringify(facts.serverStderr.trim().split('\n').slice(-5))}`);
 	}
 	return redactTokens(lines.join('\n'));
+}
+
+/**
+ * Prints the failure report for a failed test, if it failed. Never throws, so the caller's cleanup (closing pages,
+ * stopping the server) always runs after it.
+ */
+export async function reportIfFailed(test: { state?: string; fullTitle(): string; duration?: number } | undefined, facts: () => Omit<FailureFacts, 'test' | 'durationMs'>, print: (text: string) => void = console.error): Promise<void> {
+	if (test?.state !== 'failed') {
+		return;
+	}
+	try {
+		print(await describeFailure({ test: test.fullTitle(), durationMs: test.duration, ...facts() }));
+	} catch (error) {
+		print(redactTokens(`Browser test failed: ${test.fullTitle()} (the failure report could not be made: ${(error as Error).message.split('\n')[0]})`));
+	}
 }
