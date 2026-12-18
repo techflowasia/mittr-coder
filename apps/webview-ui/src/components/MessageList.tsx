@@ -5,8 +5,8 @@ import { PendingCard } from './PendingCard';
 import { Notice, ToolCard } from './ToolCard';
 
 function label(a: SentAttachment): string {
-	const lines = a.kind === 'selection' ? `:${a.startLine}-${a.endLine}` : '';
-	const name = a.kind === 'skill' ? `/${a.path}` : a.path;
+	const lines = a.kind === 'selection' || a.kind === 'problems' ? `:${a.startLine}-${a.endLine}` : '';
+	const name = a.kind === 'skill' ? `/${a.path}` : a.kind === 'problems' ? `Problems ${a.path}` : a.path;
 	return `${name}${lines}${a.truncated ? ' (truncated)' : ''}`;
 }
 

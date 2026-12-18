@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useState } from 'react';
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import type { HostToWebview } from '@mittr/protocol';
 import { Chips } from './components/Chips';
 import { AutoApproveBar } from './components/AutoApproveBar';
@@ -31,7 +31,11 @@ function savedDraft(host: HostApi): string {
 
 export function App({ host }: { host: HostApi }) {
 	const [draft, setDraft] = useState(() => savedDraft(host));
+	// Suggestions and the host's quick actions both fill the box through here. Their ids are kept apart: a suggestion's
+	// is negative and counts down, a host fill keeps the host's id, so neither can be mistaken for the other.
 	const [insertDraft, setInsertDraft] = useState<{ id: number; text: string }>();
+	/** The newest host fill handled, so a repeated or older `fill_draft` is ignored. */
+	const lastHostFill = useRef(-1);
 	const [dismissedSuggestions, setDismissedSuggestions] = useState<string>();
 	const [state, dispatch] = useReducer(reduce, undefined);
 	useEffect(() => { if (!state?.suggestions?.length) { setDismissedSuggestions(undefined); } }, [state?.suggestions]);
@@ -52,6 +56,13 @@ export function App({ host }: { host: HostApi }) {
 				if (e.data.type === 'focus_chat') {
 					setFocusRequest((n) => n + 1);
 				}
+				if (e.data.type === 'fill_draft') {
+					const { id, text } = e.data;
+					if (Number.isInteger(id) && id > lastHostFill.current && typeof text === 'string') {
+						lastHostFill.current = id;
+						setInsertDraft({ id, text });
+					}
+				}
 				dispatch(e.data);
 			}
 		};
@@ -60,13 +71,29 @@ export function App({ host }: { host: HostApi }) {
 		return () => window.removeEventListener('message', onMessage);
 	}, [host]);
 
+	// Only a host fill (a non-negative id) is answered; a suggestion is the page's own.
+	const onInserted = useCallback((id: number, applied: boolean) => {
+		if (id >= 0) {
+			host.post({ type: 'draft_fill_result', id, applied });
+		}
+	}, [host]);
+
+	const mittrStatus = state?.providers.find((p) => p.provider === 'mittr');
+	// Mittr chosen in the editor and nobody signed in: the only thing to do is log in, so that is all the panel shows.
+	const gated = !!state && host.features.editorSetup && state.provider === 'mittr' && mittrStatus?.signedIn === false;
+	// With only the sign-in shown there is no message box, so a host fill is answered as not applied.
+	useEffect(() => {
+		if (gated && insertDraft && insertDraft.id >= 0) {
+			onInserted(insertDraft.id, false);
+			setInsertDraft(undefined);
+		}
+	}, [gated, insertDraft, onInserted]);
+
 	if (!state) {
 		return <div className="loading">Loading…</div>;
 	}
 
-	const mittrStatus = state.providers.find((p) => p.provider === 'mittr');
-	// Mittr chosen in the editor and nobody signed in: the only thing to do is log in, so that is all the panel shows.
-	if (host.features.editorSetup && state.provider === 'mittr' && mittrStatus?.signedIn === false) {
+	if (gated) {
 		return (
 			<div className="app">
 				<SignInGate onSignIn={() => host.post({ type: 'sign_in' })} />
@@ -152,17 +179,19 @@ export function App({ host }: { host: HostApi }) {
 						onToggle={(fileEnabled, selectionEnabled) =>
 							host.post({ type: 'set_attachments', fileEnabled, selectionEnabled })
 						}
+						onRemovePinned={(kind) => host.post({ type: 'pinned_remove', kind })}
 					/>
 				)}
 				{host.features.mentions && <MentionChips paths={state.mentions} onRemove={(path) => host.post({ type: 'mention_remove', path })} />}
 				{host.features.skills && <SkillChip skill={state.skill} onRemove={() => host.post({ type: 'skill_remove' })} />}
 				{host.features.editorSetup && state.suggestions?.length && draft === '' && !state.running && !state.pending && !state.history && !state.settings && dismissedSuggestions !== JSON.stringify(state.suggestions) ? (
 					<SuggestionBar suggestions={state.suggestions}
-						onChoose={(text) => setInsertDraft((previous) => ({ id: (previous?.id ?? 0) + 1, text }))}
+						onChoose={(text) => setInsertDraft((previous) => ({ id: Math.min(previous?.id ?? 0, 0) - 1, text }))}
 						onDismiss={() => { setDismissedSuggestions(JSON.stringify(state.suggestions)); host.post({ type: 'suggestions_clear' }); }} />
 				) : null}
 				<Composer
 					insertDraft={insertDraft}
+					onInserted={onInserted}
 					onEdit={() => {
 						setDismissedSuggestions(JSON.stringify(state.suggestions));
 						if (host.features.editorSetup) { host.post({ type: 'suggestions_clear' }); }

@@ -13,6 +13,7 @@ import {
 	KeyStore,
 	MITTR_SESSION_SECRET,
 	McpHost,
+	QUICK_ACTIONS,
 	NodeFiles,
 	NodeApprovalRecoveryStore,
 	StdioMcpTransport,
@@ -20,14 +21,17 @@ import {
 	createWorkspaceTools,
 	runSetKeyFlow,
 	systemPromptFor,
+	type QuickActionId,
 } from '@mittr/host';
-import { EditorBuffers, EditorTracker, WorkspaceFileLister, autoApproveSettings, confirmDialog, diagnosticsAdapter, keyPrompt, mcpConfig, onSecretChanged, settingsAdapter, settingsStore, setupActions } from './vscode-adapters';
+import { EditorBuffers, EditorTracker, WorkspaceFileLister, autoApproveSettings, confirmDialog, diagnosticsAdapter, editorSnapshot, keyPrompt, mcpConfig, onSecretChanged, settingsAdapter, settingsStore, setupActions } from './vscode-adapters';
 import { buildWebviewHtml } from './webview-html';
 import type { MittrWiring } from './mittr-auth';
 
 export const OPEN_CHAT_COMMAND = 'mittr-coder.openChat';
 export const SET_API_KEY_COMMAND = 'mittr-coder.setApiKey';
 export const CLEAR_API_KEY_COMMAND = 'mittr-coder.clearApiKey';
+export const EXPLAIN_SELECTION_COMMAND = 'mittr-coder.explainSelection';
+export const FIX_SELECTION_COMMAND = 'mittr-coder.fixSelection';
 
 export const VIEW_ID = 'mittrCoder.chat';
 
@@ -142,6 +146,33 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
 		// loaded (the view is retained while hidden) needs this UI-only cue once the editor has focused it.
 		if (this.pageReady) {
 			this.port.post({ type: 'focus_chat' });
+		}
+	}
+
+	/**
+	 * An editor quick action on `editor`, the editor the command was run in. Captures its selection now (and, for Fix,
+	 * the problems the editor reports for that file), shows the chat, and lets the controller fill the message box and
+	 * pin what was captured. Nothing is sent. When the chat cannot take it, says why in the editor.
+	 */
+	async quickAction(action: QuickActionId, editor: vscode.TextEditor | undefined): Promise<void> {
+		const snapshot = !editor || editor.document.isClosed ? undefined : editorSnapshot(editor);
+		const workspaceRoot = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+		const problems =
+			QUICK_ACTIONS[action].problems && snapshot?.relativePath !== undefined
+				? await diagnosticsAdapter(() => workspaceRoot).get({ path: snapshot.relativePath }).catch(() => [])
+				: undefined;
+		const controller = this.ensureController();
+		// The fill is asked for (and kept for a page that loads later) before the chat is shown, so it is not missed.
+		const started = await controller.startQuickAction({ action, snapshot, ...(problems ? { problems } : {}) });
+		if (!started.ok) {
+			// An excluded file or a busy chat: nothing changed, so the chat is not opened.
+			void vscode.window.showWarningMessage(started.reason);
+			return;
+		}
+		await this.focus();
+		const result = await started.outcome;
+		if (!result.ok) {
+			void vscode.window.showWarningMessage(result.reason);
 		}
 	}
 

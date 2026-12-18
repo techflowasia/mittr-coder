@@ -129,9 +129,10 @@ export function composeMessage(userText: string, attachments: Attachment[]): str
 		return userText;
 	}
 	const blocks = attachments.map((a) => {
-		const lines = a.kind === 'selection' ? ` lines="${a.startLine}-${a.endLine}"` : '';
+		const kind = a.kind === 'problems' ? ' kind="problems"' : '';
+		const lines = a.kind === 'selection' || a.kind === 'problems' ? ` lines="${a.startLine}-${a.endLine}"` : '';
 		const body = a.content.replace(/<\/reference>/gi, '<\\/reference>');
-		return `<reference path="${escapeAttr(a.path)}"${lines} truncated="${a.truncated}">\n${body}\n</reference>`;
+		return `<reference${kind} path="${escapeAttr(a.path)}"${lines} truncated="${a.truncated}">\n${body}\n</reference>`;
 	});
 	return `${userText}\n\n${PREAMBLE}\n\n${blocks.join('\n\n')}`;
 }

@@ -68,6 +68,13 @@ suite('diagnosticsAdapter (what the editor reports)', () => {
 		assert.deepStrictEqual(await diagnosticsAdapter(() => undefined).get({}), []);
 	});
 
+	test('a problem over several lines carries its 1-based last line, and a one-line problem has none', async () => {
+		const multi = new vscode.Diagnostic(new vscode.Range(4, 2, 7, 0), 'spans lines 5 to 8', vscode.DiagnosticSeverity.Error);
+		collection.set(at('src', 'app.ts'), [multi, diag(1, 0, 'one line', vscode.DiagnosticSeverity.Warning)]);
+		const items = await diagnosticsAdapter(() => dir).get({ path: 'src/app.ts' });
+		assert.deepStrictEqual(items.map((i) => [i.message, i.line, i.endLine]), [['spans lines 5 to 8', 5, 8], ['one line', 2, undefined]]);
+	});
+
 	test('a file with no problems gives an empty list', async () => {
 		assert.deepStrictEqual(await diagnosticsAdapter(() => dir).get({ path: 'other.ts' }), []);
 	});

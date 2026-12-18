@@ -195,13 +195,18 @@ export function isModeId(value: unknown): value is ModeId {
 	return typeof value === 'string' && (MODE_IDS as readonly string[]).includes(value);
 }
 
-/** A piece of editor context offered as a chip. */
+/**
+ * A piece of editor context offered as a chip. `pinned_selection` and `problems` come from an editor quick action:
+ * they hold what was captured when the action ran and replace the live `file` and `selection` chips while present.
+ */
 export interface ContextChip {
-	kind: 'file' | 'selection';
+	kind: 'file' | 'selection' | 'pinned_selection' | 'problems';
 	path: string;
-	/** 1-based, inclusive. Only for selections. */
+	/** 1-based, inclusive. Only for selections and problems. */
 	startLine?: number;
 	endLine?: number;
+	/** Only for `problems`: how many problems are attached. */
+	count?: number;
 	truncated: boolean;
 	/** Whether this chip will be sent with the next message. */
 	enabled: boolean;
@@ -209,7 +214,7 @@ export interface ContextChip {
 
 /** What was attached to a sent message, shown as chips under it. */
 export interface SentAttachment {
-	kind: 'file' | 'selection' | 'skill';
+	kind: 'file' | 'selection' | 'skill' | 'problems';
 	/** A workspace-relative path; for a `skill`, the skill's name. */
 	path: string;
 	startLine?: number;
@@ -560,12 +565,21 @@ export type WebviewToHost =
 	| { type: 'skill_search'; id: number; query: string }
 	| { type: 'skill_add'; name: string }
 	| { type: 'skill_remove' }
-	| { type: 'undo_changes'; id: string };
+	| { type: 'undo_changes'; id: string }
+	/** The answer to `fill_draft` with the same id: whether the page put the text in an empty, enabled message box. */
+	| { type: 'draft_fill_result'; id: number; applied: boolean }
+	/** Removes a pinned quick-action chip. Removing the selection also removes its problems. */
+	| { type: 'pinned_remove'; kind: 'selection' | 'problems' };
 
 /** Host → UI. */
 export type HostToWebview =
 	/** Editor reveal only: restore safe approval focus, without changing conversation state or running actions. */
 	| { type: 'focus_chat' }
+	/**
+	 * Editor quick actions only: put `text` in the message box if it is empty and enabled, without sending, and answer
+	 * with `draft_fill_result`. Ids increase; a page ignores an id that is not newer than the last one it handled.
+	 */
+	| { type: 'fill_draft'; id: number; text: string }
 	| { type: 'snapshot'; state: PanelState }
 	| { type: 'event'; event: AgentEvent }
 	| { type: 'state'; state: PanelState }
@@ -665,6 +679,12 @@ export function parseWebviewMessage(raw: unknown): WebviewToHost | undefined {
 			return typeof raw.id === 'string' && raw.id !== '' ? { type: raw.type, id: raw.id } : undefined;
 		case 'auto_approve':
 			return typeof raw.paused === 'boolean' ? { type: 'auto_approve', paused: raw.paused } : undefined;
+		case 'draft_fill_result':
+			return typeof raw.id === 'number' && Number.isInteger(raw.id) && raw.id >= 0 && typeof raw.applied === 'boolean'
+				? { type: 'draft_fill_result', id: raw.id, applied: raw.applied }
+				: undefined;
+		case 'pinned_remove':
+			return raw.kind === 'selection' || raw.kind === 'problems' ? { type: 'pinned_remove', kind: raw.kind } : undefined;
 		default:
 			return undefined;
 	}

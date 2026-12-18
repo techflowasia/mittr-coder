@@ -114,6 +114,36 @@ export const confirmDialog: ConfirmPort = {
  * The active text editor. When the chat tab itself has focus VS Code reports no active text editor,
  * so this remembers the last one for as long as its document stays open.
  */
+/**
+ * What one editor shows now: its document and, when text is selected, the selection with 1-based lines. A selection
+ * that ends at the start of a line does not count that line. The chat's live chips and the editor quick actions both
+ * use this, so they agree on the lines.
+ */
+export function editorSnapshot(editor: vscode.TextEditor): EditorSnapshot {
+	const { document, selection } = editor;
+	const folder = vscode.workspace.getWorkspaceFolder(document.uri);
+	const relative = folder ? path.relative(folder.uri.fsPath, document.uri.fsPath) : undefined;
+	const snapshot: EditorSnapshot = {
+		scheme: document.uri.scheme,
+		fsPath: document.uri.fsPath,
+		relativePath: relative === undefined ? undefined : relative.split(path.sep).join('/'),
+		isUntitled: document.isUntitled,
+		text: document.getText(),
+	};
+	if (!selection.isEmpty) {
+		const endLine =
+			selection.end.character === 0 && selection.end.line > selection.start.line
+				? selection.end.line
+				: selection.end.line + 1;
+		snapshot.selection = {
+			text: document.getText(selection),
+			startLine: selection.start.line + 1,
+			endLine,
+		};
+	}
+	return snapshot;
+}
+
 export class EditorTracker implements EditorPort, vscode.Disposable {
 	private last: vscode.TextEditor | undefined = vscode.window.activeTextEditor;
 	private readonly subscription: vscode.Disposable;
@@ -131,28 +161,7 @@ export class EditorTracker implements EditorPort, vscode.Disposable {
 		if (!editor || editor.document.isClosed) {
 			return undefined;
 		}
-		const { document, selection } = editor;
-		const folder = vscode.workspace.getWorkspaceFolder(document.uri);
-		const relative = folder ? path.relative(folder.uri.fsPath, document.uri.fsPath) : undefined;
-		const snapshot: EditorSnapshot = {
-			scheme: document.uri.scheme,
-			fsPath: document.uri.fsPath,
-			relativePath: relative === undefined ? undefined : relative.split(path.sep).join('/'),
-			isUntitled: document.isUntitled,
-			text: document.getText(),
-		};
-		if (!selection.isEmpty) {
-			const endLine =
-				selection.end.character === 0 && selection.end.line > selection.start.line
-					? selection.end.line
-					: selection.end.line + 1;
-			snapshot.selection = {
-				text: document.getText(selection),
-				startLine: selection.start.line + 1,
-				endLine,
-			};
-		}
-		return snapshot;
+		return editorSnapshot(editor);
 	}
 
 	dispose(): void {
@@ -340,6 +349,7 @@ export function diagnosticsAdapter(getRoot: () => string | undefined): Diagnosti
 						path: relative.split(path.sep).join('/'),
 						line: d.range.start.line + 1,
 						column: d.range.start.character + 1,
+						...(d.range.end.line > d.range.start.line ? { endLine: d.range.end.line + 1 } : {}),
 						severity: SEVERITY[d.severity] ?? 'error',
 						message: d.message,
 						...(d.source ? { source: d.source } : {}),

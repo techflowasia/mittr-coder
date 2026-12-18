@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added
+
+- **Explain Selection** and **Fix Selection** in a "Mittr Code" submenu of the editor's right-click menu and in the Command Palette, shown only while text is selected. They open the chat with the selection pinned and an editable prompt in the message box, and never send. Fix also attaches the errors and warnings the editor reports on the selected lines, with the same limits as `get_diagnostics`. Excluded files are refused with the reason. An action changes nothing while a reply runs, while a request waits for an answer, or while the message box has text.
+
 ### Documentation
 
 - The `X-Mittr-Client` check is recorded as client-verified by maintainer decision: the header is sent and production accepts the requests, but its arrival in backend logs was not checked (`docs/verification/x-mittr-client-backend-check.md`).

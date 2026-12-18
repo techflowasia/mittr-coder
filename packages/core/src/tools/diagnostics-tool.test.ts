@@ -2,7 +2,7 @@ import * as assert from 'node:assert';
 import { test } from 'node:test';
 import type { DiagnosticItem, DiagnosticsPort } from '../ports';
 import { FakeDiagnostics } from '../testing';
-import { DIAGNOSTICS_MAX_ITEMS, DIAGNOSTICS_MAX_MESSAGE, createDiagnosticsTool } from './diagnostics-tool';
+import { DIAGNOSTICS_MAX_ITEMS, DIAGNOSTICS_MAX_MESSAGE, createDiagnosticsTool, formatDiagnostic, selectDiagnostics } from './diagnostics-tool';
 import { ToolRegistry, prepareCall } from './tool';
 
 const item = (over: Partial<DiagnosticItem> = {}): DiagnosticItem => ({ path: 'src/app.ts', line: 3, column: 5, severity: 'error', message: "Type 'string' is not assignable to type 'number'.", source: 'ts', code: '2322', ...over });
@@ -141,4 +141,67 @@ test('the tool is described as a read tool that does not prove correctness and l
 	assert.match(tool.description, /instead of guessing/);
 	assert.match(tool.description, /does not prove the code is correct/);
 	assert.match(tool.description, /may contain secrets are left out/);
+});
+
+// selectDiagnostics: the policy shared with the editor quick actions.
+
+test('the line range keeps problems that start, end or span inside it and drops those outside', () => {
+	const items = [
+		item({ line: 5, message: 'before' }),
+		item({ line: 8, endLine: 10, message: 'ends at the first line' }),
+		item({ line: 12, message: 'inside' }),
+		item({ line: 20, endLine: 25, message: 'starts at the last line' }),
+		item({ line: 2, endLine: 40, message: 'spans the range' }),
+		item({ line: 21, message: 'after' }),
+		item({ line: 9, endLine: 9, message: 'ends before' }),
+	];
+	const { shown, total } = selectDiagnostics(items, { severity: 'warning', fromLine: 10, toLine: 20 });
+	assert.deepStrictEqual(shown.map((i) => i.message).sort(), ['ends at the first line', 'inside', 'spans the range', 'starts at the last line']);
+	assert.strictEqual(total, 4);
+});
+
+test('without an end line a problem covers only its own line', () => {
+	const { shown } = selectDiagnostics([item({ line: 9 }), item({ line: 10, message: 'kept' })], { severity: 'warning', fromLine: 10, toLine: 10 });
+	assert.deepStrictEqual(shown.map((i) => i.message), ['kept']);
+});
+
+test('problems in secret-looking files are dropped, even with a matching path', () => {
+	const { shown, total } = selectDiagnostics([item({ path: '.env' }), item({ path: 'certs/server.key' })], { path: '.env', severity: 'all' });
+	assert.deepStrictEqual([shown.length, total], [0, 0]);
+});
+
+test('only the path asked for is kept', () => {
+	const { shown } = selectDiagnostics([item({ path: 'src/a.ts' }), item({ path: 'src/b.ts' })], { path: 'src/b.ts', severity: 'all' });
+	assert.deepStrictEqual(shown.map((i) => i.path), ['src/b.ts']);
+});
+
+test('with warning, information and hints are dropped and errors come first', () => {
+	const items = [item({ severity: 'hint', line: 1 }), item({ severity: 'warning', line: 2 }), item({ severity: 'info', line: 3 }), item({ severity: 'error', line: 4 })];
+	const { shown, errors, warnings, total } = selectDiagnostics(items, { severity: 'warning' });
+	assert.deepStrictEqual(shown.map((i) => i.severity), ['error', 'warning']);
+	assert.deepStrictEqual([errors, warnings, total], [1, 1, 2]);
+});
+
+test('at most the cap is shown, errors first, and the total counts the rest', () => {
+	const items = [...Array.from({ length: 70 }, (_, i) => item({ severity: 'warning', line: i + 1 })), ...Array.from({ length: 3 }, (_, i) => item({ severity: 'error', line: 100 + i }))];
+	const { shown, total } = selectDiagnostics(items, { severity: 'warning' });
+	assert.strictEqual(shown.length, DIAGNOSTICS_MAX_ITEMS);
+	assert.strictEqual(total, 73);
+	assert.deepStrictEqual(shown.slice(0, 3).map((i) => i.severity), ['error', 'error', 'error']);
+	assert.strictEqual(shown[3].severity, 'warning');
+});
+
+test('messages are put on one line and cut, without changing the input', () => {
+	const long = item({ message: `first\nsecond ${'x'.repeat(DIAGNOSTICS_MAX_MESSAGE)}` });
+	const { shown } = selectDiagnostics([long], { severity: 'all' });
+	assert.ok(!shown[0].message.includes('\n'));
+	assert.ok(shown[0].message.endsWith('… [cut]'));
+	assert.strictEqual(shown[0].message.length, DIAGNOSTICS_MAX_MESSAGE + '… [cut]'.length);
+	assert.ok(long.message.includes('\n'), 'the caller\'s item is not modified');
+});
+
+test('formatDiagnostic writes position, severity, message, source and code', () => {
+	assert.strictEqual(formatDiagnostic(item()), "3:5 error: Type 'string' is not assignable to type 'number'. [ts 2322]");
+	assert.strictEqual(formatDiagnostic(item({ source: undefined })), "3:5 error: Type 'string' is not assignable to type 'number'. [2322]");
+	assert.strictEqual(formatDiagnostic(item({ source: undefined, code: undefined })), "3:5 error: Type 'string' is not assignable to type 'number'.");
 });
