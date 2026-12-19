@@ -46,6 +46,20 @@ Run once per editor on macOS with an isolated profile, installing the VSIX of th
 | VS Code Insiders | | | | pending | |
 | Antigravity IDE | | | | pending | Checks that `editorHasSelection` works there |
 
+### Command Palette condition, seen in a real editor (task 7)
+
+Only the Command Palette part of step 1 is recorded here. The other steps and editors are still pending and are not claimed.
+
+- Editor: VS Code Stable 1.151.0, macOS, isolated profile, driven through the DevTools protocol. No send was made.
+- Before the fix (VSIX 0.13.0, SHA-256 `cadf207e4cec8fe15ccd02b45aa6a275d12f194bd7f6b5018016fe1576512b15`, condition `editorTextFocus && editorHasSelection`): with a selection, the palette listed neither command. With the condition set to `true` (test profile only, since restored) both showed; with `editorHasSelection` both showed with a selection and none without.
+- After the fix (VSIX built from commit `33ceb59`, SHA-256 `a1106301bc65c9ae5172f8c7c8456d3f7772b4d833d57339a38bd17b7150da4b`, condition `editorHasSelection`):
+  - With nothing selected, searching "Explain Selection", "Fix Selection" and "Mittr Code" listed no Mittr Code quick action.
+  - With a selection, the palette listed Mittr Code: Explain Selection and Mittr Code: Fix Selection.
+  - Running Explain Selection from the palette filled the message box with "Explain what the selected code does, step by step." and pinned `src/app.ts:2-4`.
+  - Running Fix Selection filled "Find and fix the problems in the selected code. Explain the fix before changing any file." with the pinned chip and a `Problems (0)` chip (that range has no error).
+  - The selection stayed in place. The chat was cleared afterwards and nothing was sent.
+- Not checked: the Output or network log for a request, and why the focus differs (the explanation that the palette input takes focus is an inference).
+
 ## Not covered
 
 - Windows and Linux.

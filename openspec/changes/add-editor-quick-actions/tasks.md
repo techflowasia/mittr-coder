@@ -96,8 +96,8 @@
 
 Acceptance step 1 on VS Code Stable 1.151.0 showed that with `editorTextFocus && editorHasSelection` neither command appears in the Command Palette while text is selected, because the palette's input holds keyboard focus. See design D1.
 
-- [ ] 7.1 In `apps/extension/package.json`, set `when` of both `menus.commandPalette` entries to `editorHasSelection`. Leave the `editor/context` submenu on `editorTextFocus && editorHasSelection`
-- [ ] 7.2 In `apps/extension/src/test/quick-actions.test.ts`, use separate expected clauses: `editorTextFocus && editorHasSelection` for the submenu and `editorHasSelection` for the palette, and assert that no palette `when` mentions `editorTextFocus`
-- [ ] 7.3 Update the text that says the palette uses the same condition: `docs/architecture.md` (§3.4 editor quick actions), `docs/verification/editor-quick-actions.md` (step 1 and the notes), and `apps/extension/CHANGELOG.md` if it claims more than "shown only while text is selected"
-- [ ] 7.4 Run `pnpm run compile`, `pnpm test`, `pnpm run ci:local` and `openspec validate add-editor-quick-actions --strict`
-- [ ] 7.5 Build the VSIX of the implementation PR's head and repeat acceptance step 1 in a real editor. Record only what is seen: the palette lists both commands with a selection and neither without one, and running one from the palette fills the draft and pins the chip without sending
+- [x] 7.1 In `apps/extension/package.json`, set `when` of both `menus.commandPalette` entries to `editorHasSelection`. Leave the `editor/context` submenu on `editorTextFocus && editorHasSelection`
+- [x] 7.2 In `apps/extension/src/test/quick-actions.test.ts`, use separate expected clauses: `editorTextFocus && editorHasSelection` for the submenu and `editorHasSelection` for the palette, and assert that no palette `when` mentions `editorTextFocus`
+- [x] 7.3 Update the text that says the palette uses the same condition: `docs/architecture.md` (§3.4 editor quick actions), `docs/verification/editor-quick-actions.md` (step 1 and the notes), and `apps/extension/CHANGELOG.md` if it claims more than "shown only while text is selected"
+- [x] 7.4 Run `pnpm run compile`, `pnpm test`, `pnpm run ci:local` and `openspec validate add-editor-quick-actions --strict`
+- [x] 7.5 Build the VSIX of the implementation PR's head and repeat acceptance step 1 in a real editor. Record only what is seen: the palette lists both commands with a selection and neither without one, and running one from the palette fills the draft and pins the chip without sending
