@@ -37,7 +37,7 @@ Non-goals: see the proposal's out-of-scope list.
   - All three can be added later on top of the same commands.
 - **Manifest:**
   - A submenu `mittr.editorActions` labeled "Mittr Code" in `editor/context`, group `mittr@1`, with `when: editorTextFocus && editorHasSelection`.
-  - The same `when` on each command in `menus.commandPalette`.
+  - `when: editorHasSelection` on each command in `menus.commandPalette`, without `editorTextFocus`. Opening the Command Palette moves keyboard focus into its input, so `editorTextFocus` is false there and would hide both commands. This was found in acceptance on VS Code Stable 1.151.0: with `editorTextFocus && editorHasSelection` neither command was listed while text was selected; with `editorHasSelection` alone both were listed with a selection and neither without one. The right-click menu keeps `editorTextFocus && editorHasSelection`, because the menu is only opened from the editor.
   - No `keybindings` and no `editor/title` entry. The existing test that `editor/title` is undefined stays.
 
 ### D2. Fill a draft or send immediately
@@ -107,6 +107,7 @@ Non-goals: see the proposal's out-of-scope list.
 
 - **Snapshot type unchanged.** The capture builds the same `{text, startLine, endLine}` with the existing line rule, so `EditorSnapshot` needs no column fields.
 - **`when` clause support.** `editorHasSelection` is a built-in context key available in every supported editor version (`^1.107.0`). Antigravity uses the same key set. This is checked in acceptance.
+- **Palette focus.** `editorTextFocus` is false while the Command Palette is open, so it must not appear in the palette's `when`. A manifest test cannot catch this, because it only compares strings. Only a real editor shows whether the commands are listed, so acceptance step 1 checks the palette in each editor.
 - **Visible cost.** The page round trip adds one message, about one frame, which is not noticeable.
 - **Clutter.** The submenu adds one line to every editor right-click menu while text is selected. Grouping under "Mittr Code" keeps it to one line.
 

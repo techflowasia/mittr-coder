@@ -5,12 +5,17 @@ Defines the editor commands that start a chat about the selected code, Explain S
 ## ADDED Requirements
 
 ### Requirement: Quick actions appear only with a selection
-The system SHALL offer two commands, "Mittr Code: Explain Selection" and "Mittr Code: Fix Selection", in a "Mittr Code" submenu of the text editor's right-click menu and in the Command Palette. Both SHALL be shown only while a text editor has focus and a non-empty selection. The extension SHALL add no keybinding, no editor title-bar button, no lightbulb entry and no CodeLens for them.
+The system SHALL offer two commands, "Mittr Code: Explain Selection" and "Mittr Code: Fix Selection", in a "Mittr Code" submenu of the text editor's right-click menu and in the Command Palette. Both SHALL be shown only while a text editor has a non-empty selection, and the Command Palette's own keyboard focus SHALL NOT hide them. The extension SHALL add no keybinding, no editor title-bar button, no lightbulb entry and no CodeLens for them.
 
 #### Scenario: Right-click with a selection
 - **GIVEN** the user selected lines 10 to 20 of "src/app.ts"
 - **WHEN** the user right-clicks in the editor
 - **THEN** a "Mittr Code" submenu offers "Explain Selection" and "Fix Selection"
+
+#### Scenario: Command Palette with a selection
+- **GIVEN** the user selected lines 10 to 20 of "src/app.ts"
+- **WHEN** the user opens the Command Palette and types "Mittr Code"
+- **THEN** "Mittr Code: Explain Selection" and "Mittr Code: Fix Selection" are listed, although the palette's input has keyboard focus
 
 #### Scenario: No selection
 - **GIVEN** the cursor is in "src/app.ts" with nothing selected
