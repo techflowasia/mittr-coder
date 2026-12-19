@@ -6,7 +6,10 @@ import { ChatViewProvider, EXPLAIN_SELECTION_COMMAND, FIX_SELECTION_COMMAND } fr
 import { invokingEditor } from '../extension';
 
 const extension = () => vscode.extensions.all.find((e) => e.packageJSON?.name === 'mittr-coder')!;
-const WHEN = 'editorTextFocus && editorHasSelection';
+// The right-click menu is opened from the editor, so it can require the editor's focus. The Command Palette cannot:
+// opening it moves keyboard focus into its input, where `editorTextFocus` is false and would hide both commands.
+const MENU_WHEN = 'editorTextFocus && editorHasSelection';
+const PALETTE_WHEN = 'editorHasSelection';
 
 suite('Editor quick actions in the manifest', () => {
 	test('two commands, one "Mittr Code" submenu in the editor right-click menu, and palette entries, all only with a selection', () => {
@@ -17,15 +20,24 @@ suite('Editor quick actions in the manifest', () => {
 			{ command: FIX_SELECTION_COMMAND, title: 'Fix Selection', category: 'Mittr Code' },
 		]);
 		assert.deepStrictEqual(contributes.submenus, [{ id: 'mittr.editorActions', label: 'Mittr Code' }]);
-		assert.deepStrictEqual(contributes.menus['editor/context'], [{ submenu: 'mittr.editorActions', when: WHEN, group: 'mittr@1' }]);
+		assert.deepStrictEqual(contributes.menus['editor/context'], [{ submenu: 'mittr.editorActions', when: MENU_WHEN, group: 'mittr@1' }]);
 		assert.deepStrictEqual(contributes.menus['mittr.editorActions'], [
 			{ command: EXPLAIN_SELECTION_COMMAND, group: 'mittr@1' },
 			{ command: FIX_SELECTION_COMMAND, group: 'mittr@2' },
 		]);
 		assert.deepStrictEqual(contributes.menus.commandPalette, [
-			{ command: EXPLAIN_SELECTION_COMMAND, when: WHEN },
-			{ command: FIX_SELECTION_COMMAND, when: WHEN },
+			{ command: EXPLAIN_SELECTION_COMMAND, when: PALETTE_WHEN },
+			{ command: FIX_SELECTION_COMMAND, when: PALETTE_WHEN },
 		]);
+	});
+
+	test('the Command Palette condition does not need the editor to have focus, because the palette takes it', () => {
+		const palette = extension().packageJSON.contributes.menus.commandPalette as Array<{ when: string }>;
+		assert.strictEqual(palette.length, 2);
+		for (const entry of palette) {
+			assert.ok(!entry.when.includes('editorTextFocus'), `a palette condition must not use editorTextFocus, got "${entry.when}"`);
+			assert.ok(entry.when.includes('editorHasSelection'), `a palette condition must require a selection, got "${entry.when}"`);
+		}
 	});
 
 	test('nothing else is added: no keybinding, no editor title button, and no other command gains a menu', () => {
