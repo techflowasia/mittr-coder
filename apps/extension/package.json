@@ -100,11 +100,11 @@
       "commandPalette": [
         {
           "command": "mittr-coder.explainSelection",
-          "when": "editorTextFocus && editorHasSelection"
+          "when": "editorHasSelection"
         },
         {
           "command": "mittr-coder.fixSelection",
-          "when": "editorTextFocus && editorHasSelection"
+          "when": "editorHasSelection"
         }
       ]
     },
