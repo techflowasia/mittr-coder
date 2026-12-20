@@ -28,7 +28,7 @@ The system SHALL offer two commands, "Mittr Code: Explain Selection" and "Mittr 
 - **THEN** it contributes no keybinding, editor title-bar button, Code Action or CodeLens for these commands
 
 ### Requirement: A quick action prepares a message and never sends it
-Running a quick action SHALL capture the selection at that moment, open and focus the chat, attach the captured selection as a pinned selection chip, and put the action's prompt in the message box with the caret at its end. It SHALL NOT send a message, and nothing SHALL be sent to any provider until the user sends. The chat is revealed on every activation, so only its page can still be loading.
+Running a quick action SHALL capture the selection at that moment, open and focus the chat, attach the captured selection as a pinned selection chip, and put the action's prompt in the message box with the caret at its end. It SHALL NOT send a message, and nothing SHALL be sent to any provider until the user sends. An action opens the chat itself, so the case to handle is a chat page that has not finished loading.
 
 #### Scenario: Explain
 - **GIVEN** lines 10 to 20 of "src/app.ts" are selected
@@ -41,7 +41,7 @@ Running a quick action SHALL capture the selection at that moment, open and focu
 - **THEN** the user's changed text is sent with the pinned selection as reference material
 
 #### Scenario: Chat not opened yet
-- **GIVEN** the chat view is revealed but its page has not finished loading
+- **GIVEN** the chat page has not finished loading
 - **WHEN** the user runs a quick action
 - **THEN** once the page has loaded, it shows the pinned chip and the prompt exactly once
 
