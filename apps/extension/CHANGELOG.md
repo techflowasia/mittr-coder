@@ -12,7 +12,7 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/).
 
 ### Documentation
 
-- **Chromium Sandbox:** We've clarified that automated browser tests run without Chromium's sandbox by default. Enabling it may prevent Chromium from launching on Ubuntu 24.04 due to default AppArmor restrictions. This does not affect everyday use of Mittr Coder or require changes to your system's security settings.
+- The **Chromium sandbox** documentation now explains that automated browser tests run without the sandbox by default. On one Ubuntu 24.04.5 LTS host with default AppArmor settings, Chromium failed to launch when the sandbox was enabled. Everyday use of Mittr Coder is unaffected, and no system security changes are required.
 - The `X-Mittr-Client` check is recorded as client-verified by maintainer decision: the header is sent and production accepts the requests, but its arrival in backend logs was not checked (`docs/verification/x-mittr-client-backend-check.md`).
 
 ## [0.13.0] - 2026-12-17
