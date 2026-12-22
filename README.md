@@ -162,6 +162,8 @@ On Linux, add `--with-deps` before `chromium` if system libraries are missing an
 
 For a missing revision, rerun installation. For launch errors or early disconnects, check permissions and libraries, then inspect `DEBUG=pw:browser` locally. Compare each launch PID with its exit code and signal; do not post raw logs. Direct local tests allow `MITTR_SKIP_BROWSER=1` with a visible notice. CI and `ci:local` refuse it.
 
+The browser suites run Chromium with Playwright's default, which is without its sandbox. A launch with the sandbox enabled (`chromiumSandbox: true`) was observed to fail on Ubuntu 24.04.5 under its default AppArmor settings, with "Chromium sandboxing failed!" on Node 22.24.0 and 24.24.0, and "No usable sandbox!" in Chromium's log, which was examined on Node 24 only. This comes from that machine's setting, which its owner controls; it is not a defect in the browser suites, and these instructions do not ask you to change it. It was observed on one host, as a normal user; no other distribution or kernel was tested. The "Ubuntu 23.10+" in Chromium's own message is its wording and was not tested. Details: [the verification record](docs/verification/linux-x86-64-offline-and-sandbox-8a1d1bb.md).
+
 ## Spec-driven workflow (OpenSpec)
 
 Features are planned and tracked with [OpenSpec](https://github.com/Fission-AI/OpenSpec) (`npm install -g @fission-ai/openspec@latest`, Node 22.12+). Project constraints are in [openspec/config.yaml](openspec/config.yaml).
