@@ -1,8 +1,8 @@
 # Retrospective acceptance: Playwright-managed Chromium, tasks 3.2 and 3.3
 
-**Pending maintainer review · 2026-12-22 · baseline `5f4c9e1`**
+**Accepted retrospectively · 2026-12-22 · baseline `5f4c9e1`**
 
-[PR #193](https://github.com/techflowasia/mittr-coder/pull/193) switched the default before the required native matrix was complete. The later results support the default test configuration. Please decide separately whether to accept the exceptions below for [tasks 3.2 and 3.3](https://github.com/techflowasia/mittr-coder/blob/5f4c9e1953027edd621e3bd64bed77d1da223a4e/openspec/changes/use-playwright-managed-chromium/tasks.md#L15-L21) against the [verification rules](https://github.com/techflowasia/mittr-coder/blob/5f4c9e1953027edd621e3bd64bed77d1da223a4e/openspec/changes/use-playwright-managed-chromium/design.md#L26-L40). Both tasks remain open.
+[PR #193](https://github.com/techflowasia/mittr-coder/pull/193) switched the default before the required native matrix was complete. The maintainer accepted the later evidence for [tasks 3.2 and 3.3](https://github.com/techflowasia/mittr-coder/blob/5f4c9e1953027edd621e3bd64bed77d1da223a4e/openspec/changes/use-playwright-managed-chromium/tasks.md#L15-L21) with the exceptions below to the [verification rules](https://github.com/techflowasia/mittr-coder/blob/5f4c9e1953027edd621e3bd64bed77d1da223a4e/openspec/changes/use-playwright-managed-chromium/design.md#L26-L40).
 
 ## Evidence on `1bc72aa`
 
@@ -17,7 +17,7 @@ The following results come from clean source exports, Playwright Core 1.64.1 and
 
 Each combination started with a separate empty browser cache. Linux reported no missing shared libraries. The reports matched all 28 probe and E2E launches to exits (code 0, no signal). No browser tests were skipped and no unexpected disconnects were reported in these runs. Each CI run had 22 host and 3 CLI pending tests, all outside browser coverage.
 
-## Exceptions for explicit review
+## Exceptions as submitted for review
 
 ### Task 3.2 — native Linux
 
@@ -33,9 +33,9 @@ Each combination started with a separate empty browser cache. Linux reported no 
 
 ## Maintainer decision
 
-For each task record the reviewer, date, accepted exception IDs, rationale and any required checks or follow-up links. Link the decision on #193. Keep a task open if a required check remains outstanding.
+[Decision and evidence on PR #193](https://github.com/techflowasia/mittr-coder/pull/193#issuecomment-7941397214). Acceptance covers the default configuration and does not establish pre-merge compliance.
 
 | Task | Decision | Reviewer / date | Accepted exceptions and rationale | Required follow-up / decision link |
 | --- | --- | --- | --- | --- |
-| 3.2 | Pending | — | — | — |
-| 3.3 | Pending | — | — | — |
+| 3.2 | Accepted | Maintainer / 2026-12-22 | A–B: Only reports changed before the offline check. The documented sandbox limit concerns a non-default launch. | None |
+| 3.3 | Accepted | Maintainer / 2026-12-22 | C–F: The later four-way matrix passed with the pinned revision. The macOS offline gap is accepted and the CPU-limited timeouts are tracked separately. | [Issue #227](https://github.com/techflowasia/mittr-coder/issues/227) |
