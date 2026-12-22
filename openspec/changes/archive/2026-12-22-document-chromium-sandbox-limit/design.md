@@ -2,7 +2,7 @@
 
 ## Context
 
-See proposal.md for the reason. The evidence is [the Linux x86_64 record](../../../docs/verification/linux-x86-64-offline-and-sandbox-8a1d1bb.md): one host (Ubuntu 24.04.5, kernel 7.0.0-1021-aws), Node 22.24.0 and 24.24.0, a normal user. The README's browser section already covers installation, `--with-deps`, `PLAYWRIGHT_BROWSERS_PATH` and troubleshooting, and says nothing about the sandbox.
+See proposal.md for the reason. The evidence is [the Linux x86_64 record](../../../../docs/verification/linux-x86-64-offline-and-sandbox-8a1d1bb.md): one host (Ubuntu 24.04.5, kernel 7.0.0-1021-aws), Node 22.24.0 and 24.24.0, a normal user. The README's browser section already covers installation, `--with-deps`, `PLAYWRIGHT_BROWSERS_PATH` and troubleshooting, and says nothing about the sandbox.
 
 `use-playwright-managed-chromium` is not archived. It has a delta for the requirement "A missing browser is never skipped silently". That delta and this one touch the same capability.
 
