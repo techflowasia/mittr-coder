@@ -12,6 +12,59 @@ const extension = () => vscode.extensions.all.find((e) => e.packageJSON?.name ==
 const MENU_WHEN = 'editorTextFocus && editorHasSelection';
 const PALETTE_WHEN = 'editorHasSelection';
 
+type Answer = { ok: true } | { ok: false; reason: string };
+type Recorded = {
+	action: string;
+	snapshot?: { relativePath?: string; selection?: { text: string; startLine: number; endLine: number } };
+	problems?: Array<{ line: number; message: string }>;
+};
+
+/** Replaces `showWarningMessage` so the warnings are recorded instead of shown. */
+function stubWarnings(): { warnings: string[]; restore: () => void } {
+	const warnings: string[] = [];
+	const win = vscode.window as unknown as { showWarningMessage: (m: string) => Thenable<unknown> };
+	const original = win.showWarningMessage;
+	win.showWarningMessage = (m: string) => {
+		warnings.push(m);
+		return Promise.resolve(undefined);
+	};
+	return { warnings, restore: () => (win.showWarningMessage = original) };
+}
+
+/**
+ * Runs `quickAction` on a provider whose controller is a recording stand-in, so the test sees exactly what the
+ * extension captured and asked for, without a page or a model. `timed` lets a suite measure the call.
+ */
+async function captureQuickAction(
+	action: 'explain' | 'fix',
+	editor: vscode.TextEditor | undefined,
+	answer: Answer = { ok: true },
+	timed: (run: () => Promise<void>) => Promise<void> = (run) => run(),
+) {
+	const requests: unknown[] = [];
+	const focused: string[] = [];
+	const fake = {
+		ensureController: () => ({
+			startQuickAction: async (request: unknown) => {
+				requests.push(request);
+				const r = request as { snapshot?: { relativePath?: string; selection?: unknown } };
+				if (!r.snapshot?.selection) {
+					return { ok: false, reason: 'Select some code first.' };
+				}
+				if (r.snapshot.relativePath === '.env') {
+					return { ok: false, reason: '.env is excluded because it may contain secrets.' };
+				}
+				return { ok: true, outcome: Promise.resolve(answer) };
+			},
+		}),
+		focus: async () => {
+			focused.push('focus');
+		},
+	};
+	await timed(() => ChatViewProvider.prototype.quickAction.call(fake as unknown as ChatViewProvider, action, editor));
+	return { requests: requests as Recorded[], focused };
+}
+
 suite('Editor quick actions in the manifest', () => {
 	test('two commands, one "Mittr Code" submenu in the editor right-click menu, and palette entries, all only with a selection', () => {
 		const contributes = extension().packageJSON.contributes;
@@ -51,6 +104,61 @@ suite('Editor quick actions in the manifest', () => {
 	});
 });
 
+/**
+ * The refusal, warning and chat-state cases. They run against a stand-in editor that is never opened in VS Code,
+ * so they need no editor tab, no activation and no real selection. The real editor path is in the suite below.
+ */
+suite('Editor quick action logic', () => {
+	let warnings: string[];
+	let restore: () => void;
+	let dir: string;
+
+	setup(() => {
+		({ warnings, restore } = stubWarnings());
+		dir = vscode.workspace.workspaceFolders![0].uri.fsPath;
+	});
+	teardown(() => restore());
+
+	/** A stand-in with the parts of a text editor that the quick action reads: the document and the selection. */
+	function standIn(file: string, text: string, selection: vscode.Selection): vscode.TextEditor {
+		const lines = text.split('\n');
+		const offset = (p: vscode.Position) => lines.slice(0, p.line).reduce((n, l) => n + l.length + 1, 0) + p.character;
+		const document = {
+			uri: vscode.Uri.file(path.join(dir, file)),
+			isClosed: false,
+			isUntitled: false,
+			getText: (range?: vscode.Range) => (range ? text.slice(offset(range.start), offset(range.end)) : text),
+		};
+		return { document, selection } as unknown as vscode.TextEditor;
+	}
+
+	const none = new vscode.Selection(0, 0, 0, 0);
+
+	test('on .env the editor says why, and the chat is not opened', async () => {
+		const editor = standIn('.env', 'TOKEN=zebra\n', new vscode.Selection(0, 0, 0, 1));
+		const { focused } = await captureQuickAction('explain', editor);
+		assert.deepStrictEqual(warnings, ['.env is excluded because it may contain secrets.']);
+		assert.deepStrictEqual(focused, []);
+	});
+
+	test('with no editor or no selection nothing harmful happens: a short warning, and the chat is not opened', async () => {
+		const editor = standIn('src/app.ts', Array.from({ length: 30 }, (_, i) => `const v${i + 1} = ${i + 1};`).join('\n') + '\n', none);
+		for (const target of [editor, undefined]) {
+			warnings.length = 0;
+			const { focused } = await captureQuickAction('fix', target);
+			assert.deepStrictEqual(warnings, ['Select some code first.']);
+			assert.deepStrictEqual(focused, []);
+		}
+	});
+
+	test('when the page does not fill (the box has text), the editor says so after the chat opened', async () => {
+		const editor = standIn('src/app.ts', Array.from({ length: 30 }, (_, i) => `const v${i + 1} = ${i + 1};`).join('\n') + '\n', new vscode.Selection(0, 0, 1, 0));
+		const { focused } = await captureQuickAction('explain', editor, { ok: false, reason: 'The message box is not empty, or the chat is waiting for an answer.' });
+		assert.deepStrictEqual(focused, ['focus']);
+		assert.deepStrictEqual(warnings, ['The message box is not empty, or the chat is waiting for an answer.']);
+	});
+});
+
 suite('Editor quick actions in the editor', function () {
 	// Opening and closing an editor took up to 4.7 s on a 0.5 CPU host (docs/verification/quick-actions-227.md).
 	this.timeout(15_000);
@@ -64,8 +172,7 @@ suite('Editor quick actions in the editor', function () {
 	suiteTeardown(timing.flush);
 	let dir: string;
 	let diagnostics: vscode.DiagnosticCollection;
-	const warnings: string[] = [];
-	const posted: unknown[] = [];
+	let warnings: string[];
 	let restore: () => void;
 
 	setup(function () {
@@ -82,15 +189,7 @@ suite('Editor quick actions in the editor', function () {
 		fs.writeFileSync(path.join(dir, 'src', 'app.ts'), Array.from({ length: 30 }, (_, i) => `const v${i + 1} = ${i + 1};`).join('\n') + '\n');
 		fs.writeFileSync(path.join(dir, '.env'), 'TOKEN=zebra\n');
 		diagnostics = vscode.languages.createDiagnosticCollection('mittr-quick-action-test');
-		const win = vscode.window as unknown as { showWarningMessage: (m: string) => Thenable<unknown> };
-		const original = win.showWarningMessage;
-		win.showWarningMessage = (m: string) => {
-			warnings.push(m);
-			return Promise.resolve(undefined);
-		};
-		restore = () => (win.showWarningMessage = original);
-		warnings.length = 0;
-		posted.length = 0;
+		({ warnings, restore } = stubWarnings());
 		finish();
 	}
 
@@ -111,39 +210,12 @@ suite('Editor quick actions in the editor', function () {
 		return editor;
 	}
 
-	/**
-	 * Runs `quickAction` on a provider whose controller is a recording stand-in, so the test sees exactly what the
-	 * extension captured and asked for, without a page or a model.
-	 */
-	async function capture(action: 'explain' | 'fix', editor: vscode.TextEditor | undefined, answer: { ok: true } | { ok: false; reason: string } = { ok: true }) {
-		const requests: unknown[] = [];
-		const focused: string[] = [];
-		const fake = {
-			ensureController: () => ({
-				startQuickAction: async (request: unknown) => {
-					requests.push(request);
-					const r = request as { snapshot?: { relativePath?: string; selection?: unknown } };
-					if (!r.snapshot?.selection) {
-						return { ok: false, reason: 'Select some code first.' };
-					}
-					if (r.snapshot.relativePath === '.env') {
-						return { ok: false, reason: '.env is excluded because it may contain secrets.' };
-					}
-					return { ok: true, outcome: Promise.resolve(answer) };
-				},
-			}),
-			focus: async () => {
-				focused.push('focus');
-			},
-		};
-		await measure('direct', () => ChatViewProvider.prototype.quickAction.call(fake as unknown as ChatViewProvider, action, editor));
-		return { requests: requests as Array<{ action: string; snapshot?: { relativePath?: string; selection?: { text: string; startLine: number; endLine: number } }; problems?: Array<{ line: number; message: string }> }>, focused };
-	}
+	const timedDirect = (run: () => Promise<void>) => measure('direct', run);
 
 	timedTest('Explain captures the selected lines of the editor it ran in, opens the chat, and sends no problems', async () => {
 		const editor = await open('src/app.ts', 10, 11);
 		diagnostics.set(editor.document.uri, [new vscode.Diagnostic(new vscode.Range(9, 0, 9, 5), 'bad', vscode.DiagnosticSeverity.Error)]);
-		const { requests, focused } = await capture('explain', editor);
+		const { requests, focused } = await captureQuickAction('explain', editor, { ok: true }, timedDirect);
 		assert.strictEqual(requests.length, 1);
 		assert.strictEqual(requests[0].action, 'explain');
 		assert.deepStrictEqual(requests[0].snapshot?.selection, { text: 'const v10 = 10;\nconst v11 = 11;\n', startLine: 10, endLine: 11 });
@@ -156,33 +228,8 @@ suite('Editor quick actions in the editor', function () {
 	timedTest('Fix also reads what the editor reports for that file', async () => {
 		const editor = await open('src/app.ts', 10, 11);
 		diagnostics.set(editor.document.uri, [new vscode.Diagnostic(new vscode.Range(9, 0, 9, 5), 'bad', vscode.DiagnosticSeverity.Error)]);
-		const { requests } = await capture('fix', editor);
+		const { requests } = await captureQuickAction('fix', editor, { ok: true }, timedDirect);
 		assert.ok(requests[0].problems?.some((p) => p.line === 10 && p.message === 'bad'));
-	});
-
-	timedTest('on .env the editor says why, and the chat is not opened', async () => {
-		const editor = await open('.env', 1, 1);
-		const { focused } = await capture('explain', editor);
-		assert.deepStrictEqual(warnings, ['.env is excluded because it may contain secrets.']);
-		assert.deepStrictEqual(focused, []);
-	});
-
-	timedTest('with no editor or no selection nothing harmful happens: a short warning, and the chat is not opened', async () => {
-		const editor = await measure('open', () => vscode.window.showTextDocument(vscode.Uri.file(path.join(dir, 'src', 'app.ts'))));
-		editor.selection = new vscode.Selection(0, 0, 0, 0);
-		for (const target of [editor, undefined]) {
-			warnings.length = 0;
-			const { focused } = await capture('fix', target);
-			assert.deepStrictEqual(warnings, ['Select some code first.']);
-			assert.deepStrictEqual(focused, []);
-		}
-	});
-
-	timedTest('when the page does not fill (the box has text), the editor says so after the chat opened', async () => {
-		const editor = await open('src/app.ts', 1, 2);
-		const { focused } = await capture('explain', editor, { ok: false, reason: 'The message box is not empty, or the chat is waiting for an answer.' });
-		assert.deepStrictEqual(focused, ['focus']);
-		assert.deepStrictEqual(warnings, ['The message box is not empty, or the chat is waiting for an answer.']);
 	});
 
 	timedTest('the editor it ran in: the menu\'s document, else the active editor', async () => {
