@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
-### Requirement: Editor tests tolerate a CPU-limited host
-The extension's editor tests SHALL allow at least 15 seconds for each test and hook, so a host limited to 0.5 CPU passes them. The allowance SHALL NOT remove or weaken any assertion.
+### Requirement: Quick-action editor tests tolerate a CPU-limited host
+The extension's quick-action editor tests SHALL allow at least 15 seconds for each of their tests and hooks, so a host limited to 0.5 CPU passes them. The allowance SHALL NOT remove or weaken any assertion.
 
 #### Scenario: A CPU-limited host
 - **WHEN** the extension suite runs on one native Linux host limited to 0.5 CPU

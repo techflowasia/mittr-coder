@@ -49,6 +49,6 @@ One native Linux x86_64 Lightsail Ubuntu 24.04.5 VM (`c_xlarge_1_0`, 4 vCPU, 8 G
 | L4 | 50000 100000 | 0 | 103 | 0 | 657 | 67 | 4203 | 3098 |
 | L5 | 50000 100000 | 0 | 103 | 0 | 639 | 66 | 4105 | 2195 |
 
-All seven cases in the suite ran and every timing span finished in all six runs. The limited bodies and teardowns were still longer than the old 2,000 ms default, so the pass depends on the new deadline. These are five runs on one host with a fixed quota: they do not explain the original burstable host, or why VS Code takes this long to open and close an editor.
+All seven cases in the suite ran and every timing span finished in all six runs. In every limited run the worst body and the worst teardown were still longer than the old 2,000 ms default, so the pass depends on the new deadline. These are five runs on one host with a fixed quota: they do not explain the original burstable host, or why VS Code takes this long to open and close an editor.
 
 Local check of the same change: macOS ARM64, diagnostics off, `pnpm run compile` and `pnpm run ci:local` passed (103 extension tests, 33 OpenSpec items, CLI smoke). The 22 host and 3 CLI live-provider tests that need `MITTR_LIVE=1` were skipped.
