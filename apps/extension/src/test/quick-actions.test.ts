@@ -51,7 +51,9 @@ suite('Editor quick actions in the manifest', () => {
 	});
 });
 
-suite('Editor quick actions in the editor', () => {
+suite('Editor quick actions in the editor', function () {
+	// Opening and closing an editor took up to 4.7 s on a 0.5 CPU host (docs/verification/quick-actions-227.md).
+	this.timeout(15_000);
 	const timing = createTiming(process.env.MITTR_QUICK_ACTION_TIMING === '1');
 	const { measure } = timing;
 	const cases: string[] = [];
