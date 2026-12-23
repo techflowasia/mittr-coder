@@ -33,3 +33,22 @@ Local verification on the same instrumented working tree before report edits: ma
 Skipped checks in `ci:local`: 22 host and 3 CLI tests were pending, all live-provider tests that need `MITTR_LIVE=1`; none were run.
 
 A later macOS run with diagnostics on had one failure outside quick actions (102/103): the EditorBuffers undo test reported that the test window never got operating-system focus. A rerun under `caffeinate` passed 103/103. The cause was not isolated.
+
+## After raising the deadline, 2026-12-23
+
+The "Editor quick actions in the editor" suite now has a 15,000 ms deadline. Assertions, test order and product code are unchanged.
+
+One native Linux x86_64 Lightsail Ubuntu 24.04.5 VM (`c_xlarge_1_0`, 4 vCPU, 8 GB), an existing instance that was reused and deleted after the runs. A copy of the working tree on `fa590e5` with the change (test file SHA-256 `ab15404f931d006c057f9184778432218e40090831882ed622093032a682a9af`, matching the local file), Node 24.24.0, pnpm 12.21.0 frozen lockfile, VS Code 1.151.1. Same `vscode-test` command, systemd service and `CPUWeight=100` as above, with diagnostics on. cgroup v2 `cpu.max` was read in every run.
+
+| Run | cpu.max | Exit | Tests passing | Mocha timeouts | nr_throttled | Wall s | Worst body ms | Worst teardown ms |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| U1 | max 100000 | 0 | 103 | 0 | 0 | 19 | 446 | 343 |
+| L1 | 50000 100000 | 0 | 103 | 0 | 662 | 68 | 3605 | 3198 |
+| L2 | 50000 100000 | 0 | 103 | 0 | 656 | 67 | 4088 | 2194 |
+| L3 | 50000 100000 | 0 | 103 | 0 | 649 | 67 | 4597 | 3098 |
+| L4 | 50000 100000 | 0 | 103 | 0 | 657 | 67 | 4203 | 3098 |
+| L5 | 50000 100000 | 0 | 103 | 0 | 639 | 66 | 4105 | 2195 |
+
+All seven cases in the suite ran and every timing span finished in all six runs. In every limited run the worst body and the worst teardown were still longer than the old 2,000 ms default, so the pass depends on the new deadline. These are five runs on one host with a fixed quota: they do not explain the original burstable host, or why VS Code takes this long to open and close an editor.
+
+Local check of the same change: macOS ARM64, diagnostics off, `pnpm run compile` and `pnpm run ci:local` passed (103 extension tests, 33 OpenSpec items, CLI smoke). The 22 host and 3 CLI live-provider tests that need `MITTR_LIVE=1` were skipped.
