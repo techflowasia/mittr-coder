@@ -9,4 +9,4 @@
 
 - [x] 2.1 Run `pnpm run compile` and the extension tests locally, and check every case still runs with the same assertions.
 - [x] 2.2 Run `pnpm run ci:local` locally with diagnostics off and record the commit, environment and skipped checks.
-- [ ] 2.3 Record in the pull request how the logic suite's time compares with before the split, from the macOS run. A 0.5 CPU run is not part of this change; it needs a new Linux host and is a separate decision.
+- [x] 2.3 Record in the pull request how the logic suite's time compares with before the split, from the macOS run. A 0.5 CPU run is not part of this change; it needs a new Linux host and is a separate decision.
