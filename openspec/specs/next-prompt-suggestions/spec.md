@@ -6,13 +6,42 @@ Defines the suggested next prompts: when the host asks for them, what is sent, h
 
 ## Requirements
 
-### Requirement: Suggestions are off unless the user turns them on
-The system SHALL NOT request suggestions unless the setting `suggestions.enabled` is on. The default SHALL be off. While it is off, no request for suggestions SHALL be made and no suggestion SHALL be shown.
+### Requirement: Suggestions are enabled by default for signed-in Mittr users
+In VS Code, the system SHALL honor an explicit user-level `suggestions.enabled` value. If unset, it SHALL enable suggestions only while the user is signed in to Mittr. Sign-in and reload SHALL NOT write, clear, or reset the stored preference or themselves trigger a suggestion request. While suggestions are off, the system SHALL NOT request or show suggestions.
 
 #### Scenario: Default
-- **GIVEN** the user never changed the setting
-- **WHEN** a reply completes
-- **THEN** no extra request is made and no suggestion is shown
+- **GIVEN** no explicit user-level preference is set and the user is signed out
+- **WHEN** an otherwise eligible reply completes
+- **THEN** no suggestion request is made and no suggestion is shown
+
+#### Scenario: Default after sign-in
+- **GIVEN** no explicit user-level preference is set
+- **WHEN** Mittr sign-in succeeds
+- **THEN** suggestions are enabled without saving a preference or making a request at sign-in
+- **AND** the next eligible reply triggers a suggestion request
+
+#### Scenario: Default after signed-in reload
+- **GIVEN** no explicit user-level preference is set and the user is signed in to Mittr
+- **WHEN** VS Code reloads and restores the signed-in session
+- **THEN** suggestions are enabled without saving a preference or making a request on reload
+- **AND** the next eligible reply triggers a suggestion request
+
+#### Scenario: Explicit opt-out survives sign-in
+- **GIVEN** the user explicitly saved `suggestions.enabled` as `false` at the user level
+- **WHEN** Mittr sign-in succeeds
+- **THEN** the saved value remains `false` and suggestions stay off
+- **AND** the next otherwise eligible reply makes no suggestion request and shows no suggestions
+
+#### Scenario: Explicit opt-out survives signed-in reload
+- **GIVEN** the user is signed in to Mittr and explicitly saved `suggestions.enabled` as `false` at the user level
+- **WHEN** VS Code reloads and restores the signed-in session
+- **THEN** the saved value remains `false` and suggestions stay off
+- **AND** the next otherwise eligible reply makes no suggestion request and shows no suggestions
+
+#### Scenario: Explicit opt-in still works while signed out
+- **GIVEN** the user is signed out of Mittr, uses a configured chat provider, and explicitly saved `suggestions.enabled` as `true` at the user level
+- **WHEN** an eligible reply completes
+- **THEN** a suggestion request is made
 
 #### Scenario: Turned off while shown
 - **GIVEN** suggestions are shown
@@ -151,8 +180,8 @@ The system SHALL remove the shown suggestions, and stop any request still runnin
 - **THEN** the same suggestions are still shown, until one of the events above clears them
 
 ### Requirement: The cost and the data are stated
-The system SHALL say, where the setting is shown, that each completed reply uses one extra request to the model, and that the latest message and the latest reply are sent to the same provider as the chat.
+The system SHALL say, where the setting is shown, that each eligible completed reply can trigger one extra request to the model and that the latest user message and assistant reply are sent to the same provider as the chat.
 
 #### Scenario: Setting text
-- **WHEN** the user sees the setting
-- **THEN** the cost and the data sent are stated next to it, before it is turned on
+- **WHEN** the user sees the setting, including when it is on by default
+- **THEN** the cost and the data sent are stated next to it

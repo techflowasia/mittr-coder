@@ -234,7 +234,7 @@ The page, its messages and its saved state SHALL NOT carry an API key, a token, 
 - **THEN** the Model group may say that a key is set and offers "Set API key", which opens the masked prompt, and the key value is not in any message to the page
 
 ### Requirement: Suggested prompts have a switch on the page
-The system SHALL show, in the Behavior group, a switch for `suggestions.enabled`, off by default, with a line saying that each completed reply uses one extra request and that the latest message and reply are sent to the same provider as the chat. Changing it SHALL NOT need the host's confirmation, because it sends text only where the chat already sends it.
+The Behavior group SHALL show a switch for `suggestions.enabled` that reflects the effective value, including the signed-in default when no explicit user preference is saved. The switch SHALL disclose that an eligible completed reply can trigger one extra request and that the latest user message and assistant reply are sent to the same provider as the chat. Changing the switch SHALL NOT require host confirmation.
 
 #### Scenario: Turn on
 - **GIVEN** the switch is off
@@ -245,21 +245,41 @@ The system SHALL show, in the Behavior group, a switch for `suggestions.enabled`
 - **WHEN** the user turns it off
 - **THEN** it is off at once, shown suggestions disappear, and no dialog is shown
 
+#### Scenario: Show the signed-in default
+- **GIVEN** no explicit user-level preference is set
+- **WHEN** the user views the switch after Mittr sign-in or a reload that restores the signed-in session
+- **THEN** the switch shows on
+
+#### Scenario: Show the saved opt-out after sign-in
+- **GIVEN** the user explicitly saved the switch as off
+- **WHEN** the user views the switch after successfully signing in to Mittr
+- **THEN** the switch still shows off and the saved value remains `false`
+
+#### Scenario: Show the saved opt-out after reload
+- **GIVEN** the user is signed in to Mittr and explicitly saved the switch as off
+- **WHEN** the user views the switch after reloading VS Code and restoring the signed-in session
+- **THEN** the switch still shows off and the saved value remains `false`
+
 #### Scenario: Statement of cost
-- **WHEN** the user looks at the switch
+- **WHEN** the user looks at the switch, including when it is on by default
 - **THEN** the line next to it names the extra request and what is sent
 
 ### Requirement: Only the user's own value counts for suggestions
-The system SHALL write `suggestions.enabled` to the user's own level only and SHALL ignore any value a workspace sets for it, so a workspace cannot turn suggestions on.
+The system SHALL write `suggestions.enabled` to the user's own level only. Only an explicit user-level value SHALL override the signed-in default. The system SHALL ignore workspace values regardless of sign-in state.
 
 #### Scenario: Written at the user level
 - **WHEN** the user changes the switch
 - **THEN** only the user's own value is written
 
 #### Scenario: Not from the workspace
-- **GIVEN** a workspace file sets the key to on
-- **WHEN** a reply completes
-- **THEN** no request for suggestions is made, because only the user's own value counts
+- **GIVEN** a workspace file sets the key to on, the user is signed out, and no user-level preference is set
+- **WHEN** an otherwise eligible reply completes
+- **THEN** no request for suggestions is made and the switch stays off
+
+#### Scenario: Workspace cannot override the signed-in default
+- **GIVEN** a workspace file sets the key to off, the user is signed in, and no user-level preference is set
+- **WHEN** an eligible reply completes
+- **THEN** a request for suggestions is made and the switch stays on
 
 ### Requirement: The suggestions switch is not changed while a reply runs
 The system SHALL refuse a change to `suggestions.enabled` while a reply is running, with a reason, and SHALL write nothing.
