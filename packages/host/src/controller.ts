@@ -249,7 +249,9 @@ export class ChatController {
 		if (this.model && this.provider !== 'mittr') {
 			this.recentModels.push(this.model);
 		}
-		this.initialization = this.restoreLatestConversation().then(() => this.restoreApproval());
+		this.initialization = this.resolveProviderDefault()
+			.then(() => this.restoreLatestConversation())
+			.then(() => this.restoreApproval());
 	}
 
 	/** Handles one raw message from the UI. Anything that is not a valid message is ignored. */
@@ -1480,6 +1482,36 @@ export class ChatController {
 		this.dirty = false;
 		this.historyOpen = false;
 		this.historyError = undefined;
+	}
+
+	/**
+	 * Checks the Mittr session when no provider is explicitly configured, so the default respects an active session.
+	 * Runs before the first message is handled, as part of `this.initialization`.
+	 */
+	private async resolveProviderDefault(): Promise<void> {
+		const mittr = this.deps.mittr;
+		if (!mittr) {
+			return;
+		}
+		const configured = this.deps.settings.get('provider');
+		if (isProviderId(configured)) {
+			return;
+		}
+		try {
+			const status = await mittr.session.status();
+			if (this.disposed) {
+				return;
+			}
+			if (status.signedIn) {
+				this.provider = 'mittr';
+				this.configuredMittrModel = this.model !== '';
+				if (this.model && this.provider !== 'mittr') {
+					this.recentModels.push(this.model);
+				}
+			}
+		} catch {
+			// Fall back to the constructor default (anthropic) if the session check fails.
+		}
 	}
 
 	/**
