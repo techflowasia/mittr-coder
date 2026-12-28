@@ -1360,7 +1360,7 @@ button:focus-visible,
 .suggestion-bar {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 6px;
+	gap: 8px;
 	min-width: 0;
 }
 
@@ -1370,12 +1370,34 @@ button:focus-visible,
 	overflow-wrap: anywhere;
 	text-align: start;
 	border: 1px solid var(--vscode-button-secondaryBackground);
-	border-radius: 6px;
-	padding: 6px 8px;
+	border-radius: 4px;
+	padding: 8px 10px;
 	background: var(--vscode-button-secondaryBackground);
 	color: var(--vscode-button-secondaryForeground);
 }
 
 .suggestion-bar button:hover {
-	background: var(--vscode-button-secondaryHoverBackground);
+	background: var(--vscode-list-activeSelectionBackground, var(--vscode-button-secondaryHoverBackground));
+	color: var(--vscode-list-activeSelectionForeground, var(--vscode-button-secondaryForeground));
+}
+
+.suggestion-bar {
+	animation: fadeIn 200ms ease;
+}
+
+@keyframes fadeIn {
+	from {
+		opacity: 0;
+		transform: translateY(-4px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.suggestion-bar {
+		animation: none;
+	}
 }
