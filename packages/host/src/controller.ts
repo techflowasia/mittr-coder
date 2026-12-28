@@ -50,7 +50,7 @@ import type { ConfirmPort, EditorPort, EditorSnapshot, FileListPort, LogPort, Pa
 import { resolveProvider, type ProviderFactoryDeps, type ResolvedProvider } from './provider-factory';
 
 export interface ControllerDeps {
-	/** Only the editor offers suggestions. Read the user's own setting on every use. */
+	/** Only the editor offers suggestions. Read the user's own setting on every use; `undefined` means unset. */
 	suggestions?: { enabled(): boolean | undefined };
 	panel: PanelPort;
 	keys: KeyStore;
@@ -424,7 +424,7 @@ export class ChatController {
 
 	/** Called when the tab becomes visible again or the editor/selection/key/settings changed. */
 	async refresh(): Promise<void> {
-		if (!this.deps.suggestions?.enabled()) { this.clearSuggestions(); }
+		if (!(await this.suggestionsOn())) { this.clearSuggestions(); }
 		if (!this.disposed) {
 			await this.pushState();
 		}
@@ -736,14 +736,39 @@ export class ChatController {
 		this.suggestions = [];
 	}
 
+	/**
+	 * Whether suggestions are on right now, in one order: no suggestion capability (a host that does not offer them) is
+	 * off; an explicit user preference is used as saved; otherwise the current Mittr session decides, on while signed
+	 * in, off when signed out or the session cannot be read. The same value drives the Settings switch and the request
+	 * gate, so a saved `false` is never replaced by the signed-in default.
+	 */
+	private async suggestionsOn(): Promise<boolean> {
+		if (!this.deps.suggestions) {
+			return false;
+		}
+		const preference = this.deps.suggestions.enabled();
+		if (preference !== undefined) {
+			return preference;
+		}
+		const mittr = this.deps.mittr;
+		if (!mittr) {
+			return false;
+		}
+		try {
+			return (await mittr.session.status()).signedIn;
+		} catch {
+			return false;
+		}
+	}
+
 	private async startSuggestions(provider: LLMProvider, model: string, user: string, reply: string, generation: number): Promise<void> {
-		if (!this.deps.suggestions?.enabled() || this.disposed || this.running || this.interactions.current() || this.historyOpen || this.settingsOpen) { return; }
+		if (!(await this.suggestionsOn()) || this.disposed || this.running || this.interactions.current() || this.historyOpen || this.settingsOpen) { return; }
 		const abort = new AbortController();
 		this.suggestionAbort = abort;
 		const timer = setTimeout(() => abort.abort(), 15_000);
 		try {
 			const result = await suggest(provider, suggestionRequest(model, user, reply), abort.signal);
-			if (!abort.signal.aborted && !this.disposed && generation === this.suggestionGeneration && this.deps.suggestions.enabled()) {
+			if (!abort.signal.aborted && !this.disposed && generation === this.suggestionGeneration && (await this.suggestionsOn())) {
 				this.suggestions = result;
 				await this.pushState();
 			}
@@ -1295,7 +1320,7 @@ export class ChatController {
 	}
 
 	/** The settings as the page shows them: each one as the rest of the extension reads it, so a bad stored value shows as the default in use. */
-	private settingsValues(store: SettingsStorePort): { values: SettingsValues; overridden: SettingKey[] } {
+	private settingsValues(store: SettingsStorePort, suggestionsEnabled: boolean): { values: SettingsValues; overridden: SettingKey[] } {
 		const overridden: SettingKey[] = [];
 		const read = (key: SettingKey): unknown => {
 			const stored = store.read(key);
@@ -1311,7 +1336,7 @@ export class ChatController {
 		const contextWindow = read('contextWindow');
 		const commands = read('autoApprove.commands');
 		const values: SettingsValues = {
-			'suggestions.enabled': read('suggestions.enabled') === true,
+			'suggestions.enabled': suggestionsEnabled,
 			'mittr.environment': parseMittrEnvironment(text('mittr.environment')),
 			'anthropic.baseUrl': text('anthropic.baseUrl'),
 			'openaiCompatible.baseUrl': text('openaiCompatible.baseUrl'),
@@ -1326,12 +1351,12 @@ export class ChatController {
 	}
 
 	/** What the page shows. Values, names and flags only: no key, token or conversation text. */
-	private settingsView(): SettingsView | undefined {
+	private async settingsView(): Promise<SettingsView | undefined> {
 		const page = this.deps.settingsPage;
 		if (!page || !this.settingsOpen) {
 			return undefined;
 		}
-		const { values, overridden } = this.settingsValues(page.store);
+		const { values, overridden } = this.settingsValues(page.store, await this.suggestionsOn());
 		return {
 			values,
 			overridden,
@@ -1365,7 +1390,7 @@ export class ChatController {
 			await refuse(checked.reason);
 			return;
 		}
-		const previous = this.settingsValues(page.store).values[key];
+		const previous = this.settingsValues(page.store, await this.suggestionsOn()).values[key];
 		const next = checked.value;
 		if (JSON.stringify(previous) === JSON.stringify(next)) {
 			this.settingsRefused = undefined;
@@ -1658,7 +1683,7 @@ export class ChatController {
 		const open = this.interactions.current();
 		const pending = open ? structuredClone(open) : undefined;
 		const kinds = this.policy.kinds();
-		const settings = this.settingsView();
+		const settings = await this.settingsView();
 		// Between replies only: the chat gets paths and actions, never the text the checkpoint holds.
 		const checkpoint = this.running ? undefined : this.deps.checkpoints?.store.view();
 		return {

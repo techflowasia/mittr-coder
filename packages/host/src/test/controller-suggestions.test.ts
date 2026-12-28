@@ -5,7 +5,9 @@ import { KeyStore } from '../keys';
 import { ToolRegistry, createReadTools } from '@mittr/core';
 import { FakeFileSystem } from '@mittr/core/testing';
 import type { ControllerDeps } from '../controller';
-import { FakeEditor, FakePanel, FakeSecrets, FakeSettings, FakeSetup } from './fakes';
+import { FakeConfirm, FakeEditor, FakePanel, FakeSecrets, FakeSettings, FakeSettingsStore, FakeSetup } from './fakes';
+import { MittrCatalog } from '../mittr-catalog';
+import { makeSession, storeSession } from './mittr-server';
 
 const reply = 'A completed explanation of the change and its next steps. '.repeat(3);
 const settle = () => new Promise<void>((resolve) => setImmediate(resolve));
@@ -114,6 +116,99 @@ suite('Controller suggestions lifecycle', () => {
 		await controller.handle({ type: 'stop' });
 		await turn;
 		assert.strictEqual(provider.requests.length, 1);
+		controller.dispose();
+	});
+});
+
+/**
+ * A controller with a real Mittr session (fakes from mittr-server) and a suggestion capability whose preference is
+ * `preference`. `capability: false` leaves the capability out entirely, as a host that cannot suggest does.
+ * `signedIn: 'throws'` makes the session status fail on every read.
+ */
+function mittrRig(options: { preference: boolean | undefined; signedIn: boolean | 'throws'; capability?: boolean }) {
+	const ctx = makeSession();
+	if (options.signedIn === true) {
+		storeSession(ctx.secrets, { access: 'access-1', refresh: 'refresh-1', expiresAt: ctx.clock.now() + 3_600_000 });
+	}
+	const session = options.signedIn === 'throws'
+		? Object.assign(Object.create(Object.getPrototypeOf(ctx.session)), ctx.session, { status: async () => { throw new Error('session unreadable'); } })
+		: ctx.session;
+	const catalog = new MittrCatalog({ session: ctx.session, fetch: ctx.server.fetch, environment: () => ctx.state.environment });
+	const panel = new FakePanel();
+	const provider = new FakeProvider([[{ text: reply }], [{ text: 'Run tests' }], [{ text: 'Next answer' }]]);
+	const controller = new ChatController({
+		panel,
+		keys: new KeyStore(new FakeSecrets(), ctx.session),
+		settings: new FakeSettings({ provider: 'mittr', model: 'mittr-fast' }),
+		editor: new FakeEditor(),
+		setup: new FakeSetup(),
+		settingsPage: { store: new FakeSettingsStore(options.preference === undefined ? {} : { 'suggestions.enabled': options.preference }), confirm: new FakeConfirm(true) },
+		...(options.capability === false ? {} : { suggestions: { enabled: () => options.preference } }),
+		mittr: { session, catalog, environment: () => ctx.state.environment },
+		resolveProvider: async () => ({ ok: true, provider, apiKey: undefined }),
+	});
+	return { controller, panel, provider };
+}
+
+suite('Controller suggestions: explicit opt-out and signed-in default', () => {
+	test('an explicit false stays off after sign-in: the first eligible reply makes no request and shows nothing', async () => {
+		const { controller, panel, provider } = mittrRig({ preference: false, signedIn: true });
+		await controller.handle({ type: 'ready' });
+		await controller.handle({ type: 'send', text: 'Explain this' });
+		await settle();
+		assert.strictEqual(provider.requests.length, 1, 'only the chat reply is requested');
+		assert.strictEqual(panel.last().suggestions, undefined);
+		controller.dispose();
+	});
+
+	test('control: the same signed-in session with no saved preference does request suggestions', async () => {
+		const { controller, panel, provider } = mittrRig({ preference: undefined, signedIn: true });
+		await controller.handle({ type: 'ready' });
+		await controller.handle({ type: 'send', text: 'Explain this' });
+		await settle();
+		assert.strictEqual(provider.requests.length, 2, 'the chat reply and one suggestion request');
+		assert.deepStrictEqual(panel.last().suggestions, ['Run tests']);
+		controller.dispose();
+	});
+
+	test('an explicit false stays off after a fresh controller restores a signed-in session (reload)', async () => {
+		const reloaded = mittrRig({ preference: false, signedIn: true });
+		await reloaded.controller.handle({ type: 'ready' });
+		await reloaded.controller.handle({ type: 'settings_show' });
+		assert.strictEqual(reloaded.panel.last().settings?.values['suggestions.enabled'], false, 'Settings shows off');
+		await reloaded.controller.handle({ type: 'send', text: 'Explain this' });
+		await settle();
+		assert.strictEqual(reloaded.provider.requests.length, 1, 'no suggestion request after reload');
+		assert.strictEqual(reloaded.panel.last().suggestions, undefined);
+		reloaded.controller.dispose();
+	});
+
+	test('an unset preference follows the signed-in default: on when signed in, off when signed out, no request on ready', async () => {
+		const signedIn = mittrRig({ preference: undefined, signedIn: true });
+		await signedIn.controller.handle({ type: 'ready' });
+		await signedIn.controller.handle({ type: 'settings_show' });
+		assert.strictEqual(signedIn.panel.last().settings?.values['suggestions.enabled'], true, 'Settings shows the signed-in default');
+		assert.strictEqual(signedIn.provider.requests.length, 0, 'ready makes no request');
+		signedIn.controller.dispose();
+
+		const signedOut = mittrRig({ preference: undefined, signedIn: false });
+		await signedOut.controller.handle({ type: 'ready' });
+		await signedOut.controller.handle({ type: 'settings_show' });
+		assert.strictEqual(signedOut.panel.last().settings?.values['suggestions.enabled'], false);
+		signedOut.controller.dispose();
+	});
+
+	test('an unset preference with a session that cannot be read is off', async () => {
+		const { controller, panel } = mittrRig({ preference: undefined, signedIn: 'throws' });
+		await controller.handle({ type: 'settings_show' });
+		assert.strictEqual(panel.last().settings?.values['suggestions.enabled'], false);
+		controller.dispose();
+	});
+
+	test('no suggestion capability is off, even when signed in', async () => {
+		const { controller, panel } = mittrRig({ preference: undefined, signedIn: true, capability: false });
+		await controller.handle({ type: 'settings_show' });
+		assert.strictEqual(panel.last().settings?.values['suggestions.enabled'], false);
 		controller.dispose();
 	});
 });
