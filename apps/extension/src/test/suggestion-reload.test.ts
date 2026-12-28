@@ -1,7 +1,11 @@
 import * as assert from 'assert';
 import * as vscode from 'vscode';
+import { promises as fs } from 'fs';
+import * as path from 'path';
 import type { FetchFn } from '@mittr/core';
-import { KeyStore, MITTR_SESSION_SECRET, MittrCatalog, MittrSession, type MittrEnvironment } from '@mittr/host';
+import { FakeProvider } from '@mittr/core/testing';
+import { ChatController, KeyStore, MITTR_SESSION_SECRET, MittrCatalog, MittrSession, type MittrEnvironment } from '@mittr/host';
+import { FakeSecrets } from '@mittr/host/testing';
 import { ChatViewProvider, suggestionLog } from '../chat-view';
 import type { MittrWiring } from '../mittr-auth';
 import { settingsStore, suggestionPreference } from '../vscode-adapters';
@@ -70,7 +74,54 @@ function wiringOver(secrets: ReturnType<typeof memorySecrets>, server: ReturnTyp
 	return { session, catalog, environment };
 }
 
+async function waitForOutput(root: string, expected: string): Promise<string> {
+	async function files(dir: string): Promise<string[]> {
+		const entries = await fs.readdir(dir, { withFileTypes: true }).catch(() => []);
+		const nested = await Promise.all(entries.map((entry) => {
+			const name = path.join(dir, entry.name);
+			return entry.isDirectory() ? files(name) : Promise.resolve(/\d+-Mittr Code\.log$/.test(entry.name) ? [name] : []);
+		}));
+		return nested.flat();
+	}
+	for (let attempt = 0; attempt < 100; attempt++) {
+		for (const file of await files(root)) {
+			const text = await fs.readFile(file, 'utf8');
+			if (text.includes(expected)) { return text; }
+		}
+		await new Promise((resolve) => setTimeout(resolve, 50));
+	}
+	throw new Error('The Mittr Code OutputChannel log did not contain the expected diagnostic');
+}
+
 suite('Suggestion output diagnostics', () => {
+	test('controller writes a private-safe request diagnostic to a VS Code OutputChannel', async function () {
+		this.timeout(10_000);
+		const workspace = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+		assert.ok(workspace, 'the test runner provides an isolated workspace');
+		const logRoot = path.join(path.dirname(workspace), 'profile', 'logs');
+		const privateMessage = 'PRIVATE_USER_MESSAGE_8bd9';
+		const privateReply = 'PRIVATE_ASSISTANT_REPLY_7acd '.repeat(4);
+		const provider = new FakeProvider([[{ text: privateReply }], [{ text: 'PRIVATE_SUGGESTION_62fa' }]]);
+		const view = new ChatViewProvider({} as vscode.ExtensionContext, new KeyStore(new FakeSecrets()));
+		const controller = (view as unknown as { ensureController(): ChatController }).ensureController();
+		// Script only the provider and preference; retain the real view's controller and log wiring.
+		const deps = (controller as unknown as { deps: { suggestions: { enabled(): boolean }; resolveProvider: () => Promise<unknown> } }).deps;
+		deps.suggestions = { enabled: () => true };
+		deps.resolveProvider = async () => ({ ok: true, provider, apiKey: 'private-api-key' });
+		try {
+			await controller.handle({ type: 'send', text: privateMessage });
+			await new Promise<void>((resolve) => setImmediate(resolve));
+			assert.strictEqual(provider.requests.length, 2, 'chat and suggestion requests were dispatched');
+			const output = await waitForOutput(logRoot, 'Suggested next prompts request started.');
+			assert.match(output, /\d{4}-\d\d-\d\dT[^\s]+ Suggested next prompts request started\./);
+			for (const secret of [privateMessage, privateReply, 'PRIVATE_SUGGESTION_62fa', 'private-model', 'private-api-key']) {
+				assert.ok(!output.includes(secret));
+			}
+		} finally {
+			view.dispose();
+		}
+	});
+
 	test('forwards only fixed suggestion messages to the output writer', () => {
 		const output: string[] = [];
 		const write = (message: string) => output.push(message);
