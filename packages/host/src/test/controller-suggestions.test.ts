@@ -7,7 +7,7 @@ import { FakeFileSystem } from '@mittr/core/testing';
 import type { ControllerDeps } from '../controller';
 import { FakeConfirm, FakeEditor, FakePanel, FakeSecrets, FakeSettings, FakeSettingsStore, FakeSetup } from './fakes';
 import { MittrCatalog } from '../mittr-catalog';
-import { makeSession, storeSession } from './mittr-server';
+import { makeSession, storeSession, tokenReply } from './mittr-server';
 
 const reply = 'A completed explanation of the change and its next steps. '.repeat(3);
 const settle = () => new Promise<void>((resolve) => setImmediate(resolve));
@@ -210,5 +210,79 @@ suite('Controller suggestions: explicit opt-out and signed-in default', () => {
 		await controller.handle({ type: 'settings_show' });
 		assert.strictEqual(panel.last().settings?.values['suggestions.enabled'], false);
 		controller.dispose();
+	});
+});
+
+/**
+ * A controller that starts signed out, with a Settings store holding `preference` (or nothing when unset). The
+ * suggestion capability reads that same store, as the editor does: a value written there is what the host sees.
+ */
+function signInRig(preference: boolean | undefined) {
+	const ctx = makeSession();
+	const catalog = new MittrCatalog({ session: ctx.session, fetch: ctx.server.fetch, environment: () => ctx.state.environment });
+	const panel = new FakePanel();
+	const provider = new FakeProvider([[{ text: reply }], [{ text: 'Run tests' }], [{ text: 'Next answer' }]]);
+	const store = new FakeSettingsStore(preference === undefined ? {} : { 'suggestions.enabled': preference });
+	const controller = new ChatController({
+		panel,
+		keys: new KeyStore(new FakeSecrets(), ctx.session),
+		settings: new FakeSettings({ provider: 'mittr', model: 'mittr-fast' }),
+		editor: new FakeEditor(),
+		setup: new FakeSetup(),
+		settingsPage: { store, confirm: new FakeConfirm(true) },
+		suggestions: {
+			enabled: () => {
+				const value = store.read('suggestions.enabled').value;
+				return typeof value === 'boolean' ? value : undefined;
+			},
+		},
+		mittr: { session: ctx.session, catalog, environment: () => ctx.state.environment },
+		resolveProvider: async () => ({ ok: true, provider, apiKey: undefined }),
+	});
+	return { ctx, controller, panel, provider, store };
+}
+
+/** Signs in through the real `sign_in` and `completeSignIn` path, with the server answering the exchange and the catalog. */
+async function signInThrough(r: ReturnType<typeof signInRig>) {
+	r.ctx.server.reply('/auth/desktop/exchange', tokenReply(r.ctx.clock, { access: 'access-1', refresh: 'refresh-1' }));
+	r.ctx.server.reply('/desktop/catalog', { json: { models: [{ alias: 'mittr-fast', label: 'MITTR Fast' }] } });
+	await r.controller.handle({ type: 'sign_in' });
+	const outcome = await r.controller.completeSignIn('one-time-code');
+	assert.strictEqual(outcome.kind, 'signed_in');
+}
+
+suite('Controller suggestions: sign-in and ready never change the preference or ask for suggestions', () => {
+	test('explicit false: sign-in and ready write nothing and make no request; the next eligible reply makes none either', async () => {
+		const r = signInRig(false);
+		await r.controller.handle({ type: 'ready' });
+		await signInThrough(r);
+		assert.deepStrictEqual(r.store.writes, [], 'the preference is not written');
+		assert.strictEqual(r.provider.requests.length, 0, 'sign-in and ready send no request');
+		await r.controller.handle({ type: 'settings_show' });
+		assert.strictEqual(r.panel.last().settings?.values['suggestions.enabled'], false, 'Settings stays off');
+		await r.controller.handle({ type: 'settings_hide' });
+		await r.controller.handle({ type: 'send', text: 'Explain this' });
+		await settle();
+		assert.strictEqual(r.provider.requests.length, 1, 'only the chat reply is requested');
+		assert.strictEqual(r.panel.last().suggestions, undefined);
+		assert.deepStrictEqual(r.store.writes, [], 'still nothing written');
+		r.controller.dispose();
+	});
+
+	test('unset: sign-in and ready write nothing and make no request; the next eligible reply requests suggestions', async () => {
+		const r = signInRig(undefined);
+		await r.controller.handle({ type: 'ready' });
+		await signInThrough(r);
+		assert.deepStrictEqual(r.store.writes, [], 'the preference is not written');
+		assert.strictEqual(r.provider.requests.length, 0, 'sign-in and ready send no request');
+		await r.controller.handle({ type: 'settings_show' });
+		assert.strictEqual(r.panel.last().settings?.values['suggestions.enabled'], true, 'Settings shows the signed-in default');
+		await r.controller.handle({ type: 'settings_hide' });
+		await r.controller.handle({ type: 'send', text: 'Explain this' });
+		await settle();
+		assert.strictEqual(r.provider.requests.length, 2, 'the chat reply and one suggestion request');
+		assert.deepStrictEqual(r.panel.last().suggestions, ['Run tests']);
+		assert.deepStrictEqual(r.store.writes, [], 'still nothing written');
+		r.controller.dispose();
 	});
 });
