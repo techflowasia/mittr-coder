@@ -43,3 +43,16 @@ Do not combine the spec and implementation phases on one branch when this spec-f
 CI runs locally only. Run `pnpm run ci:local` and record the tested commit, environment, results and any skipped checks in the PR before merge. Do not enable or dispatch GitHub Actions for CI, or wait for remote CI checks. Missing local results must not be reported as passing.
 
 Assign every pull request to the GitHub account signed in to the local `gh` CLI. Pass `--assignee @me` to `gh pr create`; `@me` resolves to that account, so no username is written into the repository. For a pull request that is already open, run `gh pr edit <number> --add-assignee @me`.
+
+## Completing work: merge is the last step
+
+Merge is the final step, only after the work is truly complete. Do not merge before everything else is done. The full order:
+
+1. Implement the change and complete all tasks (including manual testing when the change has manual verification steps).
+2. Commit everything, including test artifacts and documentation.
+3. Run `pnpm run ci:local` on the final commit and confirm all checks pass.
+4. Open the PR (or update it) with the recorded CI results.
+5. Merge only after the above are done and the user confirms.
+6. After merge, archive the OpenSpec change, commit the archive, and push.
+
+Never archive an OpenSpec change before its implementation is merged, and never merge before CI passes on the final commit.
