@@ -23,7 +23,7 @@ import {
 	systemPromptFor,
 	type QuickActionId,
 } from '@mittr/host';
-import { EditorBuffers, EditorTracker, WorkspaceFileLister, autoApproveSettings, confirmDialog, diagnosticsAdapter, editorSnapshot, keyPrompt, mcpConfig, onSecretChanged, settingsAdapter, settingsStore, setupActions } from './vscode-adapters';
+import { EditorBuffers, EditorTracker, WorkspaceFileLister, autoApproveSettings, confirmDialog, diagnosticsAdapter, editorSnapshot, keyPrompt, mcpConfig, onSecretChanged, settingsAdapter, settingsStore, setupActions, suggestionPreference } from './vscode-adapters';
 import { buildWebviewHtml } from './webview-html';
 import type { MittrWiring } from './mittr-auth';
 
@@ -240,7 +240,7 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
 			keys,
 			...(this.mittr ? { mittr: this.mittr } : {}),
 			settings: settingsAdapter(),
-			suggestions: { enabled: () => settingsStore().read('suggestions.enabled').value === true },
+			suggestions: { enabled: () => suggestionPreference() },
 			autoApprove: { settings: autoApproveSettings, trusted: () => vscode.workspace.isTrusted },
 			// The Settings page: it writes only the user's own settings, and the host asks through its own dialog.
 			settingsPage: { store: settingsStore(), confirm: confirmDialog },

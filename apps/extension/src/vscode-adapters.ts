@@ -71,6 +71,16 @@ export function settingsAdapter(): SettingsPort {
 const USER_LEVEL_ONLY: readonly SettingKey[] = ['suggestions.enabled', 'mittr.environment', 'autoApprove.editFile', 'autoApprove.createFile', 'autoApprove.commands'];
 
 /**
+ * The user's explicit preference for suggested next prompts. `undefined` means unset, so the host can apply the
+ * signed-in default without treating the manifest's static `false` as an explicit opt-out. Workspace and folder
+ * values are ignored because this setting is application-scoped and user-level only.
+ */
+export function suggestionPreference(): boolean | undefined {
+	const value = vscode.workspace.getConfiguration('mittrCoder').inspect<unknown>('suggestions.enabled')?.globalValue;
+	return value === true || value === false ? value : undefined;
+}
+
+/**
  * The writable settings of the Settings page. `read` gives the value in use: the user's own for a setting that only the
  * user level can set, the effective one for the rest, with a flag when a workspace or folder also sets it. `write`
  * stores at the user's own level and nowhere else, and only a key from the page's fixed list.

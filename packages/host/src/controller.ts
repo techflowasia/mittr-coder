@@ -51,7 +51,7 @@ import { resolveProvider, type ProviderFactoryDeps, type ResolvedProvider } from
 
 export interface ControllerDeps {
 	/** Only the editor offers suggestions. Read the user's own setting on every use. */
-	suggestions?: { enabled(): boolean };
+	suggestions?: { enabled(): boolean | undefined };
 	panel: PanelPort;
 	keys: KeyStore;
 	settings: SettingsPort;

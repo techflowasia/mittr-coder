@@ -1,7 +1,7 @@
 import * as assert from 'assert';
 import * as vscode from 'vscode';
 import { SETTING_KEYS, type SettingKey } from '@mittr/protocol';
-import { settingsStore } from '../vscode-adapters';
+import { settingsStore, suggestionPreference } from '../vscode-adapters';
 
 suite('Settings page store in the editor', function () {
 	this.timeout(15_000);
@@ -67,6 +67,24 @@ suite('Settings page store in the editor', function () {
 			await config().update('suggestions.enabled', false, vscode.ConfigurationTarget.Workspace).then(undefined, () => undefined);
 		}
 		assert.deepStrictEqual(settingsStore().read('suggestions.enabled'), { value: true, overridden: false });
+		assert.strictEqual(suggestionPreference(), true);
+	});
+
+	test('the suggestion preference distinguishes false and unset from the manifest default', async () => {
+		remember('suggestions.enabled');
+		await config().update('suggestions.enabled', undefined, vscode.ConfigurationTarget.Global);
+		if (vscode.workspace.workspaceFolders?.length) {
+			await config().update('suggestions.enabled', false, vscode.ConfigurationTarget.Workspace).then(undefined, () => undefined);
+		}
+		assert.strictEqual(suggestionPreference(), undefined);
+		assert.strictEqual(settingsStore().read('suggestions.enabled').value, false);
+
+		await settingsStore().write('suggestions.enabled', false);
+		if (vscode.workspace.workspaceFolders?.length) {
+			await config().update('suggestions.enabled', true, vscode.ConfigurationTarget.Workspace).then(undefined, () => undefined);
+		}
+		assert.strictEqual(suggestionPreference(), false);
+		assert.deepStrictEqual(settingsStore().read('suggestions.enabled'), { value: false, overridden: false });
 	});
 
 	test('a value written from the page is read back as written', async () => {
