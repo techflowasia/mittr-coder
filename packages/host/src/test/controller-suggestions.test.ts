@@ -344,6 +344,41 @@ suite('Controller suggestions: sign-in and ready never change the preference or 
 });
 
 suite('Controller suggestions: request failure logging', () => {
+	test('a failing start logger does not prevent the suggestion request or its result', async () => {
+		const attempted: string[] = [];
+		const r = rig(undefined, undefined, true, { log: { info: (message) => {
+			attempted.push(message);
+			if (message === 'Suggested next prompts request started.') { throw new Error('logger failed'); }
+		} } });
+		try {
+			await r.controller.handle({ type: 'send', text: 'Explain this' });
+			await settle();
+			assert.strictEqual(r.provider.requests.length, 2);
+			assert.deepStrictEqual(r.panel.last().suggestions, ['Run tests', 'อธิบายต่อ']);
+			assert.deepStrictEqual(attempted, ['Suggested next prompts request started.']);
+		} finally { r.controller.dispose(); }
+	});
+
+	test('a failing failure logger does not reject the background suggestion operation', async () => {
+		const attempted: string[] = [];
+		const r = rig(undefined, [{ error: new Error('private provider error') }], true, { log: { info: (message) => {
+			attempted.push(message);
+			if (message === 'Suggested next prompts were unavailable.') { throw new Error('logger failed'); }
+		} } });
+		const controller = r.controller as unknown as { startSuggestions: (...args: unknown[]) => Promise<void> };
+		const original = controller.startSuggestions.bind(r.controller);
+		let operation: Promise<void> | undefined;
+		controller.startSuggestions = (...args) => { operation = original(...args); return operation; };
+		try {
+			await r.controller.handle({ type: 'send', text: 'Explain this' });
+			assert.ok(operation);
+			await assert.doesNotReject(operation);
+			assert.strictEqual(r.provider.requests.length, 2);
+			assert.deepStrictEqual(attempted, ['Suggested next prompts request started.', 'Suggested next prompts were unavailable.']);
+			assert.strictEqual(r.panel.last().suggestions, undefined);
+		} finally { r.controller.dispose(); }
+	});
+
 	test('a failed suggestion request logs a safe message without provider details', async () => {
 		const logs: string[] = [];
 		const failed = rig(undefined, [{ error: new Error('private provider error') }], true, { log: { info: (message) => logs.push(message) } });

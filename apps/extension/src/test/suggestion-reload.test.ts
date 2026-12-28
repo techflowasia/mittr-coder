@@ -99,6 +99,7 @@ suite('Suggestion output diagnostics', () => {
 		const workspace = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
 		assert.ok(workspace, 'the test runner provides an isolated workspace');
 		const logRoot = path.join(path.dirname(workspace), 'profile', 'logs');
+		const privateModel = 'private-model';
 		const privateMessage = 'PRIVATE_USER_MESSAGE_8bd9';
 		const privateReply = 'PRIVATE_ASSISTANT_REPLY_7acd '.repeat(4);
 		const provider = new FakeProvider([[{ text: privateReply }], [{ text: 'PRIVATE_SUGGESTION_62fa' }]]);
@@ -109,12 +110,14 @@ suite('Suggestion output diagnostics', () => {
 		deps.suggestions = { enabled: () => true };
 		deps.resolveProvider = async () => ({ ok: true, provider, apiKey: 'private-api-key' });
 		try {
+			await controller.handle({ type: 'set_model', provider: 'anthropic', model: privateModel });
 			await controller.handle({ type: 'send', text: privateMessage });
 			await new Promise<void>((resolve) => setImmediate(resolve));
 			assert.strictEqual(provider.requests.length, 2, 'chat and suggestion requests were dispatched');
+			assert.strictEqual(provider.requests[1].model, privateModel, 'the suggestion request uses the private model marker');
 			const output = await waitForOutput(logRoot, 'Suggested next prompts request started.');
 			assert.match(output, /\d{4}-\d\d-\d\dT[^\s]+ Suggested next prompts request started\./);
-			for (const secret of [privateMessage, privateReply, 'PRIVATE_SUGGESTION_62fa', 'private-model', 'private-api-key']) {
+			for (const secret of [privateMessage, privateReply, 'PRIVATE_SUGGESTION_62fa', privateModel, 'private-api-key']) {
 				assert.ok(!output.includes(secret));
 			}
 		} finally {
