@@ -862,7 +862,7 @@ Where the host offers settings, the top bar SHALL show a gear button in the grou
 - **THEN** the Settings button is reached before History and New chat and can be pressed with Enter or Space
 
 ### Requirement: Show suggested prompts above the message box
-The system SHALL show the suggestions, when there are any, as up to three buttons in a labelled group directly above the message box, each with the suggestion as its accessible name, with a button to dismiss them all. The bar SHALL be hidden while the message box has text, while a reply is running, while a request is waiting, and while History or Settings is shown. It SHALL work at sidebar width, wrap long text, and follow the editor theme. The suggestion buttons SHALL have hover effects, proper spacing, and smooth animations that match the visual polish and interaction quality of the provider picker.
+The system SHALL show the suggestions, when there are any, as up to three buttons in a labelled group directly above the message box, each with the suggestion as its accessible name, with a button to dismiss them all. The bar SHALL be hidden while the message box has text, while a reply is running, while a request is waiting, and while History or Settings is shown. It SHALL work at sidebar width, wrap long text, and follow the editor theme.
 
 #### Scenario: Shown after a reply
 - **GIVEN** the host has suggestions and the message box is empty
@@ -886,6 +886,9 @@ The system SHALL show the suggestions, when there are any, as up to three button
 - **GIVEN** the chat is at sidebar width
 - **WHEN** a suggestion is long
 - **THEN** it wraps and does not push the message box off the screen
+
+### Requirement: Suggestion buttons have visual polish matching the provider picker
+The suggestion buttons SHALL have hover effects, proper spacing, and smooth animations that match the visual polish and interaction quality of the provider picker.
 
 #### Scenario: Hover effect matches provider picker
 - **GIVEN** the suggestion bar is shown
