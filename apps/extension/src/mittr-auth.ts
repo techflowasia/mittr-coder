@@ -56,7 +56,7 @@ export interface MittrWiring {
 let output: vscode.OutputChannel | undefined;
 
 /** The "Mittr Code" output channel, created on first use. Sign-in diagnostics go here, never a token or a code. */
-function log(message: string): void {
+export function log(message: string): void {
 	output ??= vscode.window.createOutputChannel('Mittr Code');
 	output.appendLine(`${new Date().toISOString()} ${message}`);
 }

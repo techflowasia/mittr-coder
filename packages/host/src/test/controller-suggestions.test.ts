@@ -342,3 +342,38 @@ suite('Controller suggestions: sign-in and ready never change the preference or 
 		r.controller.dispose();
 	});
 });
+
+suite('Controller suggestions: request failure logging', () => {
+	test('a failed suggestion request logs a safe message without provider details', async () => {
+		const logs: string[] = [];
+		const failed = rig(undefined, [{ error: new Error('private provider error') }], true, { log: { info: (message) => logs.push(message) } });
+		await failed.controller.handle({ type: 'send', text: 'Explain this' });
+		await settle();
+		assert.strictEqual(failed.provider.requests.length, 2);
+		assert.deepStrictEqual(logs, ['Suggested next prompts request started.', 'Suggested next prompts were unavailable.']);
+		failed.controller.dispose();
+	});
+
+	test('a successful suggestion request does not log a failure', async () => {
+		const logs: string[] = [];
+		const ok = rig(undefined, undefined, true, { log: { info: (message) => logs.push(message) } });
+		await ok.controller.handle({ type: 'send', text: 'Explain this' });
+		await settle();
+		assert.strictEqual(ok.provider.requests.length, 2);
+		assert.deepStrictEqual(ok.panel.last().suggestions, ['Run tests', 'อธิบายต่อ']);
+		assert.deepStrictEqual(logs, ['Suggested next prompts request started.']);
+		ok.controller.dispose();
+	});
+
+	test('disabled and short replies never log a suggestion request', async () => {
+		for (const [steps, enabled] of [[undefined, false], [[{ text: 'short' }], true]] as Array<[FakeStep[] | undefined, boolean]>) {
+			const logs: string[] = [];
+			const r = rig(steps, undefined, enabled, { log: { info: (message) => logs.push(message) } });
+			await r.controller.handle({ type: 'send', text: 'private conversation content' });
+			await settle();
+			assert.strictEqual(r.provider.requests.length, 1);
+			assert.deepStrictEqual(logs, []);
+			r.controller.dispose();
+		}
+	});
+});

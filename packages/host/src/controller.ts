@@ -767,6 +767,7 @@ export class ChatController {
 		this.suggestionAbort = abort;
 		const timer = setTimeout(() => abort.abort(), 15_000);
 		try {
+			this.deps.log?.info('Suggested next prompts request started.');
 			const result = await suggest(provider, suggestionRequest(model, user, reply), abort.signal);
 			if (!abort.signal.aborted && !this.disposed && generation === this.suggestionGeneration && (await this.suggestionsOn())) {
 				this.suggestions = result;

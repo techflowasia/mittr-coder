@@ -2,7 +2,7 @@ import * as assert from 'assert';
 import * as vscode from 'vscode';
 import type { FetchFn } from '@mittr/core';
 import { KeyStore, MITTR_SESSION_SECRET, MittrCatalog, MittrSession, type MittrEnvironment } from '@mittr/host';
-import { ChatViewProvider } from '../chat-view';
+import { ChatViewProvider, suggestionLog } from '../chat-view';
 import type { MittrWiring } from '../mittr-auth';
 import { settingsStore, suggestionPreference } from '../vscode-adapters';
 
@@ -69,6 +69,17 @@ function wiringOver(secrets: ReturnType<typeof memorySecrets>, server: ReturnTyp
 	const catalog = new MittrCatalog({ session, fetch: server.fetch, environment });
 	return { session, catalog, environment };
 }
+
+suite('Suggestion output diagnostics', () => {
+	test('forwards only fixed suggestion messages to the output writer', () => {
+		const output: string[] = [];
+		const write = (message: string) => output.push(message);
+		suggestionLog('Suggested next prompts request started.', write);
+		suggestionLog('Chat error: private conversation and credentials', write);
+		suggestionLog('Suggested next prompts were unavailable.', write);
+		assert.deepStrictEqual(output, ['Suggested next prompts request started.', 'Suggested next prompts were unavailable.']);
+	});
+});
 
 suite('Suggested next prompts across sign-in and reload', function () {
 	this.timeout(15_000);

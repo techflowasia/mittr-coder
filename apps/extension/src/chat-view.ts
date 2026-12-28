@@ -25,7 +25,14 @@ import {
 } from '@mittr/host';
 import { EditorBuffers, EditorTracker, WorkspaceFileLister, autoApproveSettings, confirmDialog, diagnosticsAdapter, editorSnapshot, keyPrompt, mcpConfig, onSecretChanged, settingsAdapter, settingsStore, setupActions, suggestionPreference } from './vscode-adapters';
 import { buildWebviewHtml } from './webview-html';
-import type { MittrWiring } from './mittr-auth';
+import { log as mittrOutputLog, type MittrWiring } from './mittr-auth';
+
+/** Only fixed suggestion diagnostics are safe to forward to the editor output channel. */
+export function suggestionLog(message: string, write: (text: string) => void = mittrOutputLog): void {
+	if (message === 'Suggested next prompts request started.' || message === 'Suggested next prompts were unavailable.') {
+		write(message);
+	}
+}
 
 export const OPEN_CHAT_COMMAND = 'mittr-coder.openChat';
 export const SET_API_KEY_COMMAND = 'mittr-coder.setApiKey';
@@ -241,6 +248,7 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, vscode.Disp
 			...(this.mittr ? { mittr: this.mittr } : {}),
 			settings: settingsAdapter(),
 			suggestions: { enabled: () => suggestionPreference() },
+			log: { info: suggestionLog },
 			autoApprove: { settings: autoApproveSettings, trusted: () => vscode.workspace.isTrusted },
 			// The Settings page: it writes only the user's own settings, and the host asks through its own dialog.
 			settingsPage: { store: settingsStore(), confirm: confirmDialog },
