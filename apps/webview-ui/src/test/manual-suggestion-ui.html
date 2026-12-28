@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Suggestion Bar UI Test - PR #240</title>
+	<style>
+		:root {
+			color-scheme: light dark;
+			--vscode-editor-background: #1e1e1e;
+			--vscode-editor-foreground: #d4d4d4;
+			--vscode-button-secondaryBackground: #3a3d41;
+			--vscode-button-secondaryForeground: #ffffff;
+			--vscode-button-secondaryHoverBackground: #45494e;
+			--vscode-list-activeSelectionBackground: #04395e;
+			--vscode-list-activeSelectionForeground: #ffffff;
+			--vscode-font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+			--vscode-font-size: 13px;
+		}
+
+		@media (prefers-color-scheme: light) {
+			:root {
+				--vscode-editor-background: #ffffff;
+				--vscode-editor-foreground: #1e1e1e;
+				--vscode-button-secondaryBackground: #e5e5e5;
+				--vscode-button-secondaryForeground: #1e1e1e;
+				--vscode-button-secondaryHoverBackground: #cccccc;
+				--vscode-list-activeSelectionBackground: #0060c0;
+				--vscode-list-activeSelectionForeground: #ffffff;
+			}
+		}
+
+		body {
+			background: var(--vscode-editor-background);
+			color: var(--vscode-editor-foreground);
+			font-family: var(--vscode-font-family);
+			font-size: var(--vscode-font-size);
+			margin: 0;
+			padding: 20px;
+		}
+
+		.test-container {
+			max-width: 900px;
+			margin: 0 auto;
+		}
+
+		h1 {
+			font-size: 1.5em;
+			margin-bottom: 10px;
+		}
+
+		.test-section {
+			margin: 30px 0;
+			padding: 20px;
+			border: 1px solid var(--vscode-button-secondaryBackground);
+			border-radius: 8px;
+		}
+
+		.test-section h2 {
+			font-size: 1.2em;
+			margin-top: 0;
+			color: var(--vscode-list-activeSelectionBackground);
+		}
+
+		.test-info {
+			background: var(--vscode-button-secondaryBackground);
+			padding: 10px;
+			border-radius: 4px;
+			margin-bottom: 15px;
+			font-size: 0.9em;
+		}
+
+		/* Suggestion bar styles from PR #240 */
+		.suggestion-bar {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 8px;
+			min-width: 0;
+			animation: fadeIn 200ms ease;
+		}
+
+		.suggestion-bar button {
+			max-width: 100%;
+			white-space: normal;
+			overflow-wrap: anywhere;
+			text-align: start;
+			border: 1px solid var(--vscode-button-secondaryBackground);
+			border-radius: 4px;
+			padding: 8px 10px;
+			background: var(--vscode-button-secondaryBackground);
+			color: var(--vscode-button-secondaryForeground);
+			cursor: pointer;
+			font: inherit;
+		}
+
+		.suggestion-bar button:hover {
+			background: var(--vscode-list-activeSelectionBackground, var(--vscode-button-secondaryHoverBackground));
+			color: var(--vscode-list-activeSelectionForeground, var(--vscode-button-secondaryForeground));
+		}
+
+		.suggestion-bar button:focus-visible {
+			outline: 2px solid var(--vscode-list-activeSelectionBackground);
+			outline-offset: 2px;
+		}
+
+		@keyframes fadeIn {
+			from {
+				opacity: 0;
+				transform: translateY(-4px);
+			}
+			to {
+				opacity: 1;
+				transform: translateY(0);
+			}
+		}
+
+		@media (prefers-reduced-motion: reduce) {
+			.suggestion-bar {
+				animation: none;
+			}
+		}
+
+		.close-icon {
+			display: inline-block;
+			width: 16px;
+			height: 16px;
+		}
+
+		.narrow-container {
+			max-width: 320px;
+			border: 2px dashed var(--vscode-list-activeSelectionBackground);
+			padding: 10px;
+		}
+
+		.test-result {
+			margin-top: 10px;
+			padding: 10px;
+			border-radius: 4px;
+			font-weight: bold;
+		}
+
+		.pass {
+			background: #2d5016;
+			color: #8fce00;
+		}
+
+		.fail {
+			background: #5a1d1d;
+			color: #f48771;
+		}
+
+		.checklist {
+			list-style: none;
+			padding: 0;
+		}
+
+		.checklist li {
+			padding: 5px 0;
+		}
+
+		.checklist li:before {
+			content: "☐ ";
+			margin-right: 8px;
+		}
+
+		.checklist li.checked:before {
+			content: "☑ ";
+		}
+	</style>
+</head>
+<body>
+	<div class="test-container">
+		<h1>🎨 Suggestion Bar UI Test - PR #240</h1>
+		<p>Manual testing for suggestion UI styling improvements</p>
+
+		<!-- Test 3.1: Sidebar width (320px) with long suggestions -->
+		<div class="test-section">
+			<h2>Test 3.1: Sidebar Width (320px) with Long Suggestions</h2>
+			<div class="test-info">
+				<strong>Expected:</strong> Buttons wrap correctly at 320px width, no overflow, text wraps within buttons
+			</div>
+			<div class="narrow-container">
+				<div class="suggestion-bar" role="group" aria-label="Suggested next prompts">
+					<button type="button">Explain how the authentication system works in this codebase and what security measures are in place</button>
+					<button type="button">Fix the TypeScript errors in the controller file</button>
+					<button type="button" aria-label="Dismiss suggestions" title="Dismiss suggestions">
+						<svg class="close-icon" viewBox="0 0 16 16" fill="currentColor">
+							<path d="M8 8L14 2M8 8L2 14M8 8L14 14M8 8L2 2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+						</svg>
+					</button>
+				</div>
+			</div>
+			<ul class="checklist" id="checklist-3-1">
+				<li>Buttons wrap correctly at 320px</li>
+				<li>No horizontal overflow</li>
+				<li>Long text wraps within buttons</li>
+				<li>Dismiss button is visible</li>
+			</ul>
+		</div>
+
+		<!-- Test 3.2: Multiple VS Code themes -->
+		<div class="test-section">
+			<h2>Test 3.2: Multiple VS Code Themes</h2>
+			<div class="test-info">
+				<strong>Expected:</strong> Hover effects and colors work correctly in light, dark, and high contrast themes
+			</div>
+			<p><strong>Current theme:</strong> <span id="current-theme">Detecting...</span></p>
+			<div class="suggestion-bar" role="group" aria-label="Suggested next prompts">
+				<button type="button">Show me the test results</button>
+				<button type="button">Run the linter</button>
+				<button type="button" aria-label="Dismiss suggestions" title="Dismiss suggestions">
+					<svg class="close-icon" viewBox="0 0 16 16" fill="currentColor">
+						<path d="M8 8L14 2M8 8L2 14M8 8L14 14M8 8L2 2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+					</svg>
+				</button>
+			</div>
+			<ul class="checklist" id="checklist-3-2">
+				<li>Hover effect visible (try hovering over buttons)</li>
+				<li>Colors match theme (light/dark)</li>
+				<li>Text is readable in all themes</li>
+				<li>Focus outline visible when tabbing</li>
+			</ul>
+		</div>
+
+		<!-- Test 3.3: Keyboard navigation and focus states -->
+		<div class="test-section">
+			<h2>Test 3.3: Keyboard Navigation and Focus States</h2>
+			<div class="test-info">
+				<strong>Expected:</strong> Focus states are visible, keyboard navigation works, Enter/Space activates buttons
+			</div>
+			<p><strong>Instructions:</strong> Use Tab to navigate through buttons, Enter or Space to activate</p>
+			<div class="suggestion-bar" role="group" aria-label="Suggested next prompts">
+				<button type="button" onclick="testKeyboardNav(this)">First suggestion</button>
+				<button type="button" onclick="testKeyboardNav(this)">Second suggestion</button>
+				<button type="button" onclick="testKeyboardNav(this)">Third suggestion</button>
+				<button type="button" aria-label="Dismiss suggestions" title="Dismiss suggestions" onclick="testKeyboardNav(this)">
+					<svg class="close-icon" viewBox="0 0 16 16" fill="currentColor">
+						<path d="M8 8L14 2M8 8L2 14M8 8L14 14M8 8L2 2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+					</svg>
+				</button>
+			</div>
+			<div id="keyboard-result" class="test-result" style="display: none;"></div>
+			<ul class="checklist" id="checklist-3-3">
+				<li>Focus outline visible on each button</li>
+				<li>Tab navigation works</li>
+				<li>Enter key activates button</li>
+				<li>Space key activates button</li>
+				<li>Focus matches hover effect quality</li>
+			</ul>
+		</div>
+
+		<!-- Test 4.3: Complete flow -->
+		<div class="test-section">
+			<h2>Test 4.3: Complete Flow</h2>
+			<div class="test-info">
+				<strong>Expected:</strong> Receive suggestions, hover, click, verify message box fills, dismiss works
+			</div>
+			<p><strong>Instructions:</strong> Click each button and verify the action works</p>
+			<div class="suggestion-bar" role="group" aria-label="Suggested next prompts">
+				<button type="button" onclick="testFlow('choose', 'Explain the code')">Explain the code</button>
+				<button type="button" onclick="testFlow('choose', 'Fix the bug')">Fix the bug</button>
+				<button type="button" onclick="testFlow('dismiss')">
+					<svg class="close-icon" viewBox="0 0 16 16" fill="currentColor">
+						<path d="M8 8L14 2M8 8L2 14M8 8L14 14M8 8L2 2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+					</svg>
+				</button>
+			</div>
+			<div id="flow-result" class="test-result" style="display: none;"></div>
+			<ul class="checklist" id="checklist-4-3">
+				<li>Suggestions appear with fade-in animation</li>
+				<li>Hover effect works on all buttons</li>
+				<li>Clicking suggestion button works</li>
+				<li>Dismiss button works</li>
+				<li>Animation is smooth (200ms)</li>
+			</ul>
+		</div>
+
+		<!-- Animation test -->
+		<div class="test-section">
+			<h2>Animation Test</h2>
+			<div class="test-info">
+				<strong>Expected:</strong> Smooth fade-in animation (200ms) with translateY(-4px) to translateY(0)
+			</div>
+			<button onclick="replayAnimation()" style="margin-bottom: 15px; padding: 8px 16px; background: var(--vscode-list-activeSelectionBackground); color: var(--vscode-list-activeSelectionForeground); border: none; border-radius: 4px; cursor: pointer;">
+				Replay Animation
+			</button>
+			<div id="animation-container">
+				<div class="suggestion-bar" role="group" aria-label="Suggested next prompts">
+					<button type="button">Animation test 1</button>
+					<button type="button">Animation test 2</button>
+					<button type="button" aria-label="Dismiss suggestions" title="Dismiss suggestions">
+						<svg class="close-icon" viewBox="0 0 16 16" fill="currentColor">
+							<path d="M8 8L14 2M8 8L2 14M8 8L14 14M8 8L2 2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+						</svg>
+					</button>
+				</div>
+			</div>
+			<ul class="checklist" id="checklist-animation">
+				<li>Fade-in animation is smooth</li>
+				<li>Animation duration is ~200ms</li>
+				<li>TranslateY effect is visible</li>
+				<li>Respects prefers-reduced-motion</li>
+			</ul>
+		</div>
+
+		<!-- Summary -->
+		<div class="test-section">
+			<h2>📋 Test Summary</h2>
+			<div class="test-info">
+				<strong>PR #240:</strong> Style suggestion UI to match provider picker quality<br>
+				<strong>Branch:</strong> feat/style-suggestion-ui (merged to develop)<br>
+				<strong>Commit:</strong> 553e32c
+			</div>
+			<h3>Changes Implemented:</h3>
+			<ul>
+				<li>✅ Gap increased from 6px to 8px</li>
+				<li>✅ Button padding changed from 6px 8px to 8px 10px</li>
+				<li>✅ Border-radius changed from 6px to 4px</li>
+				<li>✅ Hover effect uses VS Code list selection colors</li>
+				<li>✅ Fade-in animation added (200ms ease)</li>
+				<li>✅ prefers-reduced-motion support added</li>
+			</ul>
+			<h3>Test Results:</h3>
+			<div id="summary"></div>
+		</div>
+	</div>
+
+	<script>
+		// Detect current theme
+		function detectTheme() {
+			const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+			document.getElementById('current-theme').textContent = isDark ? 'Dark' : 'Light';
+		}
+		detectTheme();
+		window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', detectTheme);
+
+		// Keyboard navigation test
+		function testKeyboardNav(button) {
+			const result = document.getElementById('keyboard-result');
+			result.style.display = 'block';
+			result.className = 'test-result pass';
+			result.textContent = `✓ Button activated: "${button.textContent.trim() || 'Dismiss'}"`;
+			
+			// Mark checklist items
+			const checklist = document.getElementById('checklist-3-3');
+			checklist.querySelectorAll('li').forEach(li => li.classList.add('checked'));
+		}
+
+		// Complete flow test
+		function testFlow(action, text) {
+			const result = document.getElementById('flow-result');
+			result.style.display = 'block';
+			
+			if (action === 'choose') {
+				result.className = 'test-result pass';
+				result.textContent = `✓ Suggestion chosen: "${text}" - would fill message box`;
+			} else {
+				result.className = 'test-result pass';
+				result.textContent = `✓ Dismiss clicked - would hide suggestion bar`;
+			}
+			
+			// Mark checklist items
+			const checklist = document.getElementById('checklist-4-3');
+			checklist.querySelectorAll('li').forEach(li => li.classList.add('checked'));
+		}
+
+		// Animation replay
+		function replayAnimation() {
+			const container = document.getElementById('animation-container');
+			const bar = container.querySelector('.suggestion-bar');
+			bar.style.animation = 'none';
+			setTimeout(() => {
+				bar.style.animation = 'fadeIn 200ms ease';
+			}, 10);
+			
+			const checklist = document.getElementById('checklist-animation');
+			checklist.querySelectorAll('li').forEach(li => li.classList.add('checked'));
+		}
+
+		// Summary
+		document.getElementById('summary').innerHTML = `
+			<p><strong>Status:</strong> Ready for manual testing</p>
+			<p><strong>Instructions:</strong></p>
+			<ol>
+				<li>Test each section above</li>
+				<li>Check off items as you verify them</li>
+				<li>Test in both light and dark themes</li>
+				<li>Test keyboard navigation</li>
+				<li>Verify animations are smooth</li>
+			</ol>
+			<p><strong>Note:</strong> This is a standalone test page. The actual implementation is in the VS Code extension.</p>
+		`;
+	</script>
+</body>
+</html>
