@@ -345,7 +345,7 @@ export function SettingsPage(props: SettingsPageProps) {
 
 				{visible.behavior && (
 					<Group id="behavior" label="Behavior">
-						<SwitchRow settingKey="suggestions.enabled" label="Suggested next prompts" hint="Off by default. Uses one extra request per completed reply, sending your latest message and the latest reply to the same provider and model as the chat. Choose a prompt to edit before sending." shared={shared} />
+						<SwitchRow settingKey="suggestions.enabled" label="Suggested next prompts" hint="On by default while you are signed in to Mittr; off when signed out. Turning it off keeps it off, even after sign-in. Uses one extra request per completed reply, sending your latest message and the latest reply to the same provider and model as the chat. Choose a prompt to edit before sending." shared={shared} />
 						<SwitchRow settingKey="history.enabled" label="Save conversations" hint="Keeps conversations of this workspace so you can open them from History." shared={shared} />
 						<NumberRow settingKey="maxSteps" label="Step limit" hint="Most requests to the model for one message. At least 1." shared={shared} />
 						<NumberRow settingKey="contextWindow" label="Context window (tokens)" hint="How much of the conversation is sent before older parts are condensed. At least 4000." shared={shared} />

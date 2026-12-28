@@ -174,7 +174,7 @@
           "type": "boolean",
           "default": false,
           "scope": "application",
-          "description": "Suggest editable next prompts after replies. Uses one extra request per completed reply, sending your latest message and the latest reply to the same provider and model as the chat. Only your own user setting counts."
+          "description": "Suggest editable next prompts after replies. Unset, this is on while you are signed in to Mittr and off while you are signed out; a value you save here always wins, including off. Uses one extra request per completed reply, sending your latest message and the latest reply to the same provider and model as the chat. Only your own user setting counts, never a workspace's."
         },
         "mittrCoder.autoApprove.editFile": {
           "type": "boolean",

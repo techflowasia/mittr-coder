@@ -87,6 +87,20 @@ suite('Settings page store in the editor', function () {
 		assert.deepStrictEqual(settingsStore().read('suggestions.enabled'), { value: false, overridden: false });
 	});
 
+	test('a saved opt-out stays off across a reload, and a workspace true does not override it', async function () {
+		const folder = vscode.workspace.workspaceFolders?.[0];
+		if (!folder) {
+			this.skip();
+		}
+		remember('suggestions.enabled');
+		await settingsStore().write('suggestions.enabled', false);
+		await config().update('suggestions.enabled', true, vscode.ConfigurationTarget.Workspace).then(undefined, () => undefined);
+		// A reload re-reads the same configuration: nothing in the session or the extension is written in between.
+		assert.strictEqual(suggestionPreference(), false, 'the user-level opt-out is what the host reads');
+		assert.deepStrictEqual(settingsStore().read('suggestions.enabled'), { value: false, overridden: false });
+		assert.strictEqual(config().inspect<boolean>('suggestions.enabled')?.globalValue, false, 'the saved value is still false');
+	});
+
 	test('a value written from the page is read back as written', async () => {
 		remember('autoApprove.commands');
 		await settingsStore().write('autoApprove.commands', ['npm test']);
