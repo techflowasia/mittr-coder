@@ -259,7 +259,7 @@ Any request the host makes to a model besides the turn itself, such as a request
 - **THEN** the request is stopped and its result is dropped
 
 ### Requirement: Provider default respects active Mittr session
-When no provider is explicitly configured in user or workspace settings, the system SHALL default to `mittr` if the user has an active Mittr session, otherwise `anthropic`.
+When no provider is explicitly configured in user or workspace settings, the system SHALL default to `mittr` if the user has an active Mittr session, otherwise `anthropic`. The session check SHALL complete before the first message is handled, so the correct provider is in effect from the start.
 
 #### Scenario: Default provider after restart with active Mittr session
 - **GIVEN** a user has signed in to Mittr and has an active session
@@ -283,3 +283,8 @@ When no provider is explicitly configured in user or workspace settings, the sys
 - **GIVEN** a user changes the provider to `openai-compatible` in the chat
 - **WHEN** the editor restarts
 - **THEN** the provider remains `openai-compatible` as configured by the user
+
+#### Scenario: Session check completes before first message
+- **GIVEN** no provider is explicitly configured and the Mittr session is active
+- **WHEN** the controller finishes initializing
+- **THEN** the provider is already `mittr` before the first user message is handled
