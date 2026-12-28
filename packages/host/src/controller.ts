@@ -761,12 +761,18 @@ export class ChatController {
 		}
 	}
 
+	/** Diagnostics are best effort and must not prevent or reject a suggestion request. */
+	private logSuggestion(message: string): void {
+		try { this.deps.log?.info(message); } catch { /* The optional log sink may be unavailable. */ }
+	}
+
 	private async startSuggestions(provider: LLMProvider, model: string, user: string, reply: string, generation: number): Promise<void> {
 		if (!(await this.suggestionsOn()) || this.disposed || this.running || this.interactions.current() || this.historyOpen || this.settingsOpen) { return; }
 		const abort = new AbortController();
 		this.suggestionAbort = abort;
 		const timer = setTimeout(() => abort.abort(), 15_000);
 		try {
+			this.logSuggestion('Suggested next prompts request started.');
 			const result = await suggest(provider, suggestionRequest(model, user, reply), abort.signal);
 			if (!abort.signal.aborted && !this.disposed && generation === this.suggestionGeneration && (await this.suggestionsOn())) {
 				this.suggestions = result;
@@ -774,7 +780,7 @@ export class ChatController {
 			}
 		} catch {
 			// Do not log provider text: it may contain credentials or conversation content.
-			this.deps.log?.info('Suggested next prompts were unavailable.');
+			this.logSuggestion('Suggested next prompts were unavailable.');
 		} finally {
 			clearTimeout(timer);
 			if (this.suggestionAbort === abort) { this.suggestionAbort = undefined; }
