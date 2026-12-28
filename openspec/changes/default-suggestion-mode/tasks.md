@@ -2,7 +2,7 @@
 
 ## 1. Explicit user preference in the VS Code adapter
 
-- [ ] 1.1 Read `suggestions.enabled` through the existing suggestion capability, distinguishing user-level `true`, `false`, and unset while ignoring workspace and folder values. Extend `apps/extension/src/test/settings-store.test.ts` with a fake VS Code configuration to verify that an explicit `false` is not replaced by the manifest default or a workspace value, and that `true` and unset remain distinct.
+- [x] 1.1 Read `suggestions.enabled` through the existing suggestion capability, distinguishing user-level `true`, `false`, and unset while ignoring workspace and folder values. Extend `apps/extension/src/test/settings-store.test.ts` with a fake VS Code configuration to verify that an explicit `false` is not replaced by the manifest default or a workspace value, and that `true` and unset remain distinct.
 
 ## 2. Signed-in default and effective Settings value
 
