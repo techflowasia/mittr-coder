@@ -251,6 +251,62 @@ async function signInThrough(r: ReturnType<typeof signInRig>) {
 	assert.strictEqual(outcome.kind, 'signed_in');
 }
 
+suite('Controller suggestions: a late session lookup cannot publish after the user turns suggestions off', () => {
+	test('the session read is blocked, the user saves false, the read is released: nothing is published and the stored value stays false', async () => {
+		const r = signInRig(undefined);
+		await r.controller.handle({ type: 'ready' });
+		await signInThrough(r);
+		// Only the suggestion gate's read is held back; the sign-in and the chat itself are not.
+		let release!: () => void;
+		const held = new Promise<void>((resolve) => { release = resolve; });
+		let entered!: () => void;
+		const inside = new Promise<void>((resolve) => { entered = resolve; });
+		const realStatus = r.ctx.session.status.bind(r.ctx.session);
+		// Hold only the read the suggestion gate makes once the reply is in: `startSuggestions` is where that read
+		// starts, so the test waits for the reply to be shown and then holds the next read made by that gate alone.
+		let shown = false;
+		const post = r.panel.post.bind(r.panel);
+		r.panel.post = (message) => {
+			post(message);
+			if (message.type === 'state' && message.state.transcript.some((i) => i.kind === 'message' && i.message.role === 'assistant')) {
+				shown = true;
+			}
+		};
+		let hold = false;
+		(r.ctx.session as unknown as { status: () => Promise<unknown> }).status = async () => {
+			if (hold) {
+				hold = false;
+				entered();
+				await held;
+			}
+			return realStatus();
+		};
+		// The gate is the only caller that runs while the reply is shown and no request is pending: it is entered from
+		// `startSuggestions`, which runs after `sendMessage` has pushed the final state. Hold on that call only.
+		const originalStart = (r.controller as unknown as { startSuggestions: (...a: unknown[]) => Promise<void> }).startSuggestions.bind(r.controller);
+		(r.controller as unknown as { startSuggestions: (...a: unknown[]) => Promise<void> }).startSuggestions = (...args: unknown[]) => {
+			if (shown) { hold = true; }
+			return originalStart(...args);
+		};
+		await r.controller.handle({ type: 'send', text: 'Explain this' });
+		await inside;
+		// The user saves `false` while the lookup is still running. The value is written straight to the store, not
+		// through set_setting, so the controller does not clear suggestions first: only the publish-time check can
+		// stop a late result from being shown.
+		await r.store.write('suggestions.enabled', false);
+		assert.deepStrictEqual(r.store.writes, [{ key: 'suggestions.enabled', value: false }], 'the preference is saved as false');
+		release();
+		await settle();
+		await settle();
+		assert.strictEqual(r.store.read('suggestions.enabled').value, false, 'the stored preference is false');
+		// The request was already sent before the opt-out (the gate ran while the preference was unset). What the
+		// opt-out must stop is the result being shown.
+		assert.strictEqual(r.provider.requests.length, 2, 'the chat reply and the request the gate sent before the opt-out');
+		assert.strictEqual(r.panel.last().suggestions, undefined, 'the late result is not published');
+		r.controller.dispose();
+	});
+});
+
 suite('Controller suggestions: sign-in and ready never change the preference or ask for suggestions', () => {
 	test('explicit false: sign-in and ready write nothing and make no request; the next eligible reply makes none either', async () => {
 		const r = signInRig(false);
