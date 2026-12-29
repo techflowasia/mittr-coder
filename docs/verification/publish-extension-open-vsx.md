@@ -1,5 +1,30 @@
 # Open VSX preparation and compatibility evidence
 
+## v0.13.1 merged-source packaging — 2026-12-30 (candidate; no tag, release or publication)
+
+v0.13.1 is a patch release: privacy-safe Suggested next prompts request logging (#243, archived change `log-suggestion-requests`, #244). This section records the candidate packages built from the merged release PR. Nothing was tagged, uploaded or published.
+
+**Source.** Release PR #246 (`release/v0.13.1` into `develop`, merged by the maintainer at 2026-12-29T19:47Z) has merge commit `7374ea4c7d05dc69e586db600f8e8a2648165f0f`, contained in `origin/develop` (`git merge-base --is-ancestor` passed). Packaged from a clean detached worktree of exactly that commit outside the source checkout; `git status` was empty before and after building. Platform Darwin arm64, Node v24.21.0, pnpm 12.21.0, `pnpm install --frozen-lockfile`.
+
+**Commands.** `pnpm run compile`, `pnpm run check-types`, `pnpm run lint`, `pnpm test`, `openspec validate --all --strict`, `pnpm --filter @mittr/cli run package`, `pnpm --filter mittr-coder exec vsce package --no-dependencies`, `pnpm --filter @mittr/cli run smoke`. All exited 0.
+
+| Asset | Bytes | SHA-256 |
+|---|---:|---|
+| `mittr-coder-0.13.1.vsix` | 238434 | `fddc66648bf86e000c58f4492078330ac33d2c50d6a8b581689b4e96d4dde1a5` |
+| `mittr-0.13.1.tgz` (CLI) | 261853 | `18f4cdb9c07500e65334c32c0b101639b61fb311b17c2ad7f7e489988562c907` |
+
+Both files are staged outside the repository in the assistant's temporary directory (`v0131-staging/`); a temporary path is not a durable backup, and a rebuild is a different candidate unless its hash is identical. A preliminary VSIX built before the merge from the release branch head `b3464e2` has a different hash (`a60511df…`) and must not be treated as this file; the CLI tarball is byte-identical to the preliminary one.
+
+**VSIX inspection.** Identity `techflowasia.mittr-coder`, version `0.13.1`, engine `^1.107.0`, license MIT (`LICENSE.txt`), icon `media/icon.png`, repository `https://github.com/techflowasia/mittr-coder.git`. 11 files: manifest and content types, `LICENSE.txt`, `changelog.md`, `readme.md`, `package.json`, `media/icon.png`, `media/mittr.svg`, `dist/extension.js` (224028 bytes), `dist/webview/index.js` (404053) and `index.css` (22536). No `node_modules`. `dist/extension.js` contains no `OVSX_PAT`, `VSCE_PAT`, `ghp_` or `sk-ant` text; it contains the fixed `Suggested next prompts request started.` diagnostic and the manifest declares `mittrCoder.suggestions.enabled`; the embedded changelog has the dated `0.13.1` section with its acceptance limitations.
+
+**CLI tarball inspection.** `mittr` `0.13.1`, license `UNLICENSED` (unchanged), no dependencies or scripts; contents `README.md`, `package.json`, `bin/mittr.js` and `web/` (`index.html`, `index.js`, `index.css`). No `OVSX_PAT`, `VSCE_PAT`, `ghp_` or `sk-ant` text in `bin/mittr.js`.
+
+**CLI runs.** `pnpm --filter @mittr/cli run smoke` passed on Node 24.21.0. Node 22 was not run for this candidate; label it pending. Other platforms were not run.
+
+**Local checks on the merge commit's worktree.** `pnpm test` passed: CLI 216 passing (3 pending); the full recursive run completed. `openspec validate --all --strict`: 32 passed. `pnpm run check-types` and `pnpm run lint` exited 0 (lint warnings only, pre-existing untracked JavaScript in the main checkout, not in this worktree). `git diff --check` clean. `pnpm run ci:local` on this worktree: pending; record its result here when it completes.
+
+**Exact-artifact acceptance.** Not yet performed for v0.13.1. The v0.13.0 acceptance does not carry over. The manual Output UI verification of the suggestion request log (2026-12-29 22:55 +07) was the repository owner's verbal confirmation without an attached screenshot or copied log line (issue #245); it is recorded as such in the archived change's task 2.2.
+
 ## v0.13.0 tag, GitHub Release, Open VSX and Marketplace publication — 2026-12-17 (maintainer-authorized)
 
 The maintainer authorized each step separately: the tag and GitHub Release, then the Open VSX upload (token through the private card), then said they would upload to the Marketplace themselves. Every published file is the VSIX accepted in the section below. All times UTC.
