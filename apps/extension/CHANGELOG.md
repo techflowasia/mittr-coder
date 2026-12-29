@@ -15,6 +15,17 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/).
 - The **Chromium sandbox** documentation now explains that automated browser tests run without the sandbox by default. On one Ubuntu 24.04.5 LTS host with default AppArmor settings, Chromium failed to launch when the sandbox was enabled. Everyday use of Mittr Coder is unaffected, and no system security changes are required.
 - The `X-Mittr-Client` check is recorded as client-verified by maintainer decision: the header is sent and production accepts the requests, but its arrival in backend logs was not checked (`docs/verification/x-mittr-client-backend-check.md`).
 
+## [0.13.1] - 2026-12-30
+
+### Added
+
+- **Suggested next prompts request logging**: each suggestion request writes the fixed line `Suggested next prompts request started.` to the Mittr Code Output channel when a request is dispatched. Only fixed diagnostic messages are forwarded; no user message, reply, suggestion text, model name, API key or credential is logged, and logging failures are isolated so they never affect the chat.
+
+### Acceptance limitations
+
+- Acceptance results recorded for 0.13.0 apply only to that exact artifact. 0.13.1 is a different artifact and is not certified by them until its own exact-artifact acceptance record exists; see `docs/verification/publish-extension-open-vsx.md`.
+- The manual Output UI verification for the suggestion request log was performed by the repository owner on 2026-12-29 (22:55 +07) as a verbal confirmation without an attached screenshot or copied log line (see issue #245).
+
 ## [0.13.0] - 2026-12-17
 
 ### Added
