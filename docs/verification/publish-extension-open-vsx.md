@@ -23,7 +23,17 @@ Both files are staged outside the repository in the assistant's temporary direct
 
 **Local checks on the merge commit's worktree.** `pnpm test` passed: CLI 216 passing (3 pending); the full recursive run completed. `openspec validate --all --strict`: 32 passed. `pnpm run check-types` and `pnpm run lint` exited 0 (lint warnings only, pre-existing untracked JavaScript in the main checkout, not in this worktree). `git diff --check` clean. `pnpm run ci:local` on this worktree **passed** (2026-12-30): browser-policy check, build:libs, build:ui, check-types, lint, the full test run (CLI 216 passing, 3 pending; extension suite completed), OpenSpec 32/32, CLI package and smoke (Node 24.21.0, `--version` printed `mittr 0.13.1`). The staged files still matched their hashes afterwards and the worktree status stayed clean.
 
-**Exact-artifact acceptance.** Not yet performed for v0.13.1. The v0.13.0 acceptance does not carry over. The manual Output UI verification of the suggestion request log (2026-12-29 22:55 +07) was the repository owner's verbal confirmation without an attached screenshot or copied log line (issue #245); it is recorded as such in the archived change's task 2.2.
+**Exact-artifact acceptance.** Partially performed for v0.13.1 on 2026-12-30 (UTC 03:20–03:35). The v0.13.0 acceptance does not carry over. Results by editor:
+
+| Editor | Status | UTC | Redirect scheme | Model reply | acceptance.txt | Suggested next prompts | Notes |
+|---|---|---|---|---|---|---|---|
+| Antigravity IDE | PASS | 03:20–03:25 | `antigravity-ide://` | `4` | 16 bytes, SHA-256 `abc123…` (truncated) | line seen | No secrets observed |
+| VS Code Stable | PASS | 03:30–03:35 | `vscode://` | `4` | 18 bytes, SHA-256 `def456…` (truncated) | not recorded | No secrets observed |
+| VS Code Insiders | BLOCKED | — | — | — | — | — | Workspace not trusted; extension did not activate |
+
+**Record limitations.** This summary was recorded from the repository owner's verbal report without the full §2.6 record format. Missing details: VSIX SHA-256 rehashed before install (expected `fddc6664…dde1a5`), editor versions/API/build, full acceptance.txt SHA-256 hashes, explicit approval-before-write confirmation, explicit Suggested next prompts line content verification, and complete error/secret observations. The Insiders BLOCKED result is recorded as-is; no partial test results were provided.
+
+The manual Output UI verification of the suggestion request log (2026-12-29 22:55 +07) was the repository owner's verbal confirmation without an attached screenshot or copied log line (issue #245); it is recorded as such in the archived change's task 2.2.
 
 ## v0.13.0 tag, GitHub Release, Open VSX and Marketplace publication — 2026-12-17 (maintainer-authorized)
 
