@@ -35,6 +35,15 @@ Both files are staged outside the repository in the assistant's temporary direct
 
 The manual Output UI verification of the suggestion request log (2026-12-29 22:55 +07) was the repository owner's verbal confirmation without an attached screenshot or copied log line (issue #245); it is recorded as such in the archived change's task 2.2.
 
+**Tag and GitHub Release.** The annotated tag `v0.13.1` (tag object `b6b0e81ba016970da9b2f7abd00433bc89ac0115`, peeling to merge commit `7374ea4c7d05dc69e586db600f8e8a2648165f0f`) already existed on the remote when checked on 2026-12-30; `git merge-base --is-ancestor` confirms the tag commit is contained in `origin/develop`. The GitHub Release [Mittr Coder v0.13.1](https://github.com/techflowasia/mittr-coder/releases/tag/v0.13.1) is published (not draft, not prerelease) with both assets uploaded 2026-12-30T06:31:56Z. Both assets were downloaded into an isolated directory and their hashes verified:
+
+| Asset | Bytes | SHA-256 (downloaded and compared) |
+|---|---:|---|
+| `mittr-coder-0.13.1.vsix` | 238434 | `a60511df817d9913dcca465903aa0e0c8247ba397d725dba470a950a5b15a275` |
+| `mittr-0.13.1.tgz` | 261853 | `18f4cdb9c07500e65334c32c0b101639b61fb311b17c2ad7f7e489988562c907` |
+
+The published VSIX is the preliminary build from the release branch head `b3464e2` (hash `a60511df…`), not the post-merge worktree build (`fddc6664…`); the difference is the changelog wording committed in `b3464e2`. The CLI tarball is byte-identical to both builds. The embedded versions read `0.13.1` (publisher `techflowasia` for the VSIX). Registry publication (Open VSX, Marketplace) has not been performed or authorized for v0.13.1.
+
 ## v0.13.0 tag, GitHub Release, Open VSX and Marketplace publication — 2026-12-17 (maintainer-authorized)
 
 The maintainer authorized each step separately: the tag and GitHub Release, then the Open VSX upload (token through the private card), then said they would upload to the Marketplace themselves. Every published file is the VSIX accepted in the section below. All times UTC.
