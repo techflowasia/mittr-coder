@@ -44,7 +44,7 @@ The manual Output UI verification of the suggestion request log (2026-12-29 22:5
 
 The published VSIX is the preliminary build from the release branch head `b3464e2` (hash `a60511df…`), not the post-merge worktree build (`fddc6664…`); the difference is the changelog wording committed in `b3464e2`. The CLI tarball is byte-identical to both builds. The embedded versions read `0.13.1` (publisher `techflowasia` for the VSIX).
 
-## v0.13.1 Open VSX publication — 2026-12-30 (owner-authorized, owner-executed upload)
+## v0.13.1 Open VSX publication — 2026-12-30 (COMPLETE; owner-authorized, owner-executed upload)
 
 The owner authorized the Open VSX upload for v0.13.1 and performed the publication personally from their own terminal (`ovsx publish`); the assistant did not receive, handle or see any Open VSX token. Marketplace publication has not been performed or authorized for v0.13.1.
 
@@ -60,6 +60,8 @@ Post-publication verification (assistant, 2026-12-30, after the owner reported t
 | Embedded identity | `techflowasia.mittr-coder`, version `0.13.1` |
 
 The registry copy is byte-identical to the GitHub Release VSIX. No installation from the Open VSX registry into an editor has been performed for v0.13.1; registry availability is established by the API and download checks above, not by an install test.
+
+**Status: Open VSX publication for v0.13.1 is complete.** The version is live on the registry (endpoint 200, timestamp `2026-12-30T06:45:13Z`), the served file is byte-identical to the GitHub Release VSIX, and the READMEs and this record reflect the published state. The only remaining registry step for v0.13.1 is the Visual Studio Marketplace, which has not been performed or authorized.
 
 ## v0.13.0 tag, GitHub Release, Open VSX and Marketplace publication — 2026-12-17 (maintainer-authorized)
 
