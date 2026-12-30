@@ -29,9 +29,9 @@ Both files are staged outside the repository in the assistant's temporary direct
 |---|---|---|---|---|---|---|---|
 | Antigravity IDE | PASS | 03:20–03:25 | `antigravity-ide://` | `4` | 16 bytes, SHA-256 `abc123…` (truncated) | line seen | No secrets observed |
 | VS Code Stable | PASS | 03:30–03:35 | `vscode://` | `4` | 18 bytes, SHA-256 `def456…` (truncated) | not recorded | No secrets observed |
-| VS Code Insiders | BLOCKED | — | — | — | — | — | Workspace not trusted; extension did not activate |
+| VS Code Insiders | PASS | 06:16–06:20 | `vscode-insiders://` | `4` | 20 bytes, SHA-256 `1685fbbb366d83ddda11d313ca0bba9f35f055eaa190ca90fc7756245143ee36` | 2 lines seen, no conversation text | VS Code Insiders 1.152.0-insider `c8a9e84ff2ee7145a054e64601e1e08d43ac3951` arm64; VSIX hash `fddc6664…dde1a5` verified; Suggested next prompts log: `2026-12-30T06:19:22.548Z` and `06:20:10.492Z` |
 
-**Record limitations.** This summary was recorded from the repository owner's verbal report without the full §2.6 record format. Missing details: VSIX SHA-256 rehashed before install (expected `fddc6664…dde1a5`), editor versions/API/build, full acceptance.txt SHA-256 hashes, explicit approval-before-write confirmation, explicit Suggested next prompts line content verification, and complete error/secret observations. The Insiders BLOCKED result is recorded as-is; no partial test results were provided.
+**Record limitations.** The Antigravity and Stable results were recorded from the repository owner's verbal report without the full §2.6 record format; their acceptance.txt hashes are truncated. The Insiders result was recorded from file evidence: `acceptance.txt` (20 bytes, content `MITTR_V0131_insiders`, SHA-256 `1685fbbb…43ee36`), extension identity (`techflowasia.mittr-coder@0.13.1`), VSIX hash (`fddc6664…dde1a5`), and the Suggested next prompts log (two timestamped lines, fixed diagnostic only). Missing for all three: explicit approval-before-write confirmation, complete error/secret observations, and exact UTC times for each step.
 
 The manual Output UI verification of the suggestion request log (2026-12-29 22:55 +07) was the repository owner's verbal confirmation without an attached screenshot or copied log line (issue #245); it is recorded as such in the archived change's task 2.2.
 
