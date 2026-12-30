@@ -1,8 +1,8 @@
 # Phase 5: Other hosts
 
-Status: **done and archived**. All five changes are merged and their specs are synced to [`openspec/specs/`](../openspec/specs/). The source of truth for behavior is those specs; this page is a readable summary of what was built, the safeguards, and the known limits.
+Status: **done and archived**. All five changes are merged and their specs are synced to [`openspec/specs/`](../../openspec/specs/). The source of truth for behavior is those specs; this page is a readable summary of what was built, the safeguards, and the known limits.
 
-Roadmap context: [architecture.md](architecture.md), Phase 5. Exit criterion: **the same `core` runs outside VS Code.** It now runs in a terminal (`mittr`) and in a browser tab (`mittr serve`), with the editor extension unchanged in behavior.
+Roadmap context: [architecture.md](../03-contributing/architecture.md), Phase 5. Exit criterion: **the same `core` runs outside VS Code.** It now runs in a terminal (`mittr`) and in a browser tab (`mittr serve`), with the editor extension unchanged in behavior.
 
 ## 1. The five changes
 

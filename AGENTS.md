@@ -22,7 +22,7 @@ Use the repository's OpenSpec skills and workflow after these branch checks. Thi
 After all OpenSpec planning artifacts (proposal, specs, design, tasks) are complete and validated:
 
 1. Commit all OpenSpec artifacts to the task branch with a descriptive message.
-2. Run `openspec validate --changes --strict` again to ensure everything still passes.
+2. Run `openspec validate --strict --all` again to ensure everything still passes.
 3. Push the branch to remote to keep it backed up.
 4. Only then proceed with implementation.
 

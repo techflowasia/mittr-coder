@@ -60,25 +60,24 @@ test('release workflow is manual-only and cannot clobber an existing release', (
   assert.match(workflow, /Outside the supported local procedure/);
 });
 
-test('both README public compatibility records agree and distinguish evidence', () => {
-  const docs = [read('README.md'), read('apps/extension/README.md')];
-  const section = (text) => text.slice(text.indexOf('The following records'), text.indexOf('### ', text.indexOf('The following records'))).trim();
-  assert.equal(section(docs[0]), section(docs[1]));
-  for (const doc of docs) {
-    assert.match(doc, /https:\/\/open-vsx\.org\/extension\/techflowasia\/mittr-coder/);
-    assert.match(doc, /v0\.11\.7 is published/);
-    assert.match(doc, /ef978ff0016f42219c2b363a45a56720fa80f128268b0250a7b10c2f3eed666c/);
-    assert.doesNotMatch(doc, /pending publication and exact-version verification/);
-    assert.match(doc, /code --install-extension techflowasia\.mittr-coder/);
-    assert.match(doc, /Not confirmed from official public sources for this version/);
-    assert.match(doc, /insufficient public evidence, not a demonstrated installation failure/);
-    assert.match(doc, /Registry availability, engine eligibility, tested support and backend callback allowlisting are independent/);
-    assert.match(doc, /verification\/publish-extension-open-vsx\.md/);
-  }
+test('public compatibility records live once in docs and both READMEs link to them', () => {
+  // The per-version records moved out of the READMEs into docs/06-records/install-history.md (single source).
+  const record = read('docs/06-records/install-history.md');
+  assert.match(record, /https:\/\/open-vsx\.org\/extension\/techflowasia\/mittr-coder/);
+  assert.match(record, /v0\.11\.7 is published/);
+  assert.match(record, /ef978ff0016f42219c2b363a45a56720fa80f128268b0250a7b10c2f3eed666c/);
+  assert.doesNotMatch(record, /pending publication and exact-version verification/);
+  assert.match(record, /code --install-extension techflowasia\.mittr-coder/);
+  assert.match(record, /Not confirmed from official public sources for this version/);
+  assert.match(record, /insufficient public evidence, not a demonstrated installation failure/);
+  assert.match(record, /Registry availability, engine eligibility, tested support and backend callback allowlisting are independent/);
+  assert.match(record, /publish-extension-open-vsx\.md/);
+  assert.match(read('apps/extension/README.md'), /06-records\/install-history\.md/);
+  assert.match(read('README.md'), /github\.com\/techflowasia\/mittr-coder\/releases\/tag\/v0\.13\.1/);
 });
 
 test('release guidance keeps credentials and public operations explicitly gated', () => {
-  const doc = read('docs/releasing.md');
+  const doc = read('docs/04-release/releasing.md');
   for (const text of ['--assignee @me', '--registryUrl https://open-vsx.org', 'OVSX_PAT',
     'VSCE_PAT', 'one command', 'Namespace Access', 'Publisher Agreement',
     'SHA-256', 'metadata-provided', 'initial sign-in', 'origin/develop']) {

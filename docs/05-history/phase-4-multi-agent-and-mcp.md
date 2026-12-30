@@ -1,8 +1,8 @@
 # Phase 4: Multi-agent & MCP
 
-Status: **done and archived** (the Mastra runtime was deliberately left out, see section 5). All three changes are merged and their specs are synced to [`openspec/specs/`](../openspec/specs/). The source of truth for behavior is those specs; this page is a readable summary of what was built, the safeguards, and the known limits.
+Status: **done and archived** (the Mastra runtime was deliberately left out, see section 5). All three changes are merged and their specs are synced to [`openspec/specs/`](../../openspec/specs/). The source of truth for behavior is those specs; this page is a readable summary of what was built, the safeguards, and the known limits.
 
-Roadmap context: [architecture.md](architecture.md), Phase 4. Exit criterion: **the assistant can delegate to a sub-agent, and MCP tools are usable.** Checkpoints came first because they make the other two safer to try.
+Roadmap context: [architecture.md](../03-contributing/architecture.md), Phase 4. Exit criterion: **the assistant can delegate to a sub-agent, and MCP tools are usable.** Checkpoints came first because they make the other two safer to try.
 
 ## 1. The three changes
 

@@ -22,7 +22,7 @@ Each combination started with a separate empty browser cache. Linux reported no 
 ### Task 3.2 — native Linux
 
 - **A. Offline evidence on a different commit.** The [Linux follow-up](linux-x86-64-offline-and-sandbox-8a1d1bb.md) on `8a1d1bb` reused its own isolated caches with only loopback available. Both Node versions passed the probe and one offline E2E run each. The three consecutive runs per version were online. `git diff --name-only 1bc72aa 8a1d1bb` lists only the two matrix reports. Accept this as supplemental evidence or request a same-commit offline check. The follow-up did not run CI.
-- **B. Sandbox limit.** On the Ubuntu 24.04.5 LTS follow-up host, forcing the sandbox on failed under default AppArmor on both Node versions. Detailed diagnosis was on Node 24 only. Accept coverage of the [documented default](../../README.md#L165) with this limitation, or specify a sandbox-enabled environment to verify. No claim of sandbox-enabled support is made.
+- **B. Sandbox limit.** On the Ubuntu 24.04.5 LTS follow-up host, forcing the sandbox on failed under default AppArmor on both Node versions. Detailed diagnosis was on Node 24 only. Accept coverage of the [documented default](../03-contributing/checks.md) with this limitation, or specify a sandbox-enabled environment to verify. No claim of sandbox-enabled support is made.
 
 ### Task 3.3 — CI and rollout
 
