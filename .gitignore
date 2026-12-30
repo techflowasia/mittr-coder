@@ -23,3 +23,6 @@ packages/server/web
 # the installable command: its build folder and the tarball
 packages/cli/pack
 *.tgz
+
+# Local acceptance notes
+acceptance.txt
