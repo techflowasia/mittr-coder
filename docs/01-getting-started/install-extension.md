@@ -9,6 +9,7 @@ Current release: v0.13.1. Compatibility and the per-version install history are 
 - macOS or Linux to run commands (the rest works anywhere VS Code does).
 
 ### Installation methods
+
 From the Visual Studio Code Marketplace: open the Extensions view, search for **Mittr Code**, and choose **Install**; or run:
 
 ```sh
