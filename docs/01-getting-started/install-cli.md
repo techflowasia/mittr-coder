@@ -24,7 +24,7 @@ After installation, configure a provider key and start the CLI in your project f
    mittr
    ```
 
-Run `mittr --help` for options, or `mittr -p "explain this folder"` for a one-shot prompt. See [Using the CLI](#using-the-cli) for settings and other features.
+Run `mittr --help` for options, or `mittr -p "explain this folder"` for a one-shot prompt. See [Using the CLI](../02-using/cli.md) for settings and other features.
 
 The tarball includes the bundled command and web page, with no dependencies or install scripts. To build it from a checkout instead, run `pnpm run package:cli`, then install `packages/cli/mittr-<version>.tgz` with `npm install -g`. Its version matches the extension's version. CI installs and tests the tarball on Node 22 and Node 24 (`pnpm --filter @mittr/cli run smoke` does the same locally).
 
