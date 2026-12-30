@@ -315,4 +315,4 @@ Another editor (for example Cursor, Windsurf, or VSCodium) needs its own entry w
 DESKTOP_REDIRECT_URIS=mittrcraft://auth/callback,mittrcraft-dev://auth/callback,vscode://techflowasia.mittr-coder/auth/callback,vscode-insiders://techflowasia.mittr-coder/auth/callback,antigravity://techflowasia.mittr-coder/auth/callback
 ```
 
-Set it on dev first, prove the extension there, then prod, and restart the API after each change. The terminal (`mittr`) and `mittr serve` have no entry on purpose: they refuse the `mittr` provider. For the interactive infra/team handover checklist, see [docs/handover/001-antigravity-infra-action-plan.html](../handover/001-antigravity-infra-action-plan.html).
+Set it on dev first, prove the extension there, then prod, and restart the API after each change. The terminal (`mittr`) and `mittr serve` have no entry on purpose: they refuse the `mittr` provider. For the infra/team handover checklist, see the internal team notes (not published in this repository).
