@@ -42,7 +42,24 @@ The manual Output UI verification of the suggestion request log (2026-12-29 22:5
 | `mittr-coder-0.13.1.vsix` | 238434 | `a60511df817d9913dcca465903aa0e0c8247ba397d725dba470a950a5b15a275` |
 | `mittr-0.13.1.tgz` | 261853 | `18f4cdb9c07500e65334c32c0b101639b61fb311b17c2ad7f7e489988562c907` |
 
-The published VSIX is the preliminary build from the release branch head `b3464e2` (hash `a60511df…`), not the post-merge worktree build (`fddc6664…`); the difference is the changelog wording committed in `b3464e2`. The CLI tarball is byte-identical to both builds. The embedded versions read `0.13.1` (publisher `techflowasia` for the VSIX). Registry publication (Open VSX, Marketplace) has not been performed or authorized for v0.13.1.
+The published VSIX is the preliminary build from the release branch head `b3464e2` (hash `a60511df…`), not the post-merge worktree build (`fddc6664…`); the difference is the changelog wording committed in `b3464e2`. The CLI tarball is byte-identical to both builds. The embedded versions read `0.13.1` (publisher `techflowasia` for the VSIX).
+
+## v0.13.1 Open VSX publication — 2026-12-30 (owner-authorized, owner-executed upload)
+
+The owner authorized the Open VSX upload for v0.13.1 and performed the publication personally from their own terminal (`ovsx publish`); the assistant did not receive, handle or see any Open VSX token. Marketplace publication has not been performed or authorized for v0.13.1.
+
+Preflight before the owner's upload (assistant, 2026-12-30): the exact-version endpoint `https://open-vsx.org/api/techflowasia/mittr-coder/0.13.1` returned an explicit 404 (`Extension not found: techflowasia.mittr-coder 0.13.1`), so the version was not yet published. The VSIX downloaded from the GitHub Release (`a60511df817d9913dcca465903aa0e0c8247ba397d725dba470a950a5b15a275`, 238434 bytes) was confirmed as the upload candidate; it is the same artifact verified in the section above.
+
+Post-publication verification (assistant, 2026-12-30, after the owner reported the upload complete):
+
+| Check | Result |
+|---|---|
+| Exact-version endpoint `…/techflowasia/mittr-coder/0.13.1` | HTTP 200; registry `version` `0.13.1`, `timestamp` `2026-12-30T06:45:13.435367Z` |
+| Downloaded `techflowasia.mittr-coder-0.13.1.vsix` from the registry | 238434 bytes |
+| SHA-256 of the registry download | `a60511df817d9913dcca465903aa0e0c8247ba397d725dba470a950a5b15a275` — matches the GitHub Release VSIX and the record above |
+| Embedded identity | `techflowasia.mittr-coder`, version `0.13.1` |
+
+The registry copy is byte-identical to the GitHub Release VSIX. No installation from the Open VSX registry into an editor has been performed for v0.13.1; registry availability is established by the API and download checks above, not by an install test.
 
 ## v0.13.0 tag, GitHub Release, Open VSX and Marketplace publication — 2026-12-17 (maintainer-authorized)
 
