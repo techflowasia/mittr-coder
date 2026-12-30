@@ -57,6 +57,8 @@ This is a gated example, not a build step. Verify public release metadata, tag a
 
 ## Registry prerequisites
 
+Step-by-step for both registries, with their management pages and verification: [marketplace-publish.md](marketplace-publish.md).
+
 Marketplace and Open VSX publication are independent, separately authorized steps after the GitHub Release is verified. Failure in one must not remove the release or roll back the other channel.
 
 For Marketplace, verify the owner's `techflowasia` publisher authority at <https://marketplace.visualstudio.com/manage> and use an Azure DevOps PAT with Marketplace Manage scope. Do not rename the publisher: installed update identity and callback authority depend on it.
