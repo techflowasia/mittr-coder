@@ -43,4 +43,4 @@ Reload the editor after installation. Extensions are installed for the current u
 
 v0.12.0 declares the same engine range (`^1.107.0`). Its file-change approval gate was exercised on Antigravity IDE 2.10.0 in one run; see the [v0.12.0 acceptance record](../06-records/install-history.md). Satisfying the engine range alone is not certification of other builds.
 
-For other versions, see [Releases](https://github.com/techflowasia/mittr-coder/releases). If a release has no attached file, build it from the tag (see Development).
+For other versions, see [Releases](https://github.com/techflowasia/mittr-coder/releases). If a release has no attached file, build it from the tag (see [development.md](../03-contributing/development.md)).
