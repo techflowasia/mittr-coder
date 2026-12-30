@@ -41,22 +41,32 @@ async function focusTestWindow(): Promise<boolean> {
  * would still be caught by the caller's assertion.
  */
 async function undoInEditor(document: vscode.TextDocument): Promise<void> {
+	const focused = await focusTestWindow();
+	// Diagnostics only (issue #259): record the state of each attempt so a failure shows why undo did nothing.
+	const log: string[] = [`focusTestWindow=${focused} windowFocused=${vscode.window.state.focused}`];
 	assert.ok(
-		await focusTestWindow(),
+		focused,
 		'The VS Code test window never got operating-system focus (is the screen locked or the display asleep?), so `undo` cannot reach the editor.',
 	);
 	for (let attempt = 0; attempt < 10; attempt++) {
 		await vscode.window.showTextDocument(document, { preserveFocus: false });
 		await vscode.commands.executeCommand('workbench.action.focusActiveEditorGroup');
-		if (vscode.window.activeTextEditor?.document === document) {
-			const before = document.getText();
+		const active = vscode.window.activeTextEditor?.document;
+		const onDocument = active === document;
+		const before = document.getText();
+		if (onDocument) {
 			await vscode.commands.executeCommand('undo');
-			if (document.getText() !== before) {
-				return;
-			}
+		}
+		const after = document.getText();
+		log.push(
+			`attempt=${attempt} windowFocused=${vscode.window.state.focused} activeIsDocument=${onDocument} activeUri=${active?.uri.toString() ?? 'none'} changed=${after !== before}`,
+		);
+		if (onDocument && after !== before) {
+			return;
 		}
 		await new Promise((resolve) => setTimeout(resolve, 50));
 	}
+	console.log(`[undoInEditor] gave up after 10 attempts: ${log.join(' | ')}`);
 }
 
 suite('EditorBuffers (open documents)', function () {
