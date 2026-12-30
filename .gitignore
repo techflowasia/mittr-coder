@@ -6,6 +6,10 @@ node_modules
 *.vsix
 *.tsbuildinfo
 
+# Compiled JavaScript and source maps from TypeScript
+apps/extension/src/**/*.js
+apps/extension/src/**/*.js.map
+
 # Python bytecode from the scripts/ helpers
 __pycache__/
 *.pyc
