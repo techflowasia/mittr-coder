@@ -1,8 +1,8 @@
 # Phase 2: Tools & Editing
 
-Status: **done and archived.** All five changes are merged and their specs are synced to [`openspec/specs/`](../openspec/specs/). The source of truth for behavior is those specs; this page is a readable summary of what was built, the safeguards, what was checked, and what is still open. If the two disagree, the specs win.
+Status: **done and archived.** All five changes are merged and their specs are synced to [`openspec/specs/`](../../openspec/specs/). The source of truth for behavior is those specs; this page is a readable summary of what was built, the safeguards, what was checked, and what is still open. If the two disagree, the specs win.
 
-Roadmap context: [architecture.md](architecture.md), Phase 2. Exit criterion: **the agent completes "fix this failing test" with approved edits.** A live test runs it with each provider (a fixture with a buggy function and a failing script; the assistant reads, fixes with an approved edit, runs the script; the test then passes when run independently).
+Roadmap context: [architecture.md](../03-contributing/architecture.md), Phase 2. Exit criterion: **the agent completes "fix this failing test" with approved edits.** A live test runs it with each provider (a fixture with a buggy function and a failing script; the assistant reads, fixes with an approved edit, runs the script; the test then passes when run independently).
 
 ## 1. The five changes
 

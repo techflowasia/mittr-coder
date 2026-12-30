@@ -39,7 +39,7 @@ Six more workflows (new, continue, ff, bulk-archive, verify, onboard) are availa
 
 ## Project configuration
 
-[`openspec/config.yaml`](../openspec/config.yaml) has three parts.
+[`openspec/config.yaml`](../../openspec/config.yaml) has three parts.
 
 **Context** — constraints an agent cannot infer from the code:
 

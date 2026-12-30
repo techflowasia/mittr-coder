@@ -1,8 +1,8 @@
 # Phase 3: Agentic
 
-Status: **done and archived.** All four changes are merged and their specs are synced to [`openspec/specs/`](../openspec/specs/). The source of truth for behavior is those specs; this page is a readable summary of what was built, the safeguards, and the known limits.
+Status: **done and archived.** All four changes are merged and their specs are synced to [`openspec/specs/`](../../openspec/specs/). The source of truth for behavior is those specs; this page is a readable summary of what was built, the safeguards, and the known limits.
 
-Roadmap context: [architecture.md](architecture.md), Phase 3. Exit criterion: **multi-step tasks run reliably across a long session.** What makes that hold: a long conversation is shortened before it overflows, conversations survive a restart, the user can point the assistant at files and at the editor's problems, and a mode can limit what the assistant may do.
+Roadmap context: [architecture.md](../03-contributing/architecture.md), Phase 3. Exit criterion: **multi-step tasks run reliably across a long session.** What makes that hold: a long conversation is shortened before it overflows, conversations survive a restart, the user can point the assistant at files and at the editor's problems, and a mode can limit what the assistant may do.
 
 ## 1. The four changes
 

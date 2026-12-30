@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping with Mittr Coder. This file covers setup, checks, and how changes are reviewed. The repository layout is in [docs/architecture.md](docs/architecture.md).
+Thanks for helping with Mittr Coder. This file covers setup, checks, and how changes are reviewed. The repository layout is in [docs/03-contributing/architecture.md](docs/03-contributing/architecture.md).
 
 ## Setup
 
@@ -34,7 +34,7 @@ Report what you ran and what you did not run in the pull request. Do not describ
 
 ## Spec-driven changes (OpenSpec)
 
-Features and behaviour changes are planned with [OpenSpec](https://github.com/Fission-AI/OpenSpec) under `openspec/`. Setup is in [docs/openspec-setup.md](docs/openspec-setup.md). Before opening a pull request that touches a change, run:
+Features and behaviour changes are planned with [OpenSpec](https://github.com/Fission-AI/OpenSpec) under `openspec/`. Setup is in [docs/03-contributing/openspec.md](docs/03-contributing/openspec.md). Before opening a pull request that touches a change, run:
 
 ```sh
 openspec validate --strict --all
@@ -44,7 +44,7 @@ When a spec should be reviewed before code, send the proposal, specs, design, an
 
 ## Releases
 
-Releases are prepared and published by maintainers by hand. The procedure is in [docs/releasing.md](docs/releasing.md). Do not tag, publish, or upload release files from a contribution.
+Releases are prepared and published by maintainers by hand. The procedure is in [docs/04-release/releasing.md](docs/04-release/releasing.md). Do not tag, publish, or upload release files from a contribution.
 
 ## Secrets and personal data
 
