@@ -51,15 +51,19 @@ async function undoInEditor(document: vscode.TextDocument): Promise<void> {
 	for (let attempt = 0; attempt < 10; attempt++) {
 		await vscode.window.showTextDocument(document, { preserveFocus: false });
 		await vscode.commands.executeCommand('workbench.action.focusActiveEditorGroup');
-		const active = vscode.window.activeTextEditor?.document;
+		const editor = vscode.window.activeTextEditor;
+		const active = editor?.document;
 		const onDocument = active === document;
 		const before = document.getText();
+		const versionBefore = document.version;
 		if (onDocument) {
 			await vscode.commands.executeCommand('undo');
 		}
 		const after = document.getText();
+		// Diagnostics only (issue #259). `version` rises on every edit and falls on undo, so an unchanged version after undo
+		// means the undo step was not on this document; `activeIsEditor` says whether the document's editor is the active one.
 		log.push(
-			`attempt=${attempt} windowFocused=${vscode.window.state.focused} activeIsDocument=${onDocument} activeUri=${active?.uri.toString() ?? 'none'} changed=${after !== before}`,
+			`attempt=${attempt} windowFocused=${vscode.window.state.focused} activeIsDocument=${onDocument} editorIsActive=${editor?.viewColumn !== undefined} activeUri=${active?.uri.toString() ?? 'none'} changed=${after !== before} version=${versionBefore}->${document.version} dirty=${document.isDirty}`,
 		);
 		if (onDocument && after !== before) {
 			return;
