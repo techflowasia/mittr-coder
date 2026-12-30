@@ -212,6 +212,20 @@ suite('Editor quick actions in the editor', function () {
 
 	const timedDirect = (run: () => Promise<void>) => measure('direct', run);
 
+	/** Diagnostics only (issue #262): one line with the window focus, the active editor and its selection. */
+	function editorState(editor: vscode.TextEditor): string {
+		const active = vscode.window.activeTextEditor;
+		const sel = active?.selection;
+		return [
+			`windowFocused=${vscode.window.state.focused}`,
+			`opened=${editor.document.uri.fsPath}`,
+			`active=${active?.document.uri.fsPath ?? 'none'}`,
+			`activeIsOpened=${active === editor}`,
+			`selection=${sel ? `${sel.start.line}:${sel.start.character}-${sel.end.line}:${sel.end.character} empty=${sel.isEmpty}` : 'none'}`,
+			`visibleEditors=${vscode.window.visibleTextEditors.length}`,
+		].join(' ');
+	}
+
 	timedTest('Explain captures the selected lines of the editor it ran in, opens the chat, and sends no problems', async () => {
 		const editor = await open('src/app.ts', 10, 11);
 		diagnostics.set(editor.document.uri, [new vscode.Diagnostic(new vscode.Range(9, 0, 9, 5), 'bad', vscode.DiagnosticSeverity.Error)]);
@@ -243,9 +257,12 @@ suite('Editor quick actions in the editor', function () {
 	timedTest('both commands are registered, and the real command on a selection is not refused', async () => {
 		const commands = await vscode.commands.getCommands(true);
 		assert.ok(commands.includes(EXPLAIN_SELECTION_COMMAND) && commands.includes(FIX_SELECTION_COMMAND));
-		await open('src/app.ts', 3, 4);
+		const editor = await open('src/app.ts', 3, 4);
+		// Diagnostics only (issue #262): record the editor state the command will see, so a failure shows why it refused.
+		const state = editorState(editor);
+		console.log(`[quick-actions] before dispatch: ${state}`);
 		// The real command runs against the real chat. Whether the page fills is covered by the webview and controller tests.
 		await measure('dispatch', () => vscode.commands.executeCommand(EXPLAIN_SELECTION_COMMAND));
-		assert.ok(!warnings.some((w) => /excluded|Select some code/.test(w)), `no refusal, got ${warnings}`);
+		assert.ok(!warnings.some((w) => /excluded|Select some code/.test(w)), `no refusal, got ${warnings}; state before dispatch: ${state}`);
 	});
 });
