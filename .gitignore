@@ -26,3 +26,6 @@ packages/cli/pack
 
 # Local acceptance notes
 acceptance.txt
+
+# MittrCraft local screenshots and session artifacts
+.mittrcraft/
