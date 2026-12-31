@@ -25,9 +25,9 @@ async function frontmostApp(): Promise<string> {
 }
 
 /**
- * Diagnostics only (issue #259): the frontmost app, looked up once per suite and printed when the suite ends, so
- * passing rounds also show what held focus. The lookup runs in the background and is not awaited, so it adds no
- * delay to the test.
+ * Diagnostics only (issue #259): the frontmost app, looked up once per suite and printed when the suite starts and
+ * when it ends, so passing rounds also show what held focus. The lookups run in the background and are not awaited,
+ * so they add no delay to the test.
  */
 function logFrontmostAppAtSuiteEnd(): void {
 	let printed = false;
@@ -37,7 +37,17 @@ function logFrontmostAppAtSuiteEnd(): void {
 			console.log(`[frontmostApp] at suite end: ${app}`);
 		}
 	};
-	void frontmostApp().then(print, (error) => print(`unavailable (${error instanceof Error ? error.message : String(error)})`));
+	void frontmostApp().then(
+		(app) => {
+			console.log(`[frontmostApp] at suite start: ${app}`);
+			print(app);
+		},
+		(error) => {
+			const why = `unavailable (${error instanceof Error ? error.message : String(error)})`;
+			console.log(`[frontmostApp] at suite start: ${why}`);
+			print(why);
+		},
+	);
 	suiteTeardown(() => {
 		if (!printed) {
 			print('not captured');
