@@ -10,37 +10,49 @@ Current release: v0.13.1. Compatibility and the per-version install history are 
 
 ## Installation methods
 
-From the Visual Studio Code Marketplace: open the Extensions view, search for **Mittr Code**, and choose **Install**; or run:
+### Visual Studio Code Marketplace
+
+Open the Extensions view, search for **Mittr Coder**, and choose **Install**; or run:
 
 ```sh
 code --install-extension techflowasia.mittr-coder
 ```
 
-Editors that do not use that Marketplace, and users needing a specific version, can install from a release `.vsix` file.
+### Open VSX
 
-Install the [v0.13.1 release](https://github.com/techflowasia/mittr-coder/releases/tag/v0.13.1) from a downloaded local VSIX file:
+In an editor that uses [Open VSX](https://open-vsx.org/extension/techflowasia/mittr-coder), open the Extensions view, search for `techflowasia.mittr-coder`, and choose **Install**. Not every VS Code-based editor uses Open VSX; if the extension is not listed, install the VSIX file.
+
+### VSIX file
+
+Use this for a specific version, or for an editor that uses neither registry. Download the file from the [v0.13.1 release](https://github.com/techflowasia/mittr-coder/releases/tag/v0.13.1), or run:
+
+```sh
+curl -fL -o mittr-coder-0.13.1.vsix \
+  https://github.com/techflowasia/mittr-coder/releases/download/v0.13.1/mittr-coder-0.13.1.vsix
+```
+
+Then install it from the folder that holds the file:
 
 ```sh
 code --install-extension ./mittr-coder-0.13.1.vsix
 ```
 
-Or download it from GitHub and install it:
+For other versions, see [Releases](https://github.com/techflowasia/mittr-coder/releases). If a release has no attached file, build it from the tag (see [development.md](../03-contributing/development.md)).
 
-```sh
-curl -fL -o mittr-coder-0.13.1.vsix https://github.com/techflowasia/mittr-coder/releases/download/v0.13.1/mittr-coder-0.13.1.vsix
-code --install-extension ./mittr-coder-0.13.1.vsix
-```
+### VS Code Insiders
 
-For VS Code Insiders, download the same VSIX using either method above, then install it with:
+Download the VSIX file as above, then run:
 
 ```sh
 code-insiders --install-extension ./mittr-coder-0.13.1.vsix
 ```
 
-For an Antigravity IDE build, see [Antigravity IDE and sign-in callback](../06-records/install-history.md#antigravity-ide-and-sign-in-callback). The engine note there applies to the VSIX from the release page.
+### Antigravity IDE
 
-Reload the editor after installation. Extensions are installed for the current user/profile rather than per project; VS Code has no npm-style global VSIX installation. See the [extension installation guide](../../apps/extension/README.md#install) for requirements and the graphical installation option.
+See [Antigravity IDE and sign-in callback](../06-records/install-history.md#antigravity-ide-and-sign-in-callback). The engine note there applies to the VSIX from the release page.
 
-v0.12.0 declares the same engine range (`^1.107.0`). Its file-change approval gate was exercised on Antigravity IDE 2.10.0 in one run; see the [v0.12.0 acceptance record](../06-records/install-history.md). Satisfying the engine range alone is not certification of other builds.
+## After installation
 
-For other versions, see [Releases](https://github.com/techflowasia/mittr-coder/releases). If a release has no attached file, build it from the tag (see [development.md](../03-contributing/development.md)).
+- **Reload the editor.**
+- The extension is installed for the current user or profile, not per project. VS Code has no npm-style global VSIX installation.
+- Meeting the engine requirement does not mean that an editor build was tested. For what was tested in each version, see [Release records](../06-records/install-history.md#release-records).
