@@ -2,7 +2,7 @@
 
 Status: **done and archived** (`openspec/changes/archive/2026-11-13-add-chat-agent-core`); its specs are synced to `openspec/specs/`. Phase 1 is complete; Phase 2 is summarized in [phase-2-tools-and-editing.md](../05-history/phase-2-tools-and-editing.md).
 
-The source of truth is the OpenSpec change [`openspec/changes/add-chat-agent-core/`](../../openspec/changes/add-chat-agent-core/). This page is a readable walkthrough of it. If the two ever disagree, the OpenSpec artifacts win; update this page.
+The source of truth is the OpenSpec change [`openspec/changes/archive/2026-11-13-add-chat-agent-core/`](../../openspec/changes/archive/2026-11-13-add-chat-agent-core/). This page is a readable walkthrough of it. If the two ever disagree, the OpenSpec artifacts win; update this page.
 
 Roadmap context: [architecture.md](../03-contributing/architecture.md), Phase 1 (MVP chat). Phase 1 is split into three changes:
 
@@ -198,7 +198,7 @@ No test touches the network or VS Code.
 | D9 | Key and URL safety | HTTPS unless loopback | Prevents sending a key in clear text |
 | D10 | Base URL | Explicit → host `ConfigSource` → env → default | `core` cannot read VS Code settings |
 
-Full rationale and alternatives considered are in [design.md](../../openspec/changes/add-chat-agent-core/design.md).
+Full rationale and alternatives considered are in [design.md](../../openspec/changes/archive/2026-11-13-add-chat-agent-core/design.md).
 
 ## 10. Risks and trade-offs
 
@@ -212,7 +212,7 @@ Full rationale and alternatives considered are in [design.md](../../openspec/cha
 
 ## 11. Work breakdown
 
-The full checklist with verification steps is in [tasks.md](../../openspec/changes/add-chat-agent-core/tasks.md).
+The full checklist with verification steps is in [tasks.md](../../openspec/changes/archive/2026-11-13-add-chat-agent-core/tasks.md).
 
 1. **Test helpers and shared types:** `ProviderError`, id generator, `FakeProvider`, `CollectingEventSink`, mocked `fetch` helper.
 2. **Chat agent loop:** streaming, system prompt, cancellation, failure reporting, `ChatSession`, host independence.

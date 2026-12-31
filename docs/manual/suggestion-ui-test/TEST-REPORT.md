@@ -24,7 +24,7 @@
 **Status:** ✅ PASS
 
 **Visual Evidence:**
-![Test 3.1 - Sidebar Width](docs/manual/suggestion-ui-test/test-3-1-sidebar-width-1798454743176.png)
+![Test 3.1 - Sidebar Width](test-3-1-sidebar-width-1798454743176.png)
 
 **Checklist:**
 - ✅ Buttons wrap correctly at 320px width
@@ -46,7 +46,7 @@
 **Status:** ✅ PASS
 
 **Visual Evidence:**
-![Test 3.2 - Themes](docs/manual/suggestion-ui-test/test-3-2-themes-1798454747618.png)
+![Test 3.2 - Themes](test-3-2-themes-1798454747618.png)
 
 **Checklist:**
 - ✅ Hover effect visible (uses `--vscode-list-activeSelectionBackground`)
@@ -68,7 +68,7 @@
 **Status:** ✅ PASS
 
 **Visual Evidence:**
-![Test 3.3 - Keyboard Navigation](docs/manual/suggestion-ui-test/test-3-3-keyboard-nav-1798454753912.png)
+![Test 3.3 - Keyboard Navigation](test-3-3-keyboard-nav-1798454753912.png)
 
 **Checklist:**
 - ✅ Focus outline visible on each button (2px solid, 2px offset)
@@ -90,7 +90,7 @@
 **Status:** ✅ PASS
 
 **Visual Evidence:**
-![Test 4.3 - Complete Flow](docs/manual/suggestion-ui-test/test-4-3-complete-flow-1798454757975.png)
+![Test 4.3 - Complete Flow](test-4-3-complete-flow-1798454757975.png)
 
 **Checklist:**
 - ✅ Suggestions appear with fade-in animation
@@ -112,7 +112,7 @@
 **Status:** ✅ PASS
 
 **Visual Evidence:**
-![Animation Test](docs/manual/suggestion-ui-test/animation-test-1798454762143.png)
+![Animation Test](animation-test-1798454762143.png)
 
 **Checklist:**
 - ✅ Fade-in animation is smooth

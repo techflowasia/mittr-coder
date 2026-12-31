@@ -39,7 +39,7 @@
 - [x] 6.3 Run `pnpm run check-types`, `pnpm run lint`, and `pnpm test` from the repo root; verify all pass
 - [x] 6.4 Manual check in the Extension Development Host: ask the assistant to read `.env` and see the card (path, provider and host, Reject focused, message box off); approve and see the content used; reject and see the Declined card; have the assistant ask a question and answer it, pick a suggestion, and decline; press Stop while a request waits; hide and show the tab while waiting; check the tab title count and the notification when another tab is in front; verify each step behaves as the specs describe and record the result in the PR description
 
-  [F5 results, 2026-12-15](../../../../docs/verification/archived-manual-checks.md#tool-approval-64--pass-for-the-current-sidebar-ui): the current sidebar uses an Activity Bar badge for the count. Observed `1` and a notification for a request arriving while hidden.
+  [F5 results, 2026-12-15](../../../../docs/06-records/archived-manual-checks.md#tool-approval-64--pass-for-the-current-sidebar-ui): the current sidebar uses an Activity Bar badge for the count. Observed `1` and a notification for a request arriving while hidden.
 
 ## Workflow follow-up
 

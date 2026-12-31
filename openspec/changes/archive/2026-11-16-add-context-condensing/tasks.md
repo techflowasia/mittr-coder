@@ -30,7 +30,7 @@
 - [x] 5.3 Run `pnpm run check-types`, `pnpm run lint`, and `pnpm test` from the repo root; verify all pass
 - [x] 5.4 Manual check in the Extension Development Host with the window targeted exactly (relative clicks, window-only screenshots, the chat box confirmed to take input): with `mittrCoder.contextWindow` set low and a scripted fake model, see the notice after a big tool result, the chat keeping every message, the next message continuing, and the too-long message when the window is tiny; record what was seen and what was not in the PR description
 
-  [F5 results, 2026-12-15](../../../../docs/verification/archived-manual-checks.md#context-condensing-54--pass): the earlier window took no keyboard input. The repeat run showed both shortening notices, retained messages and successful continuation. A larger input triggered the too-long warning at the same 8,000-token limit.
+  [F5 results, 2026-12-15](../../../../docs/06-records/archived-manual-checks.md#context-condensing-54--pass): the earlier window took no keyboard input. The repeat run showed both shortening notices, retained messages and successful continuation. A larger input triggered the too-long warning at the same 8,000-token limit.
 
 ## Workflow follow-up
 

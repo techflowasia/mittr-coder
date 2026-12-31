@@ -34,7 +34,7 @@
 - [x] 5.3 Run `pnpm run check-types`, `pnpm run lint`, and `pnpm test` from the repo root; verify all pass
 - [x] 5.4 Manual check in the Extension Development Host, with a window that can be identified and targeted exactly (not by process name): ask for an edit and see the diff card (path, marked lines, Reject focused); approve and see the file changed and undo it; reject and see the file unchanged; an edit that does not match shows no card; an open file with unsaved text keeps it; a new file after approval; a secret-looking file is refused; change the file while the card waits and see the write refused; hide and show the tab while waiting; verify each step behaves as the specs describe and record the result in the PR description
 
-  [F5 results, 2026-12-15](../../../../docs/verification/archived-manual-checks.md#edit-tools-54--pass): checked the current sidebar, editor buffer and disk. Reject worked by click; one Return attempt left the card pending.
+  [F5 results, 2026-12-15](../../../../docs/06-records/archived-manual-checks.md#edit-tools-54--pass): checked the current sidebar, editor buffer and disk. Reject worked by click; one Return attempt left the card pending.
 
 ## Workflow follow-up
 
