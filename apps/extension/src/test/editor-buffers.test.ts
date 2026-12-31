@@ -25,10 +25,33 @@ async function frontmostApp(): Promise<string> {
 }
 
 /**
+ * Diagnostics only (issue #259): the frontmost app, looked up once per suite and printed when the suite ends, so
+ * passing rounds also show what held focus. The lookup runs in the background and is not awaited, so it adds no
+ * delay to the test.
+ */
+function logFrontmostAppAtSuiteEnd(): void {
+	let printed = false;
+	const print = (app: string) => {
+		if (!printed) {
+			printed = true;
+			console.log(`[frontmostApp] at suite end: ${app}`);
+		}
+	};
+	void frontmostApp().then(print, (error) => print(`unavailable (${error instanceof Error ? error.message : String(error)})`));
+	suiteTeardown(() => {
+		if (!printed) {
+			print('not captured');
+		}
+	});
+}
+
+/**
  * Gives the test window operating-system focus and waits until VS Code reports it. `focusWindow` returns before
  * the operating system has moved the focus (measured 40-190 ms later on macOS), and until then the editor ignores
  * `undo`. Resolves false if the focus never arrives, for example on a locked screen or a sleeping display.
  */
+let frontmostAppLogged = false;
+
 async function focusTestWindow(): Promise<boolean> {
 	// Diagnostics only (issue #259): the state the window was in when focus was requested, and after it.
 	const state = (label: string) =>
@@ -56,6 +79,9 @@ async function focusTestWindow(): Promise<boolean> {
 	log.push(state(result ? 'focusedInTime' : 'timedOut'));
 	if (!result) {
 		console.log(`[focusTestWindow] no operating-system focus: frontmostApp=${await frontmostApp()} | ${log.join(' | ')}`);
+	} else if (!frontmostAppLogged) {
+		frontmostAppLogged = true;
+		void frontmostApp().then((app) => console.log(`[focusTestWindow] first focused call: frontmostApp=${app} | ${log.join(' | ')}`));
 	}
 	return result;
 }
@@ -104,6 +130,7 @@ async function undoInEditor(document: vscode.TextDocument): Promise<void> {
 
 suite('EditorBuffers (open documents)', function () {
 	this.timeout(15_000);
+	logFrontmostAppAtSuiteEnd();
 	let dir: string;
 	setup(() => {
 		dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mittr-buffers-'));
