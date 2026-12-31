@@ -33,4 +33,4 @@
 - [x] 6.3 Run the live tests for both providers from `packages/host` and the extension's remaining tests; the counts match the starting point
 - [x] 6.4 Manual check in the Extension Development Host with the window targeted exactly (relative clicks, window-only screenshots, the chat box confirmed to take input; if the window takes no input, say so and do not claim the check): send a message, approve an edit, undo it, and see an MCP or sub-agent card if time allows; record what was seen and what was not in the PR description
 
-  [F5 results, 2026-12-15](../../../../docs/verification/archived-manual-checks.md#host-extraction-64--pass): the earlier check stopped at the Undo bar. The repeat run confirmed `before` → `after` → `before` on disk. Optional MCP and sub-agent cards were not exercised.
+  [F5 results, 2026-12-15](../../../../docs/06-records/archived-manual-checks.md#host-extraction-64--pass): the earlier check stopped at the Undo bar. The repeat run confirmed `before` → `after` → `before` on disk. Optional MCP and sub-agent cards were not exercised.
