@@ -1,16 +1,72 @@
 import * as assert from 'assert';
+import { execFile } from 'child_process';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import * as vscode from 'vscode';
 import { EditorBuffers } from '../vscode-adapters';
 
+/** Diagnostics only (issue #259): the name of the app in front on macOS. Never throws, so it cannot change a test's result. */
+async function frontmostApp(): Promise<string> {
+	if (process.platform !== 'darwin') {
+		return 'not macOS';
+	}
+	const run = (args: string[]) =>
+		new Promise<string>((resolve, reject) => {
+			execFile('/usr/bin/lsappinfo', args, { timeout: 2_000 }, (error, stdout) => (error ? reject(error) : resolve(stdout.trim())));
+		});
+	try {
+		const front = await run(['front']);
+		const info = await run(['info', '-only', 'name', front]);
+		return /"([^"]+)"/.exec(info)?.[1] ?? `unknown (${front || 'none'})`;
+	} catch (error) {
+		return `unavailable (${error instanceof Error ? error.message : String(error)})`;
+	}
+}
+
+/**
+ * Diagnostics only (issue #259): the frontmost app, looked up once per suite and printed when the suite starts and
+ * when it ends, so passing rounds also show what held focus. The lookups run in the background and are not awaited,
+ * so they add no delay to the test.
+ */
+function logFrontmostAppAtSuiteEnd(): void {
+	let printed = false;
+	const print = (app: string) => {
+		if (!printed) {
+			printed = true;
+			console.log(`[frontmostApp] at suite end: ${app}`);
+		}
+	};
+	void frontmostApp().then(
+		(app) => {
+			console.log(`[frontmostApp] at suite start: ${app}`);
+			print(app);
+		},
+		(error) => {
+			const why = `unavailable (${error instanceof Error ? error.message : String(error)})`;
+			console.log(`[frontmostApp] at suite start: ${why}`);
+			print(why);
+		},
+	);
+	suiteTeardown(() => {
+		if (!printed) {
+			print('not captured');
+		}
+	});
+}
+
 /**
  * Gives the test window operating-system focus and waits until VS Code reports it. `focusWindow` returns before
  * the operating system has moved the focus (measured 40-190 ms later on macOS), and until then the editor ignores
  * `undo`. Resolves false if the focus never arrives, for example on a locked screen or a sleeping display.
  */
+let frontmostAppLogged = false;
+
 async function focusTestWindow(): Promise<boolean> {
+	// Diagnostics only (issue #259): the state the window was in when focus was requested, and after it.
+	const state = (label: string) =>
+		`${label}: windowFocused=${vscode.window.state.focused} activeEditor=${vscode.window.activeTextEditor?.document.uri.fsPath ?? 'none'} visibleEditors=${vscode.window.visibleTextEditors.length}`;
+	const log: string[] = [state('before')];
 	if (vscode.window.state.focused) {
 		return true;
 	}
@@ -19,8 +75,8 @@ async function focusTestWindow(): Promise<boolean> {
 			subscription.dispose();
 			resolve(false);
 		}, 5_000);
-		const subscription = vscode.window.onDidChangeWindowState((state) => {
-			if (state.focused) {
+		const subscription = vscode.window.onDidChangeWindowState((next) => {
+			if (next.focused) {
 				clearTimeout(timer);
 				subscription.dispose();
 				resolve(true);
@@ -28,7 +84,16 @@ async function focusTestWindow(): Promise<boolean> {
 		});
 	});
 	await vscode.commands.executeCommand('workbench.action.focusWindow');
-	return vscode.window.state.focused || focused;
+	log.push(state('afterFocusWindow'));
+	const result = vscode.window.state.focused || (await focused);
+	log.push(state(result ? 'focusedInTime' : 'timedOut'));
+	if (!result) {
+		console.log(`[focusTestWindow] no operating-system focus: frontmostApp=${await frontmostApp()} | ${log.join(' | ')}`);
+	} else if (!frontmostAppLogged) {
+		frontmostAppLogged = true;
+		void frontmostApp().then((app) => console.log(`[focusTestWindow] first focused call: frontmostApp=${app} | ${log.join(' | ')}`));
+	}
+	return result;
 }
 
 /**
@@ -51,15 +116,19 @@ async function undoInEditor(document: vscode.TextDocument): Promise<void> {
 	for (let attempt = 0; attempt < 10; attempt++) {
 		await vscode.window.showTextDocument(document, { preserveFocus: false });
 		await vscode.commands.executeCommand('workbench.action.focusActiveEditorGroup');
-		const active = vscode.window.activeTextEditor?.document;
+		const editor = vscode.window.activeTextEditor;
+		const active = editor?.document;
 		const onDocument = active === document;
 		const before = document.getText();
+		const versionBefore = document.version;
 		if (onDocument) {
 			await vscode.commands.executeCommand('undo');
 		}
 		const after = document.getText();
+		// Diagnostics only (issue #259). `version` rises on every edit and falls on undo, so an unchanged version after undo
+		// means the undo step was not on this document; `activeIsEditor` says whether the document's editor is the active one.
 		log.push(
-			`attempt=${attempt} windowFocused=${vscode.window.state.focused} activeIsDocument=${onDocument} activeUri=${active?.uri.toString() ?? 'none'} changed=${after !== before}`,
+			`attempt=${attempt} windowFocused=${vscode.window.state.focused} activeIsDocument=${onDocument} editorIsActive=${editor?.viewColumn !== undefined} activeUri=${active?.uri.toString() ?? 'none'} changed=${after !== before} version=${versionBefore}->${document.version} dirty=${document.isDirty}`,
 		);
 		if (onDocument && after !== before) {
 			return;
@@ -71,6 +140,7 @@ async function undoInEditor(document: vscode.TextDocument): Promise<void> {
 
 suite('EditorBuffers (open documents)', function () {
 	this.timeout(15_000);
+	logFrontmostAppAtSuiteEnd();
 	let dir: string;
 	setup(() => {
 		dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mittr-buffers-'));
