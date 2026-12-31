@@ -2,7 +2,7 @@
 
 The `mittr` CLI requires Node.js 22 or newer on macOS or Linux. On Windows, install and run it inside WSL (see [Windows](#windows)). It is not published to a registry.
 
-1. Download the CLI tarball (`mittr-0.13.1.tgz`) from the [v0.13.1 release](https://github.com/techflowasia/mittr-coder/releases/tag/v0.13.1). Its SHA-256 is `9a1edba5b564aeea2b3b0279a5e566e41de2be08684e4351089ec9d29a90747b`; compare it with `shasum -a 256`. The CLI passed its packaged smoke check on Node 22 and 24 but was not exercised against a real model in this release's acceptance.
+1. Download the CLI tarball (`mittr-0.13.1.tgz`) from the [v0.13.1 release](https://github.com/techflowasia/mittr-coder/releases/tag/v0.13.1). Its SHA-256 is `18f4cdb9c07500e65334c32c0b101639b61fb311b17c2ad7f7e489988562c907`; compare it with `shasum -a 256`. The CLI passed its packaged smoke check on Node 22 and 24 but was not exercised against a real model in this release's acceptance.
 2. In a terminal, change to the folder containing the downloaded file and install it:
 
    ```sh
