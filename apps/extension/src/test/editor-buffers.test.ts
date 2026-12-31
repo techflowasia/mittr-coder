@@ -1,9 +1,28 @@
 import * as assert from 'assert';
+import { execFile } from 'child_process';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import * as vscode from 'vscode';
 import { EditorBuffers } from '../vscode-adapters';
+
+/** Diagnostics only (issue #259): the name of the app in front on macOS. Never throws, so it cannot change a test's result. */
+async function frontmostApp(): Promise<string> {
+	if (process.platform !== 'darwin') {
+		return 'not macOS';
+	}
+	const run = (args: string[]) =>
+		new Promise<string>((resolve, reject) => {
+			execFile('/usr/bin/lsappinfo', args, { timeout: 2_000 }, (error, stdout) => (error ? reject(error) : resolve(stdout.trim())));
+		});
+	try {
+		const front = await run(['front']);
+		const info = await run(['info', '-only', 'name', front]);
+		return /"([^"]+)"/.exec(info)?.[1] ?? `unknown (${front || 'none'})`;
+	} catch (error) {
+		return `unavailable (${error instanceof Error ? error.message : String(error)})`;
+	}
+}
 
 /**
  * Gives the test window operating-system focus and waits until VS Code reports it. `focusWindow` returns before
@@ -11,6 +30,10 @@ import { EditorBuffers } from '../vscode-adapters';
  * `undo`. Resolves false if the focus never arrives, for example on a locked screen or a sleeping display.
  */
 async function focusTestWindow(): Promise<boolean> {
+	// Diagnostics only (issue #259): the state the window was in when focus was requested, and after it.
+	const state = (label: string) =>
+		`${label}: windowFocused=${vscode.window.state.focused} activeEditor=${vscode.window.activeTextEditor?.document.uri.fsPath ?? 'none'} visibleEditors=${vscode.window.visibleTextEditors.length}`;
+	const log: string[] = [state('before')];
 	if (vscode.window.state.focused) {
 		return true;
 	}
@@ -19,8 +42,8 @@ async function focusTestWindow(): Promise<boolean> {
 			subscription.dispose();
 			resolve(false);
 		}, 5_000);
-		const subscription = vscode.window.onDidChangeWindowState((state) => {
-			if (state.focused) {
+		const subscription = vscode.window.onDidChangeWindowState((next) => {
+			if (next.focused) {
 				clearTimeout(timer);
 				subscription.dispose();
 				resolve(true);
@@ -28,7 +51,13 @@ async function focusTestWindow(): Promise<boolean> {
 		});
 	});
 	await vscode.commands.executeCommand('workbench.action.focusWindow');
-	return vscode.window.state.focused || focused;
+	log.push(state('afterFocusWindow'));
+	const result = vscode.window.state.focused || (await focused);
+	log.push(state(result ? 'focusedInTime' : 'timedOut'));
+	if (!result) {
+		console.log(`[focusTestWindow] no operating-system focus: frontmostApp=${await frontmostApp()} | ${log.join(' | ')}`);
+	}
+	return result;
 }
 
 /**
