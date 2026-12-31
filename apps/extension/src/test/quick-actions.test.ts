@@ -170,6 +170,13 @@ suite('Editor quick actions in the editor', function () {
 		test(title, () => measure('body', body));
 	}
 	suiteTeardown(timing.flush);
+	// Written once, not before every case: rewriting a file empties it for a moment, and VS Code, which may still be
+	// loading it from the case before, can then show an empty document whose selection has no text (issue #266).
+	suiteSetup(() => {
+		const src = path.join(vscode.workspace.workspaceFolders![0].uri.fsPath, 'src');
+		fs.mkdirSync(src, { recursive: true });
+		fs.writeFileSync(path.join(src, 'app.ts'), Array.from({ length: 30 }, (_, i) => `const v${i + 1} = ${i + 1};`).join('\n') + '\n');
+	});
 	let dir: string;
 	let diagnostics: vscode.DiagnosticCollection;
 	let warnings: string[];
@@ -185,9 +192,6 @@ suite('Editor quick actions in the editor', function () {
 		await measure('activation', () => ext.activate(), ext.isActive);
 		const finish = timing.start('fixtures');
 		dir = vscode.workspace.workspaceFolders![0].uri.fsPath;
-		fs.mkdirSync(path.join(dir, 'src'), { recursive: true });
-		fs.writeFileSync(path.join(dir, 'src', 'app.ts'), Array.from({ length: 30 }, (_, i) => `const v${i + 1} = ${i + 1};`).join('\n') + '\n');
-		fs.writeFileSync(path.join(dir, '.env'), 'TOKEN=zebra\n');
 		diagnostics = vscode.languages.createDiagnosticCollection('mittr-quick-action-test');
 		({ warnings, restore } = stubWarnings());
 		finish();
@@ -222,6 +226,7 @@ suite('Editor quick actions in the editor', function () {
 			`active=${active?.document.uri.fsPath ?? 'none'}`,
 			`activeIsOpened=${active === editor}`,
 			`selection=${sel ? `${sel.start.line}:${sel.start.character}-${sel.end.line}:${sel.end.character} empty=${sel.isEmpty}` : 'none'}`,
+			`selectedText=${JSON.stringify(active?.document.getText(sel))}`,
 			`visibleEditors=${vscode.window.visibleTextEditors.length}`,
 		].join(' ');
 	}
