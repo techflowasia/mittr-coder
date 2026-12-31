@@ -19,7 +19,7 @@ To use Anthropic instead, set `mittrCoder.provider` to `anthropic`, run **Mittr 
 
 ## Install
 
-From the Visual Studio Code Marketplace, search for **Mittr Code** or run:
+From the Visual Studio Code Marketplace, search for **Mittr Coder** or run:
 
 ```sh
 code --install-extension techflowasia.mittr-coder
